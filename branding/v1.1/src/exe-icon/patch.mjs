@@ -1,0 +1,15 @@
+import * as ResEdit from 'resedit';
+import * as PE from 'pe-library';
+import fs from 'fs';
+const [,, exe, ico, out] = process.argv;
+const data = fs.readFileSync(exe);
+const e = PE.NtExecutable.from(data, { ignoreCert: true });
+const res = PE.NtExecutableResource.from(e);
+const iconFile = ResEdit.Data.IconFile.from(fs.readFileSync(ico));
+const groups = ResEdit.Resource.IconGroupEntry.fromEntries(res.entries);
+console.log('icon groups', groups.map(g => [g.id, g.lang, g.icons.length]));
+const g = groups[0];
+ResEdit.Resource.IconGroupEntry.replaceIconsForResource(res.entries, g.id, g.lang, iconFile.icons.map(i => i.data));
+res.outputResource(e);
+fs.writeFileSync(out, Buffer.from(e.generate()));
+console.log('written', out);

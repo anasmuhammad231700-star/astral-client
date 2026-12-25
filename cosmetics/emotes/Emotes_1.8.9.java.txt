@@ -1,0 +1,108 @@
+// ===== Astral Collection emotes for hud-1.8.9 (Emotes.java) =====
+// SALUTE already exists in 1.8.9 with the same pose; only the 5 others are added.
+// 1) Emotes.Emote enum - append (change "SALUTE(\"salute\", \"flag\", 2500);" to end with ","):
+        FACEPALM("facepalm", "eye", 2600),
+        VICTORY("victory", "crown", 2800),
+        SHRUG("shrug", "arrow", 2200),
+        THINK("think", "chat", 3200),
+        CHEER("cheer", "sun", 3000);
+
+// 2) Emotes class body - add these fields + helper:
+    private static final float[][] KF_FACEPALM_HEAD = {{0.0F, 0.0F, 0.0F, 0.0F}, {0.35F, 24.0F, 0.0F, 0.0F}, {0.7F, 26.0F, -9.0F, 0.0F}, {1.05F, 26.0F, 9.0F, 0.0F}, {1.4F, 26.0F, -9.0F, 0.0F}, {1.75F, 26.0F, 7.0F, 0.0F}, {2.1F, 24.0F, 0.0F, 0.0F}};
+    private static final float[][] KF_FACEPALM_BODY = {{0.0F, 0.0F, 0.0F, 0.0F}, {0.4F, 8.0F, 0.0F, 0.0F}, {2.6F, 8.0F, 0.0F, 0.0F}};
+    private static final float[][] KF_FACEPALM_RIGHT_ARM = {{0.0F, 0.0F, 0.0F, 0.0F}, {0.35F, -128.0F, -38.0F, 0.0F}, {2.2F, -128.0F, -38.0F, 0.0F}, {2.6F, 0.0F, 0.0F, 0.0F}};
+    private static final float[][] KF_FACEPALM_LEFT_ARM = {{0.0F, 0.0F, 0.0F, 0.0F}, {0.4F, -8.0F, 0.0F, -6.0F}, {2.6F, -8.0F, 0.0F, -6.0F}};
+    private static final float[][] KF_VICTORY_HEAD = {{0.0F, 0.0F, 0.0F, 0.0F}, {0.3F, -22.0F, 0.0F, 0.0F}, {2.8F, -22.0F, 0.0F, 0.0F}};
+    private static final float[][] KF_VICTORY_RIGHT_ARM = {{0.0F, 0.0F, 0.0F, 0.0F}, {0.3F, -10.0F, 0.0F, 152.0F}, {0.6F, -10.0F, 0.0F, 128.0F}, {0.9F, -10.0F, 0.0F, 152.0F}, {1.2F, -10.0F, 0.0F, 128.0F}, {1.5F, -10.0F, 0.0F, 152.0F}, {2.8F, -10.0F, 0.0F, 152.0F}};
+    private static final float[][] KF_VICTORY_LEFT_ARM = {{0.0F, 0.0F, 0.0F, 0.0F}, {0.3F, -10.0F, 0.0F, -152.0F}, {0.6F, -10.0F, 0.0F, -128.0F}, {0.9F, -10.0F, 0.0F, -152.0F}, {1.2F, -10.0F, 0.0F, -128.0F}, {1.5F, -10.0F, 0.0F, -152.0F}, {2.8F, -10.0F, 0.0F, -152.0F}};
+    private static final float[][] KF_VICTORY_RIGHT_LEG = {{0.0F, 0.0F, 0.0F, 0.0F}, {0.3F, 0.0F, 0.0F, 8.0F}, {2.8F, 0.0F, 0.0F, 8.0F}};
+    private static final float[][] KF_VICTORY_LEFT_LEG = {{0.0F, 0.0F, 0.0F, 0.0F}, {0.3F, 0.0F, 0.0F, -8.0F}, {2.8F, 0.0F, 0.0F, -8.0F}};
+    private static final float[][] KF_SHRUG_HEAD = {{0.0F, 0.0F, 0.0F, 0.0F}, {0.3F, -6.0F, 0.0F, 13.0F}, {0.8F, -6.0F, 0.0F, -13.0F}, {1.3F, -6.0F, 0.0F, 13.0F}, {1.8F, -6.0F, 0.0F, 0.0F}};
+    private static final float[][] KF_SHRUG_RIGHT_ARM = {{0.0F, 0.0F, 0.0F, 0.0F}, {0.3F, -28.0F, 18.0F, 34.0F}, {1.8F, -28.0F, 18.0F, 34.0F}, {2.2F, 0.0F, 0.0F, 0.0F}};
+    private static final float[][] KF_SHRUG_LEFT_ARM = {{0.0F, 0.0F, 0.0F, 0.0F}, {0.3F, -28.0F, -18.0F, -34.0F}, {1.8F, -28.0F, -18.0F, -34.0F}, {2.2F, 0.0F, 0.0F, 0.0F}};
+    private static final float[][] KF_THINK_HEAD = {{0.0F, 0.0F, 0.0F, 0.0F}, {0.4F, 6.0F, -14.0F, 8.0F}, {1.2F, 10.0F, -14.0F, 8.0F}, {1.8F, 4.0F, -14.0F, 8.0F}, {2.4F, 10.0F, -14.0F, 8.0F}, {2.8F, 6.0F, -14.0F, 8.0F}};
+    private static final float[][] KF_THINK_RIGHT_ARM = {{0.0F, 0.0F, 0.0F, 0.0F}, {0.4F, -104.0F, -42.0F, 0.0F}, {2.8F, -104.0F, -42.0F, 0.0F}, {3.2F, 0.0F, 0.0F, 0.0F}};
+    private static final float[][] KF_THINK_LEFT_ARM = {{0.0F, 0.0F, 0.0F, 0.0F}, {0.4F, -42.0F, 34.0F, 0.0F}, {2.8F, -42.0F, 34.0F, 0.0F}, {3.2F, 0.0F, 0.0F, 0.0F}};
+    private static final float[][] KF_CHEER_HEAD = {{0.0F, 0.0F, 0.0F, 0.0F}, {0.3F, -14.0F, 0.0F, 8.0F}, {0.6F, -14.0F, 0.0F, -8.0F}, {0.9F, -14.0F, 0.0F, 8.0F}, {1.2F, -14.0F, 0.0F, -8.0F}, {1.5F, -14.0F, 0.0F, 8.0F}, {1.8F, -14.0F, 0.0F, -8.0F}, {2.1F, -14.0F, 0.0F, 8.0F}, {2.4F, -14.0F, 0.0F, 0.0F}};
+    private static final float[][] KF_CHEER_BODY = {{0.0F, 0.0F, 0.0F, 0.0F}, {0.3F, 0.0F, 6.0F, 0.0F}, {0.6F, 0.0F, -6.0F, 0.0F}, {0.9F, 0.0F, 6.0F, 0.0F}, {1.2F, 0.0F, -6.0F, 0.0F}, {1.5F, 0.0F, 6.0F, 0.0F}, {1.8F, 0.0F, -6.0F, 0.0F}, {2.1F, 0.0F, 6.0F, 0.0F}, {2.4F, 0.0F, 0.0F, 0.0F}};
+    private static final float[][] KF_CHEER_RIGHT_ARM = {{0.0F, 0.0F, 0.0F, 0.0F}, {0.3F, -8.0F, 0.0F, 172.0F}, {0.6F, -8.0F, 0.0F, 140.0F}, {0.9F, -8.0F, 0.0F, 172.0F}, {1.2F, -8.0F, 0.0F, 140.0F}, {1.5F, -8.0F, 0.0F, 172.0F}, {1.8F, -8.0F, 0.0F, 140.0F}, {2.1F, -8.0F, 0.0F, 172.0F}, {2.4F, -8.0F, 0.0F, 156.0F}};
+    private static final float[][] KF_CHEER_LEFT_ARM = {{0.0F, 0.0F, 0.0F, 0.0F}, {0.3F, -8.0F, 0.0F, -140.0F}, {0.6F, -8.0F, 0.0F, -172.0F}, {0.9F, -8.0F, 0.0F, -140.0F}, {1.2F, -8.0F, 0.0F, -172.0F}, {1.5F, -8.0F, 0.0F, -140.0F}, {1.8F, -8.0F, 0.0F, -172.0F}, {2.1F, -8.0F, 0.0F, -140.0F}, {2.4F, -8.0F, 0.0F, -156.0F}};
+
+     /** Astral Collection keyframes: rows {timeSec, pitchDeg, yawDeg, rollDeg} sorted by time; smoothstep between keys; returns radians. */
+     private static float[] kf(float[][] k, float t) {
+         float[] a = k[0];
+         float[] b = k[k.length - 1];
+         float f = 0.0F;
+         if (t <= a[0]) {
+             b = a;
+         } else if (t < b[0]) {
+             for (int i = 1; i < k.length; i++) {
+                 if (t <= k[i][0]) {
+                     a = k[i - 1];
+                     b = k[i];
+                     f = (t - a[0]) / (b[0] - a[0]);
+                     f = f * f * (3.0F - 2.0F * f);
+                     break;
+                 }
+             }
+         } else {
+             a = b;
+         }
+         float d = (float) Math.PI / 180.0F;
+         return new float[]{(a[1] + (b[1] - a[1]) * f) * d, (a[2] + (b[2] - a[2]) * f) * d, (a[3] + (b[3] - a[3]) * f) * d};
+     }
+
+// 3) Emotes.apply - add inside switch (current) { ... } after case SALUTE (t = el / 1000F is already defined):
+                        case FACEPALM: {
+                            float[] rHead = kf(KF_FACEPALM_HEAD, t);
+                            set(m.head, b, rHead[0], rHead[1], rHead[2]);
+                            float[] rBody = kf(KF_FACEPALM_BODY, t);
+                            set(m.body, b, rBody[0], rBody[1], rBody[2]);
+                            float[] rRightArm = kf(KF_FACEPALM_RIGHT_ARM, t);
+                            set(m.rightArm, b, rRightArm[0], rRightArm[1], rRightArm[2]);
+                            float[] rLeftArm = kf(KF_FACEPALM_LEFT_ARM, t);
+                            set(m.leftArm, b, rLeftArm[0], rLeftArm[1], rLeftArm[2]);
+                            break;
+                        }
+                        case VICTORY: {
+                            float[] rHead = kf(KF_VICTORY_HEAD, t);
+                            set(m.head, b, rHead[0], rHead[1], rHead[2]);
+                            float[] rRightArm = kf(KF_VICTORY_RIGHT_ARM, t);
+                            set(m.rightArm, b, rRightArm[0], rRightArm[1], rRightArm[2]);
+                            float[] rLeftArm = kf(KF_VICTORY_LEFT_ARM, t);
+                            set(m.leftArm, b, rLeftArm[0], rLeftArm[1], rLeftArm[2]);
+                            float[] rRightLeg = kf(KF_VICTORY_RIGHT_LEG, t);
+                            set(m.rightLeg, b, rRightLeg[0], rRightLeg[1], rRightLeg[2]);
+                            float[] rLeftLeg = kf(KF_VICTORY_LEFT_LEG, t);
+                            set(m.leftLeg, b, rLeftLeg[0], rLeftLeg[1], rLeftLeg[2]);
+                            break;
+                        }
+                        case SHRUG: {
+                            float[] rHead = kf(KF_SHRUG_HEAD, t);
+                            set(m.head, b, rHead[0], rHead[1], rHead[2]);
+                            float[] rRightArm = kf(KF_SHRUG_RIGHT_ARM, t);
+                            set(m.rightArm, b, rRightArm[0], rRightArm[1], rRightArm[2]);
+                            float[] rLeftArm = kf(KF_SHRUG_LEFT_ARM, t);
+                            set(m.leftArm, b, rLeftArm[0], rLeftArm[1], rLeftArm[2]);
+                            break;
+                        }
+                        case THINK: {
+                            float[] rHead = kf(KF_THINK_HEAD, t);
+                            set(m.head, b, rHead[0], rHead[1], rHead[2]);
+                            float[] rRightArm = kf(KF_THINK_RIGHT_ARM, t);
+                            set(m.rightArm, b, rRightArm[0], rRightArm[1], rRightArm[2]);
+                            float[] rLeftArm = kf(KF_THINK_LEFT_ARM, t);
+                            set(m.leftArm, b, rLeftArm[0], rLeftArm[1], rLeftArm[2]);
+                            break;
+                        }
+                        case CHEER: {
+                            float[] rHead = kf(KF_CHEER_HEAD, t);
+                            set(m.head, b, rHead[0], rHead[1], rHead[2]);
+                            float[] rBody = kf(KF_CHEER_BODY, t);
+                            set(m.body, b, rBody[0], rBody[1], rBody[2]);
+                            float[] rRightArm = kf(KF_CHEER_RIGHT_ARM, t);
+                            set(m.rightArm, b, rRightArm[0], rRightArm[1], rRightArm[2]);
+                            float[] rLeftArm = kf(KF_CHEER_LEFT_ARM, t);
+                            set(m.leftArm, b, rLeftArm[0], rLeftArm[1], rLeftArm[2]);
+                            break;
+                        }

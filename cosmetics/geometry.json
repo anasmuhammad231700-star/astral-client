@@ -1,0 +1,3151 @@
+{
+ "bandana_paisley": {
+  "id": "bandana_paisley",
+  "slot": "hat",
+  "en": "Paisley Bandana",
+  "it": "Bandana Paisley",
+  "texture": "textures/cosmetic/hat/bandana_paisley.png",
+  "declared_tex_size": [
+   32,
+   32
+  ],
+  "png_size": [
+   64,
+   64
+  ],
+  "px_per_unit": 2,
+  "render_type": "entity_cutout_no_cull",
+  "cubes": [
+   {
+    "name": "band",
+    "follows": "head",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -4,
+     -7.6,
+     -4
+    ],
+    "size": [
+     8,
+     3,
+     8
+    ],
+    "uv": [
+     0,
+     0
+    ],
+    "inflate": 0.55,
+    "faces_uv_units": {
+     "up": [
+      8,
+      0,
+      8,
+      8
+     ],
+     "down": [
+      16,
+      0,
+      8,
+      8
+     ],
+     "west": [
+      0,
+      8,
+      8,
+      3
+     ],
+     "north": [
+      8,
+      8,
+      8,
+      3
+     ],
+     "east": [
+      16,
+      8,
+      8,
+      3
+     ],
+     "south": [
+      24,
+      8,
+      8,
+      3
+     ]
+    }
+   },
+   {
+    "name": "knot",
+    "follows": "head",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -1,
+     -7.1,
+     4.1
+    ],
+    "size": [
+     2,
+     2,
+     1
+    ],
+    "uv": [
+     0,
+     12
+    ],
+    "inflate": 0.45,
+    "faces_uv_units": {
+     "up": [
+      1,
+      12,
+      2,
+      1
+     ],
+     "down": [
+      3,
+      12,
+      2,
+      1
+     ],
+     "west": [
+      0,
+      13,
+      1,
+      2
+     ],
+     "north": [
+      1,
+      13,
+      2,
+      2
+     ],
+     "east": [
+      3,
+      13,
+      1,
+      2
+     ],
+     "south": [
+      4,
+      13,
+      2,
+      2
+     ]
+    }
+   },
+   {
+    "name": "tail_right",
+    "follows": "head",
+    "pivot": [
+     -0.6,
+     -5.4,
+     5.3
+    ],
+    "rot": [
+     18,
+     0,
+     16
+    ],
+    "origin": [
+     -1.5,
+     0,
+     0
+    ],
+    "size": [
+     3,
+     6,
+     0
+    ],
+    "uv": [
+     8,
+     12
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      8,
+      12,
+      3,
+      0
+     ],
+     "down": [
+      11,
+      12,
+      3,
+      0
+     ],
+     "west": [
+      8,
+      12,
+      0,
+      6
+     ],
+     "north": [
+      8,
+      12,
+      3,
+      6
+     ],
+     "east": [
+      11,
+      12,
+      0,
+      6
+     ],
+     "south": [
+      11,
+      12,
+      3,
+      6
+     ]
+    }
+   },
+   {
+    "name": "tail_left",
+    "follows": "head",
+    "pivot": [
+     0.6,
+     -5.4,
+     5.3
+    ],
+    "rot": [
+     18,
+     0,
+     -16
+    ],
+    "origin": [
+     -1.5,
+     0,
+     0
+    ],
+    "size": [
+     3,
+     6,
+     0
+    ],
+    "uv": [
+     14,
+     12
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      14,
+      12,
+      3,
+      0
+     ],
+     "down": [
+      17,
+      12,
+      3,
+      0
+     ],
+     "west": [
+      14,
+      12,
+      0,
+      6
+     ],
+     "north": [
+      14,
+      12,
+      3,
+      6
+     ],
+     "east": [
+      17,
+      12,
+      0,
+      6
+     ],
+     "south": [
+      17,
+      12,
+      3,
+      6
+     ]
+    }
+   }
+  ]
+ },
+ "bandana_onyx": {
+  "id": "bandana_onyx",
+  "slot": "hat",
+  "en": "Onyx Bandana",
+  "it": "Bandana Onice",
+  "texture": "textures/cosmetic/hat/bandana_onyx.png",
+  "declared_tex_size": [
+   32,
+   32
+  ],
+  "png_size": [
+   64,
+   64
+  ],
+  "px_per_unit": 2,
+  "render_type": "entity_cutout_no_cull",
+  "cubes": [
+   {
+    "name": "band",
+    "follows": "head",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -4,
+     -7.6,
+     -4
+    ],
+    "size": [
+     8,
+     3,
+     8
+    ],
+    "uv": [
+     0,
+     0
+    ],
+    "inflate": 0.55,
+    "faces_uv_units": {
+     "up": [
+      8,
+      0,
+      8,
+      8
+     ],
+     "down": [
+      16,
+      0,
+      8,
+      8
+     ],
+     "west": [
+      0,
+      8,
+      8,
+      3
+     ],
+     "north": [
+      8,
+      8,
+      8,
+      3
+     ],
+     "east": [
+      16,
+      8,
+      8,
+      3
+     ],
+     "south": [
+      24,
+      8,
+      8,
+      3
+     ]
+    }
+   },
+   {
+    "name": "knot",
+    "follows": "head",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -1,
+     -7.1,
+     4.1
+    ],
+    "size": [
+     2,
+     2,
+     1
+    ],
+    "uv": [
+     0,
+     12
+    ],
+    "inflate": 0.45,
+    "faces_uv_units": {
+     "up": [
+      1,
+      12,
+      2,
+      1
+     ],
+     "down": [
+      3,
+      12,
+      2,
+      1
+     ],
+     "west": [
+      0,
+      13,
+      1,
+      2
+     ],
+     "north": [
+      1,
+      13,
+      2,
+      2
+     ],
+     "east": [
+      3,
+      13,
+      1,
+      2
+     ],
+     "south": [
+      4,
+      13,
+      2,
+      2
+     ]
+    }
+   },
+   {
+    "name": "tail_right",
+    "follows": "head",
+    "pivot": [
+     -0.6,
+     -5.4,
+     5.3
+    ],
+    "rot": [
+     18,
+     0,
+     16
+    ],
+    "origin": [
+     -1.5,
+     0,
+     0
+    ],
+    "size": [
+     3,
+     6,
+     0
+    ],
+    "uv": [
+     8,
+     12
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      8,
+      12,
+      3,
+      0
+     ],
+     "down": [
+      11,
+      12,
+      3,
+      0
+     ],
+     "west": [
+      8,
+      12,
+      0,
+      6
+     ],
+     "north": [
+      8,
+      12,
+      3,
+      6
+     ],
+     "east": [
+      11,
+      12,
+      0,
+      6
+     ],
+     "south": [
+      11,
+      12,
+      3,
+      6
+     ]
+    }
+   },
+   {
+    "name": "tail_left",
+    "follows": "head",
+    "pivot": [
+     0.6,
+     -5.4,
+     5.3
+    ],
+    "rot": [
+     18,
+     0,
+     -16
+    ],
+    "origin": [
+     -1.5,
+     0,
+     0
+    ],
+    "size": [
+     3,
+     6,
+     0
+    ],
+    "uv": [
+     14,
+     12
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      14,
+      12,
+      3,
+      0
+     ],
+     "down": [
+      17,
+      12,
+      3,
+      0
+     ],
+     "west": [
+      14,
+      12,
+      0,
+      6
+     ],
+     "north": [
+      14,
+      12,
+      3,
+      6
+     ],
+     "east": [
+      17,
+      12,
+      0,
+      6
+     ],
+     "south": [
+      17,
+      12,
+      3,
+      6
+     ]
+    }
+   }
+  ]
+ },
+ "bandana_bluecamo": {
+  "id": "bandana_bluecamo",
+  "slot": "hat",
+  "en": "Blue Camo Bandana",
+  "it": "Bandana Mimetica Blu",
+  "texture": "textures/cosmetic/hat/bandana_bluecamo.png",
+  "declared_tex_size": [
+   32,
+   32
+  ],
+  "png_size": [
+   64,
+   64
+  ],
+  "px_per_unit": 2,
+  "render_type": "entity_cutout_no_cull",
+  "cubes": [
+   {
+    "name": "band",
+    "follows": "head",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -4,
+     -7.6,
+     -4
+    ],
+    "size": [
+     8,
+     3,
+     8
+    ],
+    "uv": [
+     0,
+     0
+    ],
+    "inflate": 0.55,
+    "faces_uv_units": {
+     "up": [
+      8,
+      0,
+      8,
+      8
+     ],
+     "down": [
+      16,
+      0,
+      8,
+      8
+     ],
+     "west": [
+      0,
+      8,
+      8,
+      3
+     ],
+     "north": [
+      8,
+      8,
+      8,
+      3
+     ],
+     "east": [
+      16,
+      8,
+      8,
+      3
+     ],
+     "south": [
+      24,
+      8,
+      8,
+      3
+     ]
+    }
+   },
+   {
+    "name": "knot",
+    "follows": "head",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -1,
+     -7.1,
+     4.1
+    ],
+    "size": [
+     2,
+     2,
+     1
+    ],
+    "uv": [
+     0,
+     12
+    ],
+    "inflate": 0.45,
+    "faces_uv_units": {
+     "up": [
+      1,
+      12,
+      2,
+      1
+     ],
+     "down": [
+      3,
+      12,
+      2,
+      1
+     ],
+     "west": [
+      0,
+      13,
+      1,
+      2
+     ],
+     "north": [
+      1,
+      13,
+      2,
+      2
+     ],
+     "east": [
+      3,
+      13,
+      1,
+      2
+     ],
+     "south": [
+      4,
+      13,
+      2,
+      2
+     ]
+    }
+   },
+   {
+    "name": "tail_right",
+    "follows": "head",
+    "pivot": [
+     -0.6,
+     -5.4,
+     5.3
+    ],
+    "rot": [
+     18,
+     0,
+     16
+    ],
+    "origin": [
+     -1.5,
+     0,
+     0
+    ],
+    "size": [
+     3,
+     6,
+     0
+    ],
+    "uv": [
+     8,
+     12
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      8,
+      12,
+      3,
+      0
+     ],
+     "down": [
+      11,
+      12,
+      3,
+      0
+     ],
+     "west": [
+      8,
+      12,
+      0,
+      6
+     ],
+     "north": [
+      8,
+      12,
+      3,
+      6
+     ],
+     "east": [
+      11,
+      12,
+      0,
+      6
+     ],
+     "south": [
+      11,
+      12,
+      3,
+      6
+     ]
+    }
+   },
+   {
+    "name": "tail_left",
+    "follows": "head",
+    "pivot": [
+     0.6,
+     -5.4,
+     5.3
+    ],
+    "rot": [
+     18,
+     0,
+     -16
+    ],
+    "origin": [
+     -1.5,
+     0,
+     0
+    ],
+    "size": [
+     3,
+     6,
+     0
+    ],
+    "uv": [
+     14,
+     12
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      14,
+      12,
+      3,
+      0
+     ],
+     "down": [
+      17,
+      12,
+      3,
+      0
+     ],
+     "west": [
+      14,
+      12,
+      0,
+      6
+     ],
+     "north": [
+      14,
+      12,
+      3,
+      6
+     ],
+     "east": [
+      17,
+      12,
+      0,
+      6
+     ],
+     "south": [
+      17,
+      12,
+      3,
+      6
+     ]
+    }
+   }
+  ]
+ },
+ "bandana_tricolore": {
+  "id": "bandana_tricolore",
+  "slot": "hat",
+  "en": "Tricolore Bandana",
+  "it": "Bandana Tricolore",
+  "texture": "textures/cosmetic/hat/bandana_tricolore.png",
+  "declared_tex_size": [
+   32,
+   32
+  ],
+  "png_size": [
+   64,
+   64
+  ],
+  "px_per_unit": 2,
+  "render_type": "entity_cutout_no_cull",
+  "cubes": [
+   {
+    "name": "band",
+    "follows": "head",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -4,
+     -7.6,
+     -4
+    ],
+    "size": [
+     8,
+     3,
+     8
+    ],
+    "uv": [
+     0,
+     0
+    ],
+    "inflate": 0.55,
+    "faces_uv_units": {
+     "up": [
+      8,
+      0,
+      8,
+      8
+     ],
+     "down": [
+      16,
+      0,
+      8,
+      8
+     ],
+     "west": [
+      0,
+      8,
+      8,
+      3
+     ],
+     "north": [
+      8,
+      8,
+      8,
+      3
+     ],
+     "east": [
+      16,
+      8,
+      8,
+      3
+     ],
+     "south": [
+      24,
+      8,
+      8,
+      3
+     ]
+    }
+   },
+   {
+    "name": "knot",
+    "follows": "head",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -1,
+     -7.1,
+     4.1
+    ],
+    "size": [
+     2,
+     2,
+     1
+    ],
+    "uv": [
+     0,
+     12
+    ],
+    "inflate": 0.45,
+    "faces_uv_units": {
+     "up": [
+      1,
+      12,
+      2,
+      1
+     ],
+     "down": [
+      3,
+      12,
+      2,
+      1
+     ],
+     "west": [
+      0,
+      13,
+      1,
+      2
+     ],
+     "north": [
+      1,
+      13,
+      2,
+      2
+     ],
+     "east": [
+      3,
+      13,
+      1,
+      2
+     ],
+     "south": [
+      4,
+      13,
+      2,
+      2
+     ]
+    }
+   },
+   {
+    "name": "tail_right",
+    "follows": "head",
+    "pivot": [
+     -0.6,
+     -5.4,
+     5.3
+    ],
+    "rot": [
+     18,
+     0,
+     16
+    ],
+    "origin": [
+     -1.5,
+     0,
+     0
+    ],
+    "size": [
+     3,
+     6,
+     0
+    ],
+    "uv": [
+     8,
+     12
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      8,
+      12,
+      3,
+      0
+     ],
+     "down": [
+      11,
+      12,
+      3,
+      0
+     ],
+     "west": [
+      8,
+      12,
+      0,
+      6
+     ],
+     "north": [
+      8,
+      12,
+      3,
+      6
+     ],
+     "east": [
+      11,
+      12,
+      0,
+      6
+     ],
+     "south": [
+      11,
+      12,
+      3,
+      6
+     ]
+    }
+   },
+   {
+    "name": "tail_left",
+    "follows": "head",
+    "pivot": [
+     0.6,
+     -5.4,
+     5.3
+    ],
+    "rot": [
+     18,
+     0,
+     -16
+    ],
+    "origin": [
+     -1.5,
+     0,
+     0
+    ],
+    "size": [
+     3,
+     6,
+     0
+    ],
+    "uv": [
+     14,
+     12
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      14,
+      12,
+      3,
+      0
+     ],
+     "down": [
+      17,
+      12,
+      3,
+      0
+     ],
+     "west": [
+      14,
+      12,
+      0,
+      6
+     ],
+     "north": [
+      14,
+      12,
+      3,
+      6
+     ],
+     "east": [
+      17,
+      12,
+      0,
+      6
+     ],
+     "south": [
+      17,
+      12,
+      3,
+      6
+     ]
+    }
+   }
+  ]
+ },
+ "snapback_nightfall": {
+  "id": "snapback_nightfall",
+  "slot": "hat",
+  "en": "Nightfall Snapback",
+  "it": "Snapback Nightfall",
+  "texture": "textures/cosmetic/hat/snapback_nightfall.png",
+  "declared_tex_size": [
+   32,
+   32
+  ],
+  "png_size": [
+   64,
+   64
+  ],
+  "px_per_unit": 2,
+  "render_type": "entity_cutout_no_cull",
+  "cubes": [
+   {
+    "name": "crown",
+    "follows": "head",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -4,
+     -9,
+     -4
+    ],
+    "size": [
+     8,
+     3,
+     8
+    ],
+    "uv": [
+     0,
+     0
+    ],
+    "inflate": 0.55,
+    "faces_uv_units": {
+     "up": [
+      8,
+      0,
+      8,
+      8
+     ],
+     "down": [
+      16,
+      0,
+      8,
+      8
+     ],
+     "west": [
+      0,
+      8,
+      8,
+      3
+     ],
+     "north": [
+      8,
+      8,
+      8,
+      3
+     ],
+     "east": [
+      16,
+      8,
+      8,
+      3
+     ],
+     "south": [
+      24,
+      8,
+      8,
+      3
+     ]
+    }
+   },
+   {
+    "name": "dome",
+    "follows": "head",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -3,
+     -10,
+     -3
+    ],
+    "size": [
+     6,
+     1,
+     6
+    ],
+    "uv": [
+     0,
+     11
+    ],
+    "inflate": 0.3,
+    "faces_uv_units": {
+     "up": [
+      6,
+      11,
+      6,
+      6
+     ],
+     "down": [
+      12,
+      11,
+      6,
+      6
+     ],
+     "west": [
+      0,
+      17,
+      6,
+      1
+     ],
+     "north": [
+      6,
+      17,
+      6,
+      1
+     ],
+     "east": [
+      12,
+      17,
+      6,
+      1
+     ],
+     "south": [
+      18,
+      17,
+      6,
+      1
+     ]
+    }
+   },
+   {
+    "name": "button",
+    "follows": "head",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -1,
+     -11,
+     -1
+    ],
+    "size": [
+     2,
+     1,
+     2
+    ],
+    "uv": [
+     24,
+     11
+    ],
+    "inflate": -0.2,
+    "faces_uv_units": {
+     "up": [
+      26,
+      11,
+      2,
+      2
+     ],
+     "down": [
+      28,
+      11,
+      2,
+      2
+     ],
+     "west": [
+      24,
+      13,
+      2,
+      1
+     ],
+     "north": [
+      26,
+      13,
+      2,
+      1
+     ],
+     "east": [
+      28,
+      13,
+      2,
+      1
+     ],
+     "south": [
+      30,
+      13,
+      2,
+      1
+     ]
+    }
+   },
+   {
+    "name": "brim",
+    "follows": "head",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -4.5,
+     -6,
+     -9.5
+    ],
+    "size": [
+     9,
+     1,
+     5
+    ],
+    "uv": [
+     0,
+     18
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      5,
+      18,
+      9,
+      5
+     ],
+     "down": [
+      14,
+      18,
+      9,
+      5
+     ],
+     "west": [
+      0,
+      23,
+      5,
+      1
+     ],
+     "north": [
+      5,
+      23,
+      9,
+      1
+     ],
+     "east": [
+      14,
+      23,
+      5,
+      1
+     ],
+     "south": [
+      19,
+      23,
+      9,
+      1
+     ]
+    }
+   }
+  ]
+ },
+ "snapback_sandstone": {
+  "id": "snapback_sandstone",
+  "slot": "hat",
+  "en": "Sandstone Snapback",
+  "it": "Snapback Sabbia",
+  "texture": "textures/cosmetic/hat/snapback_sandstone.png",
+  "declared_tex_size": [
+   32,
+   32
+  ],
+  "png_size": [
+   64,
+   64
+  ],
+  "px_per_unit": 2,
+  "render_type": "entity_cutout_no_cull",
+  "cubes": [
+   {
+    "name": "crown",
+    "follows": "head",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -4,
+     -9,
+     -4
+    ],
+    "size": [
+     8,
+     3,
+     8
+    ],
+    "uv": [
+     0,
+     0
+    ],
+    "inflate": 0.55,
+    "faces_uv_units": {
+     "up": [
+      8,
+      0,
+      8,
+      8
+     ],
+     "down": [
+      16,
+      0,
+      8,
+      8
+     ],
+     "west": [
+      0,
+      8,
+      8,
+      3
+     ],
+     "north": [
+      8,
+      8,
+      8,
+      3
+     ],
+     "east": [
+      16,
+      8,
+      8,
+      3
+     ],
+     "south": [
+      24,
+      8,
+      8,
+      3
+     ]
+    }
+   },
+   {
+    "name": "dome",
+    "follows": "head",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -3,
+     -10,
+     -3
+    ],
+    "size": [
+     6,
+     1,
+     6
+    ],
+    "uv": [
+     0,
+     11
+    ],
+    "inflate": 0.3,
+    "faces_uv_units": {
+     "up": [
+      6,
+      11,
+      6,
+      6
+     ],
+     "down": [
+      12,
+      11,
+      6,
+      6
+     ],
+     "west": [
+      0,
+      17,
+      6,
+      1
+     ],
+     "north": [
+      6,
+      17,
+      6,
+      1
+     ],
+     "east": [
+      12,
+      17,
+      6,
+      1
+     ],
+     "south": [
+      18,
+      17,
+      6,
+      1
+     ]
+    }
+   },
+   {
+    "name": "button",
+    "follows": "head",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -1,
+     -11,
+     -1
+    ],
+    "size": [
+     2,
+     1,
+     2
+    ],
+    "uv": [
+     24,
+     11
+    ],
+    "inflate": -0.2,
+    "faces_uv_units": {
+     "up": [
+      26,
+      11,
+      2,
+      2
+     ],
+     "down": [
+      28,
+      11,
+      2,
+      2
+     ],
+     "west": [
+      24,
+      13,
+      2,
+      1
+     ],
+     "north": [
+      26,
+      13,
+      2,
+      1
+     ],
+     "east": [
+      28,
+      13,
+      2,
+      1
+     ],
+     "south": [
+      30,
+      13,
+      2,
+      1
+     ]
+    }
+   },
+   {
+    "name": "brim",
+    "follows": "head",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -4.5,
+     -6,
+     -9.5
+    ],
+    "size": [
+     9,
+     1,
+     5
+    ],
+    "uv": [
+     0,
+     18
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      5,
+      18,
+      9,
+      5
+     ],
+     "down": [
+      14,
+      18,
+      9,
+      5
+     ],
+     "west": [
+      0,
+      23,
+      5,
+      1
+     ],
+     "north": [
+      5,
+      23,
+      9,
+      1
+     ],
+     "east": [
+      14,
+      23,
+      5,
+      1
+     ],
+     "south": [
+      19,
+      23,
+      9,
+      1
+     ]
+    }
+   }
+  ]
+ },
+ "backpack_trailblazer": {
+  "id": "backpack_trailblazer",
+  "slot": "body",
+  "en": "Trailblazer Backpack",
+  "it": "Zaino Trailblazer",
+  "texture": "textures/cosmetic/body/backpack_trailblazer.png",
+  "declared_tex_size": [
+   64,
+   32
+  ],
+  "png_size": [
+   128,
+   64
+  ],
+  "px_per_unit": 2,
+  "render_type": "entity_cutout_no_cull",
+  "cubes": [
+   {
+    "name": "pack",
+    "follows": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -3,
+     1,
+     2
+    ],
+    "size": [
+     6,
+     8,
+     3
+    ],
+    "uv": [
+     0,
+     0
+    ],
+    "inflate": 0.25,
+    "faces_uv_units": {
+     "up": [
+      3,
+      0,
+      6,
+      3
+     ],
+     "down": [
+      9,
+      0,
+      6,
+      3
+     ],
+     "west": [
+      0,
+      3,
+      3,
+      8
+     ],
+     "north": [
+      3,
+      3,
+      6,
+      8
+     ],
+     "east": [
+      9,
+      3,
+      3,
+      8
+     ],
+     "south": [
+      12,
+      3,
+      6,
+      8
+     ]
+    }
+   },
+   {
+    "name": "lid",
+    "follows": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -3,
+     0.8,
+     2
+    ],
+    "size": [
+     6,
+     2,
+     3
+    ],
+    "uv": [
+     18,
+     0
+    ],
+    "inflate": 0.45,
+    "faces_uv_units": {
+     "up": [
+      21,
+      0,
+      6,
+      3
+     ],
+     "down": [
+      27,
+      0,
+      6,
+      3
+     ],
+     "west": [
+      18,
+      3,
+      3,
+      2
+     ],
+     "north": [
+      21,
+      3,
+      6,
+      2
+     ],
+     "east": [
+      27,
+      3,
+      3,
+      2
+     ],
+     "south": [
+      30,
+      3,
+      6,
+      2
+     ]
+    }
+   },
+   {
+    "name": "pocket",
+    "follows": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -2,
+     5,
+     5
+    ],
+    "size": [
+     4,
+     3,
+     1
+    ],
+    "uv": [
+     18,
+     6
+    ],
+    "inflate": 0.1,
+    "faces_uv_units": {
+     "up": [
+      19,
+      6,
+      4,
+      1
+     ],
+     "down": [
+      23,
+      6,
+      4,
+      1
+     ],
+     "west": [
+      18,
+      7,
+      1,
+      3
+     ],
+     "north": [
+      19,
+      7,
+      4,
+      3
+     ],
+     "east": [
+      23,
+      7,
+      1,
+      3
+     ],
+     "south": [
+      24,
+      7,
+      4,
+      3
+     ]
+    }
+   },
+   {
+    "name": "strap_right_front",
+    "follows": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -3,
+     0,
+     -2.35
+    ],
+    "size": [
+     1,
+     8,
+     0
+    ],
+    "uv": [
+     36,
+     0
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      36,
+      0,
+      1,
+      0
+     ],
+     "down": [
+      37,
+      0,
+      1,
+      0
+     ],
+     "west": [
+      36,
+      0,
+      0,
+      8
+     ],
+     "north": [
+      36,
+      0,
+      1,
+      8
+     ],
+     "east": [
+      37,
+      0,
+      0,
+      8
+     ],
+     "south": [
+      37,
+      0,
+      1,
+      8
+     ]
+    }
+   },
+   {
+    "name": "strap_left_front",
+    "follows": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     2,
+     0,
+     -2.35
+    ],
+    "size": [
+     1,
+     8,
+     0
+    ],
+    "uv": [
+     38,
+     0
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      38,
+      0,
+      1,
+      0
+     ],
+     "down": [
+      39,
+      0,
+      1,
+      0
+     ],
+     "west": [
+      38,
+      0,
+      0,
+      8
+     ],
+     "north": [
+      38,
+      0,
+      1,
+      8
+     ],
+     "east": [
+      39,
+      0,
+      0,
+      8
+     ],
+     "south": [
+      39,
+      0,
+      1,
+      8
+     ]
+    }
+   },
+   {
+    "name": "strap_right_top",
+    "follows": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -3,
+     -0.3,
+     -2.35
+    ],
+    "size": [
+     1,
+     0,
+     5
+    ],
+    "uv": [
+     40,
+     0
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      45,
+      0,
+      1,
+      5
+     ],
+     "down": [
+      46,
+      0,
+      1,
+      5
+     ],
+     "west": [
+      40,
+      5,
+      5,
+      0
+     ],
+     "north": [
+      45,
+      5,
+      1,
+      0
+     ],
+     "east": [
+      46,
+      5,
+      5,
+      0
+     ],
+     "south": [
+      51,
+      5,
+      1,
+      0
+     ]
+    }
+   },
+   {
+    "name": "strap_left_top",
+    "follows": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     2,
+     -0.3,
+     -2.35
+    ],
+    "size": [
+     1,
+     0,
+     5
+    ],
+    "uv": [
+     40,
+     6
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      45,
+      6,
+      1,
+      5
+     ],
+     "down": [
+      46,
+      6,
+      1,
+      5
+     ],
+     "west": [
+      40,
+      11,
+      5,
+      0
+     ],
+     "north": [
+      45,
+      11,
+      1,
+      0
+     ],
+     "east": [
+      46,
+      11,
+      5,
+      0
+     ],
+     "south": [
+      51,
+      11,
+      1,
+      0
+     ]
+    }
+   }
+  ]
+ },
+ "backpack_nebula": {
+  "id": "backpack_nebula",
+  "slot": "body",
+  "en": "Nebula Backpack",
+  "it": "Zaino Nebula",
+  "texture": "textures/cosmetic/body/backpack_nebula.png",
+  "declared_tex_size": [
+   64,
+   32
+  ],
+  "png_size": [
+   128,
+   64
+  ],
+  "px_per_unit": 2,
+  "render_type": "entity_cutout_no_cull",
+  "cubes": [
+   {
+    "name": "pack",
+    "follows": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -3,
+     1,
+     2
+    ],
+    "size": [
+     6,
+     8,
+     3
+    ],
+    "uv": [
+     0,
+     0
+    ],
+    "inflate": 0.25,
+    "faces_uv_units": {
+     "up": [
+      3,
+      0,
+      6,
+      3
+     ],
+     "down": [
+      9,
+      0,
+      6,
+      3
+     ],
+     "west": [
+      0,
+      3,
+      3,
+      8
+     ],
+     "north": [
+      3,
+      3,
+      6,
+      8
+     ],
+     "east": [
+      9,
+      3,
+      3,
+      8
+     ],
+     "south": [
+      12,
+      3,
+      6,
+      8
+     ]
+    }
+   },
+   {
+    "name": "lid",
+    "follows": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -3,
+     0.8,
+     2
+    ],
+    "size": [
+     6,
+     2,
+     3
+    ],
+    "uv": [
+     18,
+     0
+    ],
+    "inflate": 0.45,
+    "faces_uv_units": {
+     "up": [
+      21,
+      0,
+      6,
+      3
+     ],
+     "down": [
+      27,
+      0,
+      6,
+      3
+     ],
+     "west": [
+      18,
+      3,
+      3,
+      2
+     ],
+     "north": [
+      21,
+      3,
+      6,
+      2
+     ],
+     "east": [
+      27,
+      3,
+      3,
+      2
+     ],
+     "south": [
+      30,
+      3,
+      6,
+      2
+     ]
+    }
+   },
+   {
+    "name": "pocket",
+    "follows": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -2,
+     5,
+     5
+    ],
+    "size": [
+     4,
+     3,
+     1
+    ],
+    "uv": [
+     18,
+     6
+    ],
+    "inflate": 0.1,
+    "faces_uv_units": {
+     "up": [
+      19,
+      6,
+      4,
+      1
+     ],
+     "down": [
+      23,
+      6,
+      4,
+      1
+     ],
+     "west": [
+      18,
+      7,
+      1,
+      3
+     ],
+     "north": [
+      19,
+      7,
+      4,
+      3
+     ],
+     "east": [
+      23,
+      7,
+      1,
+      3
+     ],
+     "south": [
+      24,
+      7,
+      4,
+      3
+     ]
+    }
+   },
+   {
+    "name": "strap_right_front",
+    "follows": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -3,
+     0,
+     -2.35
+    ],
+    "size": [
+     1,
+     8,
+     0
+    ],
+    "uv": [
+     36,
+     0
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      36,
+      0,
+      1,
+      0
+     ],
+     "down": [
+      37,
+      0,
+      1,
+      0
+     ],
+     "west": [
+      36,
+      0,
+      0,
+      8
+     ],
+     "north": [
+      36,
+      0,
+      1,
+      8
+     ],
+     "east": [
+      37,
+      0,
+      0,
+      8
+     ],
+     "south": [
+      37,
+      0,
+      1,
+      8
+     ]
+    }
+   },
+   {
+    "name": "strap_left_front",
+    "follows": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     2,
+     0,
+     -2.35
+    ],
+    "size": [
+     1,
+     8,
+     0
+    ],
+    "uv": [
+     38,
+     0
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      38,
+      0,
+      1,
+      0
+     ],
+     "down": [
+      39,
+      0,
+      1,
+      0
+     ],
+     "west": [
+      38,
+      0,
+      0,
+      8
+     ],
+     "north": [
+      38,
+      0,
+      1,
+      8
+     ],
+     "east": [
+      39,
+      0,
+      0,
+      8
+     ],
+     "south": [
+      39,
+      0,
+      1,
+      8
+     ]
+    }
+   },
+   {
+    "name": "strap_right_top",
+    "follows": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -3,
+     -0.3,
+     -2.35
+    ],
+    "size": [
+     1,
+     0,
+     5
+    ],
+    "uv": [
+     40,
+     0
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      45,
+      0,
+      1,
+      5
+     ],
+     "down": [
+      46,
+      0,
+      1,
+      5
+     ],
+     "west": [
+      40,
+      5,
+      5,
+      0
+     ],
+     "north": [
+      45,
+      5,
+      1,
+      0
+     ],
+     "east": [
+      46,
+      5,
+      5,
+      0
+     ],
+     "south": [
+      51,
+      5,
+      1,
+      0
+     ]
+    }
+   },
+   {
+    "name": "strap_left_top",
+    "follows": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     2,
+     -0.3,
+     -2.35
+    ],
+    "size": [
+     1,
+     0,
+     5
+    ],
+    "uv": [
+     40,
+     6
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      45,
+      6,
+      1,
+      5
+     ],
+     "down": [
+      46,
+      6,
+      1,
+      5
+     ],
+     "west": [
+      40,
+      11,
+      5,
+      0
+     ],
+     "north": [
+      45,
+      11,
+      1,
+      0
+     ],
+     "east": [
+      46,
+      11,
+      5,
+      0
+     ],
+     "south": [
+      51,
+      11,
+      1,
+      0
+     ]
+    }
+   }
+  ]
+ },
+ "necklace_star": {
+  "id": "necklace_star",
+  "slot": "body",
+  "en": "Star Necklace",
+  "it": "Collana Stella",
+  "texture": "textures/cosmetic/body/necklace_star.png",
+  "declared_tex_size": [
+   32,
+   16
+  ],
+  "png_size": [
+   64,
+   32
+  ],
+  "px_per_unit": 2,
+  "render_type": "entity_cutout_no_cull",
+  "cubes": [
+   {
+    "name": "chain_right",
+    "follows": "body",
+    "pivot": [
+     -2.2,
+     0.05,
+     -2.3
+    ],
+    "rot": [
+     0,
+     0,
+     -24
+    ],
+    "origin": [
+     -0.5,
+     0,
+     0
+    ],
+    "size": [
+     1,
+     4,
+     0
+    ],
+    "uv": [
+     0,
+     0
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      0,
+      0,
+      1,
+      0
+     ],
+     "down": [
+      1,
+      0,
+      1,
+      0
+     ],
+     "west": [
+      0,
+      0,
+      0,
+      4
+     ],
+     "north": [
+      0,
+      0,
+      1,
+      4
+     ],
+     "east": [
+      1,
+      0,
+      0,
+      4
+     ],
+     "south": [
+      1,
+      0,
+      1,
+      4
+     ]
+    }
+   },
+   {
+    "name": "chain_left",
+    "follows": "body",
+    "pivot": [
+     2.2,
+     0.05,
+     -2.3
+    ],
+    "rot": [
+     0,
+     0,
+     24
+    ],
+    "origin": [
+     -0.5,
+     0,
+     0
+    ],
+    "size": [
+     1,
+     4,
+     0
+    ],
+    "uv": [
+     2,
+     0
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      2,
+      0,
+      1,
+      0
+     ],
+     "down": [
+      3,
+      0,
+      1,
+      0
+     ],
+     "west": [
+      2,
+      0,
+      0,
+      4
+     ],
+     "north": [
+      2,
+      0,
+      1,
+      4
+     ],
+     "east": [
+      3,
+      0,
+      0,
+      4
+     ],
+     "south": [
+      3,
+      0,
+      1,
+      4
+     ]
+    }
+   },
+   {
+    "name": "chain_top_right",
+    "follows": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -3,
+     -0.32,
+     -2.3
+    ],
+    "size": [
+     1,
+     0,
+     4
+    ],
+    "uv": [
+     4,
+     0
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      8,
+      0,
+      1,
+      4
+     ],
+     "down": [
+      9,
+      0,
+      1,
+      4
+     ],
+     "west": [
+      4,
+      4,
+      4,
+      0
+     ],
+     "north": [
+      8,
+      4,
+      1,
+      0
+     ],
+     "east": [
+      9,
+      4,
+      4,
+      0
+     ],
+     "south": [
+      13,
+      4,
+      1,
+      0
+     ]
+    }
+   },
+   {
+    "name": "chain_top_left",
+    "follows": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     2,
+     -0.32,
+     -2.3
+    ],
+    "size": [
+     1,
+     0,
+     4
+    ],
+    "uv": [
+     4,
+     5
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      8,
+      5,
+      1,
+      4
+     ],
+     "down": [
+      9,
+      5,
+      1,
+      4
+     ],
+     "west": [
+      4,
+      9,
+      4,
+      0
+     ],
+     "north": [
+      8,
+      9,
+      1,
+      0
+     ],
+     "east": [
+      9,
+      9,
+      4,
+      0
+     ],
+     "south": [
+      13,
+      9,
+      1,
+      0
+     ]
+    }
+   },
+   {
+    "name": "pendant",
+    "follows": "body",
+    "pivot": [
+     0,
+     3.2,
+     -2.45
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "origin": [
+     -2,
+     0,
+     0
+    ],
+    "size": [
+     4,
+     4,
+     0
+    ],
+    "uv": [
+     14,
+     0
+    ],
+    "inflate": 0.0,
+    "faces_uv_units": {
+     "up": [
+      14,
+      0,
+      4,
+      0
+     ],
+     "down": [
+      18,
+      0,
+      4,
+      0
+     ],
+     "west": [
+      14,
+      0,
+      0,
+      4
+     ],
+     "north": [
+      14,
+      0,
+      4,
+      4
+     ],
+     "east": [
+      18,
+      0,
+      0,
+      4
+     ],
+     "south": [
+      18,
+      0,
+      4,
+      4
+     ]
+    }
+   }
+  ]
+ },
+ "wings": {
+  "id": "wings",
+  "slot": "wings",
+  "follows": "body",
+  "texture": "textures/cosmetic/wings.png",
+  "png_size": [
+   64,
+   64
+  ],
+  "render_type": "entity_translucent (double-sided quads)",
+  "texels_per_px": 4,
+  "root_px": [
+   0.5,
+   4.5,
+   2.3
+  ],
+  "backpack_extra_z_px": 3.5,
+  "astral_cape_extra_z_px": 1.2,
+  "panels": [
+   {
+    "name": "inner",
+    "x_px": [
+     0,
+     4.0
+    ],
+    "y_px": [
+     -5.0,
+     6.0
+    ],
+    "uv_texels": [
+     0,
+     0,
+     16,
+     44
+    ]
+   },
+   {
+    "name": "outer",
+    "hinge_x_px": 4.0,
+    "x_px": [
+     0,
+     5.0
+    ],
+    "y_px": [
+     -5.0,
+     6.0
+    ],
+    "uv_texels": [
+     16,
+     0,
+     36,
+     44
+    ]
+   }
+  ],
+  "transform": "translate(s*root) . rotY(s*-yaw) . rotZ(s*-roll) . scale(s,1,1) [inner] . translate(hinge) . rotY(-fold) [outer]",
+  "animation": {
+   "rest_yaw": 20.0,
+   "min_yaw": 6.0,
+   "sneak_yaw": 20.0,
+   "rest_fold": 8.0,
+   "sneak_fold": 14.0,
+   "roll": 12.0,
+   "speed_idle": 0.055,
+   "speed_add": 0.22,
+   "amp_idle": 4.0,
+   "amp_add": 13.0,
+   "lag": 0.9,
+   "ease": 0.08
+  },
+  "intensity_targets": {
+   "idle": 0.0,
+   "walking": 0.3,
+   "sprinting": 0.55,
+   "airborne": 0.75,
+   "flying": 1.0
+  }
+ },
+ "halo": {
+  "id": "halo",
+  "slot": "halo",
+  "follows": "head",
+  "texture": "textures/cosmetic/halo.png",
+  "png_size": [
+   64,
+   64
+  ],
+  "render_type": "entity_translucent, full-bright",
+  "radius_block": 0.28,
+  "y_block": -0.68,
+  "animation": {
+   "bob": "0.02*sin(age*0.06)",
+   "wobble_x_deg": "4*sin(age*0.045)",
+   "wobble_z_deg": "4*cos(age*0.045)",
+   "spin_deg_per_tick": 1.2
+  }
+ }
+}

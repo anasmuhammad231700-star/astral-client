@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' file: data: https://mc-heads.net https://cdn.modrinth.com https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' file: data:; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'" />
+  <title>Astral Client</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="bg-custom" id="bg-custom" aria-hidden="true"></div>
+
+  <div class="app">
+    <!-- ============ SIDEBAR ============ -->
+    <aside class="sidebar">
+      <div class="brand drag">
+        <img src="../assets/logo.svg" alt="" class="brand-logo" />
+        <div class="brand-text">
+          <span class="brand-name">Astral <b>Client</b></span>
+          <span class="badge" data-i18n="about.beta"></span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <span class="nav-pill" aria-hidden="true"></span>
+        <button class="nav-item active" data-view="home">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg>
+          <span data-i18n="nav.home"></span></button>
+        <button class="nav-item" data-view="profiles">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
+          <span data-i18n="nav.profiles"></span></button>
+        <button class="nav-item" data-view="mods">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 4.5 7.75v8.5L12 20.5l7.5-4.25v-8.5z"/><path d="M4.5 7.75 12 12l7.5-4.25M12 12v8.5"/></svg>
+          <span data-i18n="nav.mods"></span></button>
+        <button class="nav-item" data-view="servers">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4.5" width="16" height="6" rx="1.5"/><rect x="4" y="13.5" width="16" height="6" rx="1.5"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/></svg>
+          <span data-i18n="nav.servers"></span></button>
+        <button class="nav-item" data-view="screens">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.75"/><path d="m20.5 15.5-4.5-4.5-8.5 8"/></svg>
+          <span data-i18n="nav.screens"></span></button>
+        <button class="nav-item" data-view="friends">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.25"/><path d="M3.5 19.5c.7-3.1 2.9-4.75 5.5-4.75s4.8 1.65 5.5 4.75"/><circle cx="16.75" cy="9.25" r="2.5"/><path d="M16.5 14.75c2 .2 3.5 1.5 4 4.25"/></svg>
+          <span data-i18n="nav.friends"></span><b class="nav-badge" id="friends-badge" hidden></b></button>
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4.3a1.75 1.75 0 0 1 3.4 0l.2.9a1.75 1.75 0 0 0 2.5 1.1l.8-.5a1.75 1.75 0 0 1 2.4 2.4l-.5.8a1.75 1.75 0 0 0 1.1 2.5l.9.2a1.75 1.75 0 0 1 0 3.4l-.9.2a1.75 1.75 0 0 0-1.1 2.5l.5.8a1.75 1.75 0 0 1-2.4 2.4l-.8-.5a1.75 1.75 0 0 0-2.5 1.1l-.2.9a1.75 1.75 0 0 1-3.4 0l-.2-.9a1.75 1.75 0 0 0-2.5-1.1l-.8.5a1.75 1.75 0 0 1-2.4-2.4l.5-.8a1.75 1.75 0 0 0-1.1-2.5l-.9-.2a1.75 1.75 0 0 1 0-3.4l.9-.2a1.75 1.75 0 0 0 1.1-2.5l-.5-.8a1.75 1.75 0 0 1 2.4-2.4l.8.5a1.75 1.75 0 0 0 2.5-1.1z"/><circle cx="12" cy="12" r="2.75"/></svg>
+          <span data-i18n="nav.settings"></span></button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="acc-pop" id="acc-pop" hidden></div>
+        <button class="acc-switch" id="acc-switch"></button>
+      </div>
+    </aside>
+
+    <!-- ============ COLONNA PRINCIPALE ============ -->
+    <div class="main">
+      <header class="titlebar drag">
+        <div class="page-title" id="page-title"></div>
+        <button class="search-btn no-drag" id="search-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.25-4.25"/></svg>
+          <span data-i18n="palette.open"></span><kbd id="kbd-hint">Ctrl K</kbd>
+        </button>
+        <div class="win-controls no-drag">
+          <button id="btn-min" class="win-btn" aria-label="minimize"><svg viewBox="0 0 12 12"><path d="M2.5 6h7"/></svg></button>
+          <button id="btn-max" class="win-btn" aria-label="maximize"><svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" rx="1"/></svg></button>
+          <button id="btn-close" class="win-btn close" aria-label="close"><svg viewBox="0 0 12 12"><path d="m3 3 6 6m0-6-6 6"/></svg></button>
+        </div>
+      </header>
+
+      <main class="content" id="content">
+        <!-- ===== HOME ===== -->
+        <section class="view active" id="view-home">
+          <div class="stage">
+            <canvas id="stars" aria-hidden="true"></canvas>
+            <div class="stage-inner">
+              <div class="stage-copy">
+                <span class="hero-chip"><i aria-hidden="true"></i><b data-i18n="news.tag"></b><span data-i18n="news.1.title"></span></span>
+                <div class="stage-title">
+                  <img src="../assets/logo.svg" alt="" class="stage-logo" />
+                  <div>
+                    <h1>Astral <span>Client</span></h1>
+                    <p class="tagline" data-i18n="home.tagline"></p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="launch-bar">
+                <div class="launch-sec">
+                  <div class="micro-row"><span class="micro" data-i18n="home.version"></span><span class="micro-hint" data-i18n="home.versionHint"></span></div>
+                  <div class="version-seg" id="version-seg" role="radiogroup"></div>
+                </div>
+                <div class="launch-pickers">
+                  <div class="picker">
+                    <label data-i18n="home.profile"></label>
+                    <button class="pick-btn" id="profile-btn"></button>
+                  </div>
+                  <div class="picker">
+                    <label data-i18n="home.destination"></label>
+                    <div class="server-chip" id="server-chip"></div>
+                  </div>
+                </div>
+                <button id="play-btn" class="play-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span class="play-label" data-i18n="home.play"></span></button>
+                <div class="play-foot"><small id="play-sub"></small></div>
+                <div class="status">
+                  <div class="status-row"><span id="status-text"></span><span id="status-pct"></span></div>
+                  <div class="progress"><div class="bar" id="progress-bar"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="log-drawer" id="log-drawer" hidden>
+            <div class="log-head"><b data-i18n="logs.live"></b><button class="link-btn" id="log-clear" data-i18n="logs.clear"></button></div>
+            <pre id="log-lines"></pre>
+          </div>
+
+          <div class="home-lower">
+            <div class="home-main">
+              <h3 class="sec-head"><span data-i18n="news.title"></span></h3>
+              <div class="news" id="news"></div>
+            </div>
+            <aside class="home-side">
+              <h3 class="quick-head sec-head"><span data-i18n="home.quickJoin"></span><span class="live on astral-live" id="astral-live" hidden></span></h3>
+              <div class="quick" id="quick-servers"></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ===== PROFILI ===== -->
+        <section class="view" id="view-profiles">
+          <div class="view-head">
+            <div><h2 data-i18n="profiles.title"></h2><p class="muted" data-i18n="profiles.subtitle"></p></div>
+            <button class="btn primary" id="profile-new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="profiles.new"></span></button>
+          </div>
+          <div class="profile-grid" id="profile-grid"></div>
+        </section>
+
+        <!-- ===== MOD ===== -->
+        <section class="view" id="view-mods">
+          <div class="view-head">
+            <div><h2 data-i18n="mods.title"></h2><p class="muted" id="mods-for"></p></div>
+            <div class="tabs" id="mod-tabs">
+              <button data-tab="bundles" class="on" data-i18n="mods.tab.bundles"></button>
+              <button data-tab="installed" data-i18n="mods.tab.installed"></button>
+              <button data-tab="explore" data-i18n="mods.tab.explore"></button>
+              <button data-tab="packs" data-i18n="mods.tab.packs"></button>
+            </div>
+          </div>
+          <div class="tab-pane" id="pane-bundles">
+            <div class="bundle-intro">
+              <p class="muted small" id="bundles-sub"></p>
+              <button class="btn ghost small" id="bundles-refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/></svg><span data-i18n="bundles.refresh"></span></button>
+            </div>
+            <div class="bundle-grid" id="bundle-grid"></div>
+            <p class="muted small bundle-note" data-i18n="bundles.note"></p>
+          </div>
+          <div class="tab-pane" id="pane-installed" hidden>
+            <p class="muted small" data-i18n="mods.subtitle"></p>
+            <div id="mods-list"></div>
+            <h3 data-i18n="mods.fromExplore"></h3>
+            <div id="extra-list"></div>
+          </div>
+          <div class="tab-pane" id="pane-explore" hidden>
+            <div class="search-row">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.25-4.25"/></svg>
+              <input id="explore-q" type="search" data-i18n-placeholder="mods.searchPh" maxlength="80" />
+            </div>
+            <p class="muted small" data-i18n="mods.safeNote"></p>
+            <div class="result-grid" id="explore-results"></div>
+          </div>
+          <div class="tab-pane" id="pane-packs" hidden>
+            <div class="view-head sub">
+              <h3 data-i18n="packs.installed"></h3>
+              <button class="btn ghost" id="packs-folder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg><span data-i18n="packs.openFolder"></span></button>
+            </div>
+            <div id="packs-installed" class="pack-list"></div>
+            <div class="search-row"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.25-4.25"/></svg><input id="packs-q" type="search" data-i18n-placeholder="packs.searchPh" maxlength="80" /></div>
+            <div class="result-grid" id="packs-results"></div>
+          </div>
+        </section>
+
+        <!-- ===== SERVER ===== -->
+        <section class="view" id="view-servers">
+          <div class="view-head">
+            <div><h2 data-i18n="servers.title"></h2><p class="muted" data-i18n="servers.subtitle"></p></div>
+            <button class="btn ghost" id="srv-refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/></svg><span data-i18n="servers.refresh"></span></button>
+          </div>
+          <div class="dest-none" id="server-none"></div>
+          <div id="srv-sections"></div>
+          <h3 data-i18n="servers.addTitle"></h3>
+          <form id="add-server" class="add-server">
+            <input id="srv-name" data-i18n-placeholder="servers.name" maxlength="32" required />
+            <input id="srv-host" data-i18n-placeholder="servers.address" maxlength="80" required />
+            <button type="submit" class="btn primary" data-i18n="servers.add"></button>
+          </form>
+        </section>
+
+        <!-- ===== SCREENSHOT ===== -->
+        <section class="view" id="view-screens">
+          <div class="view-head">
+            <div><h2 data-i18n="screens.title"></h2><p class="muted" id="screens-sub"></p></div>
+            <div class="row-gap">
+              <button class="btn ghost" id="screens-refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/></svg><span data-i18n="servers.refresh"></span></button>
+              <button class="btn primary" id="screens-folder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg><span data-i18n="screens.openFolder"></span></button>
+            </div>
+          </div>
+          <div class="shot-grid" id="shot-grid"></div>
+        </section>
+
+        <!-- ===== AMICI ===== -->
+        <section class="view" id="view-friends">
+          <div class="view-head">
+            <div><h2 data-i18n="friends.title"></h2><p class="muted" data-i18n="friends.sub"></p></div>
+            <form class="friend-add" id="friend-add">
+              <input id="friend-name" maxlength="16" autocomplete="off" spellcheck="false" data-i18n-placeholder="friends.addPh" />
+              <button class="btn primary" type="submit" data-i18n="friends.add"></button>
+            </form>
+          </div>
+          <div id="friends-body"></div>
+        </section>
+
+        <!-- ===== IMPOSTAZIONI ===== -->
+        <section class="view" id="view-settings">
+          <div class="view-head"><div><h2 data-i18n="settings.title"></h2><p class="muted" data-i18n="settings.subtitle"></p></div>
+            <span class="saved" id="saved-msg" data-i18n="settings.saved"></span></div>
+
+          <div class="set-group" id="set-general">
+            <h3 data-i18n="settings.group.general"></h3>
+            <div class="set-row"><div><b data-i18n="settings.language"></b></div>
+              <div class="seg" id="lang-seg"><button data-lang="it">Italiano</button><button data-lang="en">English</button></div></div>
+            <div class="set-row"><div><b data-i18n="settings.theme"></b><small data-i18n="settings.themeHint"></small></div>
+              <div class="theme-seg" id="theme-seg">
+                <button class="theme-sw" data-theme-id="astral" style="--sw:#7C8CFF" aria-label="Astral" data-tip="Astral"></button>
+                <button class="theme-sw" data-theme-id="crimson" style="--sw:#F0626E" aria-label="Crimson" data-tip="Crimson"></button>
+                <button class="theme-sw" data-theme-id="emerald" style="--sw:#3DD68C" aria-label="Emerald" data-tip="Emerald"></button>
+                <button class="theme-sw" data-theme-id="sunset" style="--sw:#F59E5B" aria-label="Sunset" data-tip="Sunset"></button>
+                <button class="theme-sw" data-theme-id="ocean" style="--sw:#4EA8F5" aria-label="Ocean" data-tip="Ocean"></button>
+                <button class="theme-sw" data-theme-id="mono" style="--sw:#D4D6DD" aria-label="Mono" data-tip="Mono"></button>
+              </div></div>
+            <div class="set-row" id="row-background"><div class="bg-set"><span class="bg-thumb" id="bg-thumb" aria-hidden="true"></span><div><b data-i18n="settings.background"></b><small data-i18n="settings.backgroundHint"></small><small class="bg-state" id="bg-state"></small></div></div>
+              <div class="row-gap"><button class="btn ghost" id="bg-reset" data-i18n="settings.backgroundReset"></button><button class="btn ghost" id="bg-pick" data-i18n="settings.backgroundChoose"></button></div></div>
+            <div class="set-row"><div><b data-i18n="settings.afterLaunch"></b></div>
+              <select id="set-after">
+                <option value="hide" data-i18n="settings.after.hide"></option>
+                <option value="minimize" data-i18n="settings.after.minimize"></option>
+                <option value="keep" data-i18n="settings.after.keep"></option>
+              </select></div>
+            <div class="set-row" id="row-shortcut"><div><b data-i18n="settings.desktopShortcut"></b><small data-i18n="settings.desktopShortcutHint"></small></div>
+              <label class="switch"><input type="checkbox" id="set-shortcut" /><span></span></label></div>
+            <div class="set-row"><div><b data-i18n="settings.gpu"></b><small data-i18n="settings.gpuHint"></small></div>
+              <label class="switch"><input type="checkbox" id="set-gpu" /><span></span></label></div>
+          </div>
+
+          <div class="set-group" id="set-game">
+            <h3 data-i18n="settings.group.game"></h3>
+            <div class="set-row col ram-row" id="ram-row">
+              <div class="ram-head"><div><b data-i18n="settings.ram"></b><small data-i18n="settings.ramHint"></small></div>
+                <span class="ram-val"><b id="ram-value"></b> GB</span></div>
+              <div class="ram"><input type="range" id="set-ram" min="1" max="16" step="0.5" /></div>
+              <div class="ram-scale" aria-hidden="true"><span id="ram-min-l">1 GB</span><span id="ram-max-l"></span></div>
+              <div class="ram-meter">
+                <div class="ram-bar" id="ram-bar"><i class="seg-used" id="ram-seg-used"></i><i class="seg-alloc" id="ram-seg-alloc"></i><i class="seg-over" id="ram-seg-over"></i></div>
+                <div class="ram-legend">
+                  <span><i class="dot used"></i><span id="ram-l-used"></span></span>
+                  <span><i class="dot alloc"></i><span id="ram-l-alloc"></span></span>
+                  <span class="free"><i class="dot free"></i><span id="ram-l-free"></span></span>
+                  <span class="total" id="ram-l-total"></span>
+                </div>
+              </div>
+              <div class="ram-foot"><span class="ram-rec" id="ram-rec"></span><button class="btn ghost small" id="ram-apply-rec" data-i18n="settings.ramUseRec"></button></div>
+              <div class="ram-warn" id="ram-warn" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg><span id="ram-warn-t"></span></div>
+            </div>
+            <div class="set-row"><div><b data-i18n="settings.resolution"></b></div>
+              <div class="res"><input type="number" id="set-width" min="640" max="7680" /><span>×</span><input type="number" id="set-height" min="480" max="4320" /></div></div>
+            <div class="set-row"><div><b data-i18n="settings.maximized"></b></div>
+              <label class="switch"><input type="checkbox" id="set-maximized" /><span></span></label></div>
+            <div class="set-row"><div><b data-i18n="settings.fullscreen"></b></div>
+              <label class="switch"><input type="checkbox" id="set-fullscreen" /><span></span></label></div>
+          </div>
+
+          <div class="set-group" id="set-java">
+            <h3 data-i18n="settings.group.java"></h3>
+            <div class="set-row"><div><b data-i18n="settings.jvm"></b><small data-i18n="settings.jvmHint"></small></div>
+              <label class="switch"><input type="checkbox" id="set-jvm" /><span></span></label></div>
+            <div class="set-row col"><div><b data-i18n="settings.customJvm"></b><small data-i18n="settings.customJvmHint"></small></div>
+              <textarea id="set-jvm-args" rows="2" spellcheck="false" placeholder="-XX:+UseZGC"></textarea></div>
+            <div class="set-row"><div><b data-i18n="settings.javaPath"></b><small id="java-path-val" class="path"></small></div>
+              <div class="row-gap"><button class="btn ghost" id="java-reset" data-i18n="settings.auto"></button><button class="btn ghost" id="java-pick" data-i18n="settings.choose"></button></div></div>
+          </div>
+
+          <div class="set-group" id="set-folders">
+            <h3 data-i18n="settings.group.folders"></h3>
+            <div class="set-row"><div><b data-i18n="settings.gameDir"></b><small id="game-dir-val" class="path"></small></div>
+              <div class="row-gap"><button class="btn ghost" id="dir-reset" data-i18n="settings.default"></button><button class="btn ghost" id="dir-pick" data-i18n="settings.choose"></button></div></div>
+            <div class="set-row"><div><b data-i18n="settings.showLogs"></b><small data-i18n="settings.showLogsHint"></small></div>
+              <label class="switch"><input type="checkbox" id="set-logs" /><span></span></label></div>
+            <div class="set-row"><div><b data-i18n="settings.logsFolder"></b></div>
+              <button class="btn ghost" id="logs-folder" data-i18n="settings.open"></button></div>
+          </div>
+
+          <div class="set-group about">
+            <img src="../assets/logo.svg" alt="" class="about-logo" />
+            <div>
+              <b>Astral Client <span id="about-version" class="muted"></span></b>
+              <p class="muted small" data-i18n="about.legal"></p>
+              <p class="muted small" data-i18n="about.privacy"></p>
+              <p class="note small" data-i18n="about.smartscreen"></p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Popover versioni / profili -->
+  <div class="popover" id="popover" hidden></div>
+
+  <!-- Palette Ctrl/Cmd+K -->
+  <div class="overlay" id="palette" hidden>
+    <div class="palette">
+      <div class="palette-input">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.25-4.25"/></svg>
+        <input id="palette-q" data-i18n-placeholder="palette.placeholder" autocomplete="off" />
+        <kbd>Esc</kbd>
+      </div>
+      <div class="palette-list" id="palette-list"></div>
+    </div>
+  </div>
+
+  <!-- Modale generico -->
+  <div class="overlay" id="modal" hidden>
+    <div class="modal" id="modal-box"></div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="i18n.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

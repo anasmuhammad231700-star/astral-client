@@ -1,0 +1,23 @@
+{
+  "animation": {
+    "frametime": 2,
+    "interpolate": false,
+    "frames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
+  },
+  "astralclient": {
+    "note": "vertical strip of 10 full 256x128 cape frames; client slices it (see COSMETICS_SPEC.md 2.1)",
+    "frame_count": 10,
+    "frame_height_px": 128
+  }
+}

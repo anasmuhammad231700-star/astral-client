@@ -1,0 +1,88 @@
+package com.astralclient.mixin;
+
+import com.astralclient.module.Modules;
+import com.astralclient.modules.util.ChatTweaksModule;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.GuiMessage;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.network.chat.Component;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+
+@Mixin(ChatComponent.class)
+public class ChatComponentMixin {
+   @Unique
+   private static final DateTimeFormatter H24 = DateTimeFormatter.ofPattern("HH:mm");
+   @Unique
+   private static final DateTimeFormatter H24S = DateTimeFormatter.ofPattern("HH:mm:ss");
+   @Unique
+   private static final DateTimeFormatter H12 = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH);
+   @Unique
+   private static final DateTimeFormatter H12S = DateTimeFormatter.ofPattern("h:mm:ss a", Locale.ENGLISH);
+   @Shadow
+   @Final
+   private List<GuiMessage> allMessages;
+   @Shadow
+   @Final
+   private List<GuiMessage.Line> trimmedMessages;
+   @Unique
+   private String astral$last;
+   @Unique
+   private int astral$count;
+
+   @ModifyVariable(
+      method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V",
+      at = @At("HEAD"),
+      argsOnly = true,
+      require = 0
+   )
+   private Component astral$message(Component message) {
+      Component out = Modules.SCREENSHOT.apply(message);
+      out = Modules.NICK.apply(out);
+      ChatTweaksModule chat = Modules.CHAT;
+      if (!chat.isEnabled()) {
+         return out;
+      }
+      if (chat.compact.get()) {
+         String raw = out.getString();
+         if (raw.equals(this.astral$last) && !raw.isBlank() && !this.allMessages.isEmpty()) {
+            this.astral$count++;
+            this.allMessages.remove(0);
+            if (!this.trimmedMessages.isEmpty()) {
+               this.trimmedMessages.remove(0);
+               while (!this.trimmedMessages.isEmpty() && !this.trimmedMessages.get(0).endOfEntry()) {
+                  this.trimmedMessages.remove(0);
+               }
+            }
+            out = Component.empty().append(out).append(Component.literal(" (x" + this.astral$count + ")").withStyle(ChatFormatting.GRAY));
+         } else {
+            this.astral$last = raw;
+            this.astral$count = 1;
+         }
+      }
+      if (chat.timestamps.get()) {
+         boolean s = chat.seconds.get();
+         DateTimeFormatter f = chat.timeFormat.is("h12") ? (s ? H12S : H12) : (s ? H24S : H24);
+         out = Component.literal("[" + LocalTime.now().format(f) + "] ").withStyle(ChatFormatting.DARK_GRAY).append(out);
+      }
+      return out;
+   }
+
+   @ModifyExpressionValue(
+      method = "render(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IIZ)V",
+      at = @At(value = "INVOKE", target = "Ljava/lang/Double;floatValue()F", ordinal = 1),
+      require = 0
+   )
+   private float astral$chatBackground(float opacity) {
+      return Modules.CHAT.isEnabled() && Modules.CHAT.noBackground.get() ? 0.0F : opacity;
+   }
+}

@@ -1,0 +1,55 @@
+# --- dependencies / caches ---
+node_modules/
+.gradle/
+gradle-home/
+.npm/
+__pycache__/
+*.pyc
+
+# --- build output ---
+build/
+out/
+dist/
+run/
+bin/
+*.class
+*.jar
+*.exe
+*.asar
+*.zip
+*.7z
+
+# --- local backups / scratch ---
+bak/
+*.bak
+*.orig.jar
+*.prev.jar
+*.part
+
+# --- local toolchains (download them, see HANDOVER.md) ---
+tools/jdk*/
+tools/gradle-*/
+hud-*/tools/gradle-*/
+tools/7zz*
+tools/vineflower.jar
+
+# --- runtime / extracted binaries (not source) ---
+app/
+exe/
+dec/
+ex/
+
+# --- editor / OS ---
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# --- secrets: never commit ---
+.env
+.env.*
+*.pem
+*.key
+.dev.vars
+wrangler.toml.local

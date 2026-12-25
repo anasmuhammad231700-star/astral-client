@@ -1,0 +1,15 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.astralclient.mixin.v5",
+  "compatibilityLevel": "JAVA_8",
+  "client": [
+    "V5GameRendererMixin",
+    "V5InGameHudMixin",
+    "V5InteractionManagerMixin",
+    "V5LivingEntityMixin",
+    "V5MinecraftClientMixin",
+    "V5PlayerListHudMixin"
+  ],
+  "injectors": { "defaultRequire": 0 }
+}

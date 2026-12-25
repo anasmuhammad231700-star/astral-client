@@ -1,0 +1,87 @@
+// Ponte sicuro tra interfaccia e processo principale (contextIsolation attivo)
+const { contextBridge, ipcRenderer } = require('electron');
+const fs = require('fs');
+const path = require('path');
+
+// Traduzioni caricate dai file JSON (src/i18n/*.json): aggiungere una lingua = aggiungere un file
+const translations = {};
+for (const f of fs.readdirSync(path.join(__dirname, 'src', 'i18n'))) {
+  if (f.endsWith('.json')) translations[f.replace('.json', '')] = JSON.parse(fs.readFileSync(path.join(__dirname, 'src', 'i18n', f), 'utf8'));
+}
+const on = (ch) => (cb) => ipcRenderer.on(ch, (_e, d) => cb(d));
+const inv = (ch) => (...a) => ipcRenderer.invoke(ch, ...a);
+
+contextBridge.exposeInMainWorld('astral', {
+  translations,
+  systemLanguage: (navigator.language || 'en').slice(0, 2),
+  platform: process.platform,
+  minimize: () => ipcRenderer.send('win:minimize'),
+  maximize: () => ipcRenderer.send('win:maximize'),
+  close: () => ipcRenderer.send('win:close'),
+  onWindowState: on('win:state'),
+  onVisibility: on('win:visible'),
+  openExternal: inv('open-external'),
+  copy: inv('clipboard:write'),
+  // impostazioni / profili
+  getSettings: inv('settings:get'),
+  setSettings: inv('settings:set'),
+  pickGameDir: inv('settings:pickGameDir'),
+  pickJava: inv('settings:pickJava'),
+  resetPath: inv('settings:resetPath'),
+  pickBackground: inv('settings:pickBackground'),
+  resetBackground: inv('settings:resetBackground'),
+  saveProfile: inv('profiles:save'),
+  deleteProfile: inv('profiles:delete'),
+  listVersions: inv('versions:list'),
+  systemInfo: inv('system:info'),
+  systemMemory: inv('system:memory'),
+  // account
+  listAccounts: inv('accounts:list'),
+  selectAccount: inv('accounts:select'),
+  removeAccount: inv('accounts:remove'),
+  addOfflineAccount: inv('accounts:addOffline'),
+  unlockOfflineAccount: inv('accounts:unlockOffline'),
+  loginMicrosoft: inv('auth:microsoft'),
+  pickSkin: inv('skin:pick'),
+  uploadSkin: inv('skin:upload'),
+  resetSkin: inv('skin:reset'),
+  // gioco
+  launch: inv('game:launch'),
+  repair: inv('game:repair'),
+  openLog: inv('logs:open'),
+  openLogsFolder: inv('logs:openFolder'),
+  onProgress: on('launch:progress'),
+  onClosed: on('launch:closed'),
+  onCrash: on('launch:crash'),
+  onModsFixed: on('launch:modsFixed'),
+  onLog: on('launch:log'),
+  serverStatus: inv('server:status'),
+  astralStats: inv('astral:stats'),
+  // aggiornamenti automatici
+  updateState: inv('update:state'),
+  checkUpdate: inv('update:check'),
+  restartToUpdate: inv('update:restart'),
+  onUpdate: on('update:state'),
+  // screenshot
+  listScreens: inv('screens:list'),
+  openScreensFolder: inv('screens:openFolder'),
+  openScreen: inv('screens:open'),
+  deleteScreen: inv('screens:delete'),
+  // Esplora Modrinth + resource pack
+  searchModrinth: inv('modrinth:search'),
+  planInstall: inv('modrinth:plan'),
+  install: inv('modrinth:install'),
+  uninstall: inv('modrinth:uninstall'),
+  listPacks: inv('packs:list'),
+  deletePack: inv('packs:delete'),
+  openPacksFolder: inv('packs:openFolder'),
+  // Pacchetti mod
+  listBundles: inv('bundles:list'),
+  setBundle: inv('bundles:set'),
+  // Amici e party
+  friends: {
+    list: inv('friends:list'), request: inv('friends:request'), accept: inv('friends:accept'),
+    decline: inv('friends:decline'), remove: inv('friends:remove'), invite: inv('friends:invite'),
+    dismiss: inv('friends:dismiss'), join: inv('friends:join')
+  }
+});

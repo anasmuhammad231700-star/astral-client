@@ -1,0 +1,17 @@
+{
+  "name": "astral-client",
+  "productName": "Astral Client",
+  "version": "1.1.0",
+  "description": "Astral Client - launcher Minecraft Java leggero e premium (Fabric + mod di performance)",
+  "main": "bootstrap.js",
+  "author": "Astral Client Team",
+  "license": "MIT",
+  "dependencies": {
+    "adm-zip": "^0.4.16",
+    "minecraft-launcher-core": "^3.18.2",
+    "msmc": "^5.0.5"
+  },
+  "astralUpdate": {
+    "repo": "anasmuhammad231700-star/astral-client"
+  }
+}

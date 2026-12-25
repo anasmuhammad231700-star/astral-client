@@ -1,0 +1,41 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.astralclient.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "client": [
+    "AbstractClientPlayerEntityMixin",
+    "ArmorFeatureRendererMixin",
+    "BlockEntityRenderDispatcherMixin",
+    "ChatHudMixin",
+    "EntityRendererMixin",
+    "GameRendererAccessor",
+    "ItemEntityRendererMixin",
+    "ItemStackMixin",
+    "PlayerEntityModelMixin",
+    "PlayerEntityRendererMixin",
+    "PlayerListHudAccessor",
+    "PlayerListHudMixin",
+    "ScreenMixin",
+    "ClientPlayerEntityMixin",
+    "ClientPlayerInteractionManagerMixin",
+    "EntityRenderDispatcherMixin",
+    "GameRendererMixin",
+    "HeldItemRendererMixin",
+    "InGameHudMixin",
+    "KeyBindingMixin",
+    "LivingEntityRendererMixin",
+    "MinecraftClientMixin",
+    "ParticleManagerMixin",
+    "TextRendererMixin",
+    "TitleScreenMixin",
+    "WorldMixin",
+    "WorldRendererMixin",
+    "FreelookNametagMixin",
+    "FreelookParticleCameraMixin",
+    "WavyCapeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

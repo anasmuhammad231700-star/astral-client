@@ -1,0 +1,168 @@
+// Impostazioni salvate in userData/settings.json
+// v2: profili (come Lunar) con versione, RAM, mod, account collegato.
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { normalizeVersion, DEFAULT_VERSION } = require('./versions');
+
+const DEFAULT_MODS = {
+  'fabric-api': true, 'sodium': true, 'lithium': true, 'ferrite-core': true,
+  'entityculling': true, 'immediatelyfast': true, 'dynamic-fps': true,
+  'zoomify': true, 'modmenu': true, 'appleskin': true, 'iris': false, 'moreculling': true, 'badoptimizations': true, 'krypton': true, 'modernfix': true, 'sodium-extra': true, 'reeses-sodium-options': true, 'cull-leaves': true, 'clumps': true, 'c2me-fabric': true, 'scalablelux': true, 'vulkanmod': true, 'fps-boost-mode': true,
+  'legacy-fabric-api': true, 'ksyxis': true, 'phosphor-legacy': true, 'menufpsunlocker': true, 'astral-hud': true
+};
+const COLORS = ['#7c5cff', '#22d3ee', '#5b8cff', '#f472b6', '#34d399', '#fbbf24'];
+
+const DEFAULTS = {
+  schema: 3,
+  language: null,            // null = automatico (lingua di sistema)
+  version: DEFAULT_VERSION,  // (legacy, usato solo per la migrazione)
+  useFabric: true,
+  ramMaxGB: 4,               // RAM predefinita (un profilo può sovrascriverla)
+  width: 1280,
+  height: 720,
+  fullscreen: false,
+  startMaximized: false,
+  optimizedJvm: true,
+  customJvmArgs: '',
+  afterLaunch: 'hide',       // hide | minimize | keep
+  disableLauncherGpu: false,
+  gameDir: null,
+  javaPath: null,            // null = Java automatico (Mojang)
+  showLogs: false,
+  desktopShortcut: true,     // Windows: collegamento sul desktop
+  server: null,              // { name, host, port } ingresso diretto
+  servers: [],               // server personali
+  favorites: [],             // host preferiti
+  recentServers: [],         // [{ name, host, port, at }]
+  mods: { ...DEFAULT_MODS }, // (legacy)
+  profiles: [],
+  selectedProfile: null,
+  background: null           // immagine di sfondo personalizzata (copiata in userData/backgrounds)
+};
+
+const file = (app) => path.join(app.getPath('userData'), 'settings.json');
+const newId = () => crypto.randomBytes(6).toString('hex');
+
+function makeProfile(p = {}) {
+  return {
+    id: p.id || newId(),
+    name: String(p.name || 'Astral').slice(0, 32),
+    version: normalizeVersion(p.version),    // solo 1.8.9 / 1.21.11 / 26.4, altrimenti 1.21.11
+    color: COLORS.includes(p.color) ? p.color : (p.color && /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : COLORS[0]),
+    ramMaxGB: p.ramMaxGB ? Number(p.ramMaxGB) : null,      // null = usa quella globale
+    useFabric: p.useFabric !== false,
+    mods: { ...DEFAULT_MODS, ...(p.mods || {}) },
+    extraMods: Array.isArray(p.extraMods) ? p.extraMods : [], // mod da Esplora (Modrinth)
+    bundles: require('./bundles').cleanState(p.bundles),     // pacchetti mod: { pvp: { on, off: [slug] } }
+    accountUuid: p.accountUuid || null,                     // gioca sempre con questo account
+    perVersionInstance: !!p.perVersionInstance,             // profilo migrato: instances/<versione>
+    createdAt: p.createdAt || Date.now()
+  };
+}
+
+// Migrazione: le vecchie impostazioni singole diventano il profilo "Predefinito"
+function migrate(s) {
+  if (!Array.isArray(s.profiles) || !s.profiles.length) {
+    s.profiles = [makeProfile({
+      name: 'Default', version: s.version, useFabric: s.useFabric,
+      mods: s.mods, perVersionInstance: true
+    })];
+  } else {
+    s.profiles = s.profiles.map(makeProfile);
+  }
+  if (!s.profiles.some((p) => p.id === s.selectedProfile)) s.selectedProfile = s.profiles[0].id;
+  // v3 (0.7.0): VulkanMod e C2ME accesi di default dove supportati
+  if ((s.schema || 0) < 3) {
+    for (const p of s.profiles) { p.mods = { ...(p.mods || {}), vulkanmod: true, 'c2me-fabric': true }; }
+  }
+  s.schema = 3;
+  return s;
+}
+
+function readRaw(app) {
+  try { return JSON.parse(fs.readFileSync(file(app), 'utf8')); } catch { return {}; }
+}
+
+function load(app) {
+  const saved = readRaw(app);
+  const s = { ...JSON.parse(JSON.stringify(DEFAULTS)), ...saved, mods: { ...DEFAULT_MODS, ...(saved.mods || {}) } };
+  // sfondo cancellato dal disco o percorso non valido -> sfondo predefinito
+  if (s.background && (typeof s.background !== 'string' || !fs.existsSync(s.background))) s.background = null;
+  return migrate(s);
+}
+
+function write(app, data) {
+  fs.mkdirSync(path.dirname(file(app)), { recursive: true });
+  fs.writeFileSync(file(app) + '.tmp', JSON.stringify(data, null, 2));
+  fs.renameSync(file(app) + '.tmp', file(app));
+}
+
+// Chiavi che il renderer può modificare direttamente (i profili passano da funzioni dedicate)
+const ALLOWED = ['language', 'theme', 'ramMaxGB', 'width', 'height', 'fullscreen', 'startMaximized', 'optimizedJvm',
+  'customJvmArgs', 'afterLaunch', 'disableLauncherGpu', 'showLogs', 'desktopShortcut', 'server', 'servers', 'favorites',
+  'recentServers', 'selectedProfile'];
+
+const HOST = /^[a-z0-9.\-]{1,80}$/i;
+function cleanServer(sv) {
+  if (!sv || typeof sv !== 'object' || !HOST.test(sv.host || '')) return null;
+  const port = Number(sv.port) || 25565;
+  return { name: String(sv.name || sv.host).slice(0, 32), host: sv.host.toLowerCase(), port: port > 0 && port < 65536 ? port : 25565, ...(sv.at ? { at: Number(sv.at) } : {}) };
+}
+
+function save(app, patch = {}) {
+  const next = load(app);
+  for (const k of ALLOWED) if (k in patch) next[k] = patch[k];
+  next.ramMaxGB = Math.max(1, Math.min(64, Math.round((Number(next.ramMaxGB) || 4) * 2) / 2)); // passi da 0.5 GB
+  next.width = Math.max(640, Math.min(7680, Number(next.width) || 1280));
+  next.height = Math.max(480, Math.min(4320, Number(next.height) || 720));
+  next.customJvmArgs = String(next.customJvmArgs || '').slice(0, 2000);
+  if (!['hide', 'minimize', 'keep'].includes(next.afterLaunch)) next.afterLaunch = 'hide';
+  if (!['astral', 'crimson', 'emerald', 'sunset', 'ocean', 'mono'].includes(next.theme)) next.theme = 'astral';
+  next.server = cleanServer(next.server);
+  next.servers = (Array.isArray(next.servers) ? next.servers : []).map(cleanServer).filter(Boolean).slice(0, 100);
+  next.recentServers = (Array.isArray(next.recentServers) ? next.recentServers : []).map(cleanServer).filter(Boolean).slice(0, 8);
+  next.favorites = (Array.isArray(next.favorites) ? next.favorites : []).filter((h) => typeof h === 'string' && HOST.test(h)).slice(0, 100);
+  if (!next.profiles.some((p) => p.id === next.selectedProfile)) next.selectedProfile = next.profiles[0].id;
+  write(app, next);
+  return next;
+}
+
+// Percorsi scelti solo tramite finestra di dialogo nel processo principale
+function setPaths(app, { gameDir, javaPath }) {
+  const next = load(app);
+  if (gameDir !== undefined) next.gameDir = gameDir;
+  if (javaPath !== undefined) next.javaPath = javaPath;
+  write(app, next); return next;
+}
+
+// Sfondo personalizzato: il percorso lo imposta solo il processo principale (dopo la copia in userData)
+function setBackground(app, file) {
+  const next = load(app);
+  next.background = file || null;
+  write(app, next); return next;
+}
+
+function currentProfile(s) {
+  return s.profiles.find((p) => p.id === s.selectedProfile) || s.profiles[0];
+}
+
+function upsertProfile(app, data) {
+  const s = load(app);
+  const existing = s.profiles.find((p) => p.id === data.id);
+  const merged = makeProfile(existing ? { ...existing, ...data, id: existing.id,
+    mods: { ...existing.mods, ...(data.mods || {}) } } : { ...data, id: undefined });
+  s.profiles = existing ? s.profiles.map((p) => (p.id === merged.id ? merged : p)) : s.profiles.concat(merged);
+  if (!existing) s.selectedProfile = merged.id;
+  write(app, s); return s;
+}
+
+function deleteProfile(app, id) {
+  const s = load(app);
+  if (s.profiles.length <= 1) return s; // ne resta sempre almeno uno
+  s.profiles = s.profiles.filter((p) => p.id !== id);
+  if (s.selectedProfile === id) s.selectedProfile = s.profiles[0].id;
+  write(app, s); return s;
+}
+
+module.exports = { load, save, setPaths, setBackground, upsertProfile, deleteProfile, currentProfile, DEFAULTS, DEFAULT_MODS, COLORS };

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "astralclient",
+  "version": "${version}",
+  "name": "Astral Client",
+  "description": "Suite di mod client-side di Astral Client per la 1.8.9 PvP: 70+ moduli HUD, PvP, grafica e utilità, menu stile Lunar con Shift destro, cosmetici gratuiti (mantelli, ali, aureola, emote) ed editor HUD drag-and-drop.",
+  "authors": ["Astral Client Team"],
+  "license": "MIT",
+  "icon": "assets/astralclient/icon.png",
+  "environment": "client",
+  "entrypoints": { "client": ["com.astralclient.AstralClient"] },
+  "mixins": ["astralclient.mixins.json", "astralclient.v5.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "legacy-fabric-api": "*",
+    "minecraft": "1.8.9",
+    "java": ">=8"
+  }
+}

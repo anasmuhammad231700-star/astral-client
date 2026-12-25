@@ -1,0 +1,220 @@
+// Scarica le mod attive da Modrinth per la versione scelta (licenze aperte,
+// download diretto dai server Modrinth) e copia le mod Astral incluse.
+const fs = require('fs');
+const path = require('path');
+const { getJson, download } = require('./net');
+const { loaderFor } = require('./versions');
+
+const API = 'https://api.modrinth.com/v2';
+
+// Catalogo mod: per versioni moderne (fabric) e per 1.7-1.13 (legacy-fabric)
+const CATALOG = {
+  'fabric-api':        { loaders: ['fabric'] },
+  'sodium':            { loaders: ['fabric'] },
+  'lithium':           { loaders: ['fabric'] },
+  'ferrite-core':      { loaders: ['fabric'] },
+  'entityculling':     { loaders: ['fabric'] },
+  'immediatelyfast':   { loaders: ['fabric'] },
+  'dynamic-fps':       { loaders: ['fabric'] },
+  'zoomify':           { loaders: ['fabric'] },
+  'modmenu':           { loaders: ['fabric'] },
+  'appleskin':         { loaders: ['fabric'] },
+  'iris':              { loaders: ['fabric'] },
+  'moreculling': { loaders: ['fabric'] },
+  'badoptimizations': { loaders: ['fabric'] },
+  'krypton': { loaders: ['fabric'] },
+  'modernfix': { loaders: ['fabric'] },
+  'sodium-extra': { loaders: ['fabric'] },
+  'reeses-sodium-options': { loaders: ['fabric'] },
+  'cull-leaves': { loaders: ['fabric'] },
+  'clumps': { loaders: ['fabric'] },
+  'c2me-fabric': { loaders: ['fabric'] },
+  'scalablelux': { loaders: ['fabric'] },
+  'vulkanmod': { loaders: ['fabric'] },
+
+  'legacy-fabric-api': { loaders: ['legacy-fabric'] },
+  'ksyxis':            { loaders: ['legacy-fabric'] },
+  'phosphor-legacy':   { loaders: ['legacy-fabric'] },
+  'menufpsunlocker':   { loaders: ['legacy-fabric'] }
+};
+
+async function resolveLegacyUnused(slug, loader, mcVersion) {
+  const q = new URLSearchParams({
+    loaders: JSON.stringify([loader]),
+    game_versions: JSON.stringify([mcVersion])
+  });
+  const versions = await getJson(`${API}/project/${slug}/version?${q}`);
+  const v = versions.find((x) => x.version_type === 'release') || versions[0];
+  if (!v) return null;
+  const f = v.files.find((x) => x.primary) || v.files[0];
+  return { filename: f.filename, url: f.url, sha1: f.hashes.sha1 };
+}
+
+// Risolve una lista di progetti + TUTTE le dipendenze obbligatorie (ricorsive).
+// Una mod la cui dipendenza non esiste per questa versione viene scartata,
+// così Fabric non si blocca con "Incompatible mods found".
+async function resolveWithDeps(roots, mcVersion, { exclude = null } = {}) {
+  const { bestVersion, fileOf, isBlocked } = require('./modrinth');
+  const nodes = new Map(); // key -> { v, file, deps: [keys], ok }
+  const keyOf = (v) => v.project_id;
+  const { getJson } = require('./net');
+  async function visit(id, depth, pin) {
+    if (depth > 6) return null;
+    let v;
+    // dipendenza con versione esatta (es. Iris -> Sodium x.y): la rispettiamo
+    if (pin) { try { v = await getJson(`${API}/version/${encodeURIComponent(pin)}`); } catch { v = null; } }
+    if (v && !(v.game_versions || []).includes(mcVersion)) v = null;
+    if (!v) { try { v = await bestVersion(id, mcVersion, 'mod'); } catch { v = null; } pin = null; }
+    if (!v) return null;
+    const key = keyOf(v);
+    if (nodes.has(key)) {
+      const n = nodes.get(key);
+      if (pin && !n.pinned && n.v.id !== v.id) {
+        const f = fileOf(v);
+        if (f) { n.v = v; n.file = f; n.pinned = true; }
+      }
+      return key;
+    }
+    const file = fileOf(v);
+    const node = { v, file, deps: [], ok: !!file && !isBlocked(v.name || '', file?.filename || ''), order: nodes.size, pinned: !!pin };
+    nodes.set(key, node);
+    for (const d of v.dependencies || []) {
+      if (d.dependency_type !== 'required' || !d.project_id) continue;
+      const dk = await visit(d.project_id, depth + 1, d.version_id || null);
+      if (!dk) node.ok = false; else node.deps.push(dk);
+    }
+    return key;
+  }
+  const rootKeys = [];
+  for (const r of roots) {
+    const k = await visit(r, 0);
+    if (k) rootKeys.push(k); else console.warn('mod non disponibile', r, mcVersion);
+  }
+  // mod dichiarate incompatibili su Modrinth: vince quella richiesta per prima
+  // (le mod base del profilo vengono prima dei pacchetti), l'altra viene scartata
+  const incompatibleWith = (a, b) => (a.v.dependencies || []).some((d) => d.dependency_type === 'incompatible' && d.project_id === b.v.project_id);
+  const ordered = [...nodes.values()].sort((a, b) => a.order - b.order);
+  for (const n of ordered) {
+    if (!n.ok) continue;
+    if (ordered.some((m) => m !== n && m.ok && m.order < n.order && (incompatibleWith(n, m) || incompatibleWith(m, n)))) {
+      n.ok = false; console.warn('mod incompatibile scartata', n.v.project_id);
+    }
+  }
+  // propaga i fallimenti: se una dipendenza non va, cade anche chi la richiede
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const n of nodes.values()) {
+      if (n.ok && n.deps.some((k) => !nodes.get(k)?.ok)) { n.ok = false; changed = true; }
+    }
+  }
+  const out = new Map();
+  const add = (k) => {
+    const n = nodes.get(k);
+    if (!n || !n.ok || out.has(k)) return;
+    // progetto già fornito (con versione fissata) da un pacchetto mod: non lo duplichiamo
+    if (!(exclude && exclude.has(k))) out.set(k, n.file);
+    else out.set(k, null);
+    n.deps.forEach(add);
+  };
+  rootKeys.forEach(add);
+  return [...out.values()].filter(Boolean);
+}
+
+async function syncMods({ gameDir, mcVersion, enabled, extraMods = [], bundlePlan = null, bundledDir, onProgress }) {
+  const loader = loaderFor(mcVersion);
+  const modsDir = path.join(gameDir, 'mods');   // ogni versione ha la sua istanza: niente conflitti
+  fs.mkdirSync(modsDir, { recursive: true });
+
+  // Mod Astral per questa versione?
+  // se nella cartella ci sono più versioni di Astral HUD per la stessa MC, solo la più recente
+  // (due copie della stessa mod = crash di Fabric)
+  const verOf = (f) => (/-(\d+(?:\.\d+)*)-mc/.exec(f)?.[1] || '0').split('.').map(Number);
+  const newer = (a, b) => { const x = verOf(a), y = verOf(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+  const dirs = (Array.isArray(bundledDir) ? bundledDir : [bundledDir]).filter((d) => d && fs.existsSync(d));
+  const found = enabled['astral-hud'] ? dirs.flatMap((d) => fs.readdirSync(d)
+    .filter((f) => f.startsWith('astral-hud-') && f.endsWith(`-mc${mcVersion}.jar`)).map((f) => ({ f, d }))) : [];
+  const best = found.reduce((b, x) => (!b || newer(x.f, b.f) ? x : b), null);
+  const astralJars = best ? [best.f] : [];
+  const astralSrc = best ? best.d : null;
+
+  // Con un pacchetto mod attivo (come un'istanza OneClient) le mod base del launcher non si aggiungono:
+  // restano solo Astral HUD e la sua Fabric API, così non ci sono doppioni o conflitti con il pacchetto.
+  const useBundles = !!(bundlePlan && bundlePlan.any);
+  const wanted = useBundles ? [] : Object.keys(CATALOG).filter((s) => enabled[s] && CATALOG[s].loaders.includes(loader));
+  if (!useBundles && enabled.iris && loader === 'fabric' && !wanted.includes('sodium')) wanted.push('sodium');
+  // VulkanMod sostituisce tutto il renderer OpenGL: le mod che toccano il rendering vanno tolte,
+  // altrimenti il gioco crasha all'avvio. Le ottimizzazioni lato logica (Lithium, FerriteCore,
+  // C2ME, ScalableLux, Krypton, Dynamic FPS) restano e si sommano al guadagno di Vulkan.
+  // VulkanMod solo dove esiste una build per questa versione (es. 1.21.11, non 26.4):
+  // altrimenti si tengono Sodium e le altre mod di rendering
+  if (wanted.includes('vulkanmod')) {
+    let vkOk = false;
+    try { vkOk = !!(await require('./modrinth').bestVersion('vulkanmod', mcVersion, 'mod')); } catch { vkOk = false; }
+    if (!vkOk) wanted.splice(wanted.indexOf('vulkanmod'), 1);
+  }
+  if (wanted.includes('vulkanmod')) {
+    const VK_CONFLICTS = ['sodium', 'iris', 'sodium-extra', 'reeses-sodium-options', 'immediatelyfast', 'moreculling', 'cull-leaves', 'badoptimizations', 'entityculling'];
+    for (const c of VK_CONFLICTS) { const i = wanted.indexOf(c); if (i >= 0) wanted.splice(i, 1); }
+    // VulkanMod per prima: se una mod del pacchetto è incompatibile, cade quella e non Vulkan
+    wanted.splice(wanted.indexOf('vulkanmod'), 1); wanted.unshift('vulkanmod');
+  }
+  // Astral HUD ha già lo zoom (tasto C): niente doppioni
+  if (astralJars.length) { const i = wanted.indexOf('zoomify'); if (i >= 0) wanted.splice(i, 1); }
+  // Astral HUD richiede Fabric API
+  if (astralJars.length && loader === 'fabric' && !wanted.includes('fabric-api')) wanted.push('fabric-api');
+  if (astralJars.length && loader === 'legacy-fabric' && !wanted.includes('legacy-fabric-api')) wanted.push('legacy-fabric-api');
+
+  const { isBlocked } = require('./modrinth');
+  const fromBundles = useBundles ? bundlePlan.roots : [];
+  const roots = [...wanted, ...fromBundles, ...extraMods.filter((m) => !isBlocked(m.slug, m.title)).map((m) => m.projectId)];
+  onProgress?.(5, 'Modrinth');
+  const exact = useBundles ? bundlePlan.exact : [];
+  const exclude = new Set(exact.flatMap((f) => [f.project, f.pkg]).filter(Boolean));
+  const files = [...exact.filter((f) => f.folder === 'mods').map((f) => f.file),
+    ...(await resolveWithDeps(roots, mcVersion, { exclude }))];
+
+  // resource pack / shader pack del pacchetto (solo se mancano)
+  for (const f of exact.filter((x) => x.folder !== 'mods')) {
+    try { await download(f.file.url, path.join(gameDir, f.folder, f.file.filename), f.file.sha1); } catch (e) { console.warn('pack skip', f.file.filename, e.message); }
+  }
+  // override del pacchetto: regole di compatibilità per Fabric Loader (unite a quelle già presenti)
+  if (useBundles) {
+    for (const [rel, data] of Object.entries(bundlePlan.overrides || {})) {
+      const dest = path.join(gameDir, rel);
+      let cur = {};
+      try { cur = JSON.parse(fs.readFileSync(dest, 'utf8')); } catch {}
+      const merged = { version: data.version || cur.version || 1, overrides: { ...(cur.overrides || {}), ...data.overrides } };
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, JSON.stringify(merged, null, 2));
+    }
+  }
+
+  const keep = new Set();
+  // mod già tolte dal controllo anti-crash (stesso file = stesso problema): non si riscaricano
+  let blocked = new Set();
+  try { blocked = require('./modcheck').blockedFiles(gameDir); } catch {}
+  let i = 0;
+  for (const file of files) {
+    onProgress?.(Math.round(10 + (i++ / Math.max(files.length, 1)) * 85), file.filename);
+    if (keep.has(file.filename) || blocked.has(file.filename)) continue;
+    try {
+      await download(file.url, path.join(modsDir, file.filename), file.sha1);
+      keep.add(file.filename);
+    } catch (e) { console.warn('mod skip', file.filename, e.message); }
+  }
+
+  for (const f of astralJars) {
+    fs.copyFileSync(path.join(astralSrc, f), path.join(modsDir, f));
+    keep.add(f);
+  }
+
+  // Rimuove le mod disattivate o vecchie
+  for (const f of fs.readdirSync(modsDir)) {
+    if (f.endsWith('.jar') && !keep.has(f)) fs.unlinkSync(path.join(modsDir, f));
+  }
+  onProgress?.(100);
+  return modsDir;
+}
+
+module.exports = { syncMods, resolveWithDeps, CATALOG };

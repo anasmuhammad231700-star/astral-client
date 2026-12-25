@@ -1,0 +1,10 @@
+import re,sys
+s=open(sys.argv[1]).read()
+s=re.sub(r'\bGuiGraphics\b','GuiGraphicsExtractor',s)
+s=s.replace('.drawString(','.text(')
+s=s.replace('net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED','net.minecraft.client.gui.GuiPipeline.TEXTURED')
+s=s.replace('RenderPipelines.GUI_TEXTURED','GuiPipeline.TEXTURED')
+s=s.replace('import net.minecraft.client.renderer.RenderPipelines;','import net.minecraft.client.gui.GuiPipeline;')
+s=s.replace('.submitEntityRenderState(','.entity(')
+s=s.replace('this.minecraft.setScreen(','this.minecraft.gui.setScreen(')
+open(sys.argv[2],'w').write(s)

@@ -1,0 +1,29 @@
+# 1.21.11 / 26.4  en_us.json
+  "astralclient.emote.facepalm": "Facepalm",
+  "astralclient.emote.victory": "Victory",
+  "astralclient.emote.salute": "Salute",
+  "astralclient.emote.shrug": "Shrug",
+  "astralclient.emote.think": "Think",
+  "astralclient.emote.cheer": "Cheer",
+
+# 1.21.11 / 26.4  it_it.json
+  "astralclient.emote.facepalm": "Facepalm",
+  "astralclient.emote.victory": "Vittoria",
+  "astralclient.emote.salute": "Saluto Militare",
+  "astralclient.emote.shrug": "Boh",
+  "astralclient.emote.think": "Pensieroso",
+  "astralclient.emote.cheer": "Tifo",
+
+# 1.8.9  en_US.lang
+astralclient.emote.facepalm=Facepalm
+astralclient.emote.victory=Victory
+astralclient.emote.shrug=Shrug
+astralclient.emote.think=Think
+astralclient.emote.cheer=Cheer
+
+# 1.8.9  it_IT.lang
+astralclient.emote.facepalm=Facepalm
+astralclient.emote.victory=Vittoria
+astralclient.emote.shrug=Boh
+astralclient.emote.think=Pensieroso
+astralclient.emote.cheer=Tifo
