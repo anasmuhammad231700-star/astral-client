@@ -44,7 +44,7 @@ BrandingText "Astral Client ${VER}"
 !insertmacro MUI_UNPAGE_FINISH
 !insertmacro MUI_LANGUAGE "Italian"
 !insertmacro MUI_RESERVEFILE_LANGDLL
-VIProductVersion "0.7.3.0"
+VIProductVersion "1.4.0.0"
 VIAddVersionKey /LANG=${LANG_ITALIAN} "ProductName" "${NAME}"
 VIAddVersionKey /LANG=${LANG_ITALIAN} "FileDescription" "Installazione di Astral Client"
 VIAddVersionKey /LANG=${LANG_ITALIAN} "ProductVersion" "${VER}"

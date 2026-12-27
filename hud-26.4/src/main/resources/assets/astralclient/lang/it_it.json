@@ -305,7 +305,7 @@
   "astralclient.setting.stripWidth": "Larghezza",
   "astralclient.setting.showAxis": "Mostra gradi e asse",
   "astralclient.setting.showOwn": "Il tuo nametag in terza persona",
-  "astralclient.setting.astralLogo": "Stella Astral prima del nome",
+  "astralclient.setting.astralLogo": "Mostra badge Astral",
   "astralclient.setting.hideKey": "Tasto nascondi nametag",
   "astralclient.setting.pingNumbers": "Ping in numeri",
   "astralclient.setting.hideHeader": "Nascondi intestazione",

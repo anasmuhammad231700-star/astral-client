@@ -187,6 +187,29 @@ window.i18n.onChange((lang) => {
   $('#status-text').textContent = t(lastStatus.key, lastStatus.params);
 });
 
+// ---------- Badge di grado Astral (v1.4) ----------
+// Logo Astral colorato per grado: bianco utente, rosso staff, accento animato founder, oro Astral+,
+// rosa creator, ciano beta tester. Solo per account verificati (deciso nel processo principale / dal Worker).
+const RANK_SVG = '<svg viewBox="0 0 512 512" aria-hidden="true"><path d="M256 48 468 464H360L202 153.96Z"/><path d="M189 179.47 243 285.43 152 464H44Z"/></svg>';
+const Badges = { ranks: {}, asked: new Set() };
+const uuidKey = (u) => String(u || '').replace(/-/g, '').toLowerCase();
+const badgesOn = () => !settings || settings.showBadges !== false;
+function rankBadge(rank) {
+  if (!rank || !badgesOn()) return null;
+  return h('span', { class: `rank-badge rank-${rank}`, title: t(`rank.${rank}`), html: RANK_SVG });
+}
+// items: [{ uuid, online }] - chiede i gradi una volta sola per uuid, poi ridisegna
+async function askBadges(items, redraw) {
+  const fresh = items.filter((i) => i && i.uuid && !Badges.asked.has(uuidKey(i.uuid)));
+  if (!fresh.length || !A.badges) return;
+  for (const i of fresh) Badges.asked.add(uuidKey(i.uuid));
+  const r = await A.badges.resolve(fresh.map((i) => ({ uuid: uuidKey(i.uuid), online: !!i.online }))).catch(() => null);
+  if (!r || !r.ok || !r.data) { for (const i of fresh) Badges.asked.delete(uuidKey(i.uuid)); return; }
+  let changed = false;
+  for (const [k, v] of Object.entries(r.data)) if (Badges.ranks[k] !== v) { Badges.ranks[k] = v; changed = true; }
+  if (changed && redraw) redraw();
+}
+setInterval(() => { Badges.asked.clear(); }, 15 * 60e3); // i gradi cambiano di rado: ricontrolla ogni 15 minuti
 // ---------- Account (in basso nella sidebar) ----------
 function linkedAccount(p = profile()) {
   return (p.accountUuid && accounts.list.find((a) => a.uuid === p.accountUuid)) || null;
@@ -203,8 +226,16 @@ function renderAccounts() {
     sw.textContent = t('account.add');
   } else {
     sw.className = 'acc-switch';
+    const premium = cur.type !== 'offline';
+    const rank = premium ? Badges.ranks[uuidKey(cur.uuid)] : null;
+    if (premium && !rank) askBadges([{ uuid: cur.uuid }], renderAccounts);
+    const shown = premium && badgesOn() ? (rank || 'user') : null;
+    sw.classList.toggle('has-rank', !!shown);
+    if (shown) sw.dataset.rank = shown; else delete sw.dataset.rank;
     sw.append(headImg(cur),
-      h('div', { class: 'acc-meta' }, h('b', { text: cur.name }), h('small', { text: cur.type === 'offline' ? t('account.offline') : `${t('account.premium')} · Microsoft` })),
+      h('div', { class: 'acc-meta' },
+        h('div', { class: 'acc-name' }, h('b', { text: cur.name }), ...(shown ? [rankBadge(shown)] : [])),
+        h('small', { text: !premium ? t('account.offline') : (shown && shown !== 'user' ? `${t(`rank.${shown}`)} · Microsoft` : `${t('account.premium')} · Microsoft`) })),
       icon('chev'));
   }
   renderAccountPop();
@@ -214,7 +245,9 @@ function renderAccountPop() {
   for (const acc of accounts.list) {
     const row = h('div', { class: 'acc-row' + (acc.uuid === accounts.selected ? ' on' : '') },
       headImg(acc),
-      h('div', { class: 'acc-meta' }, h('b', { text: acc.name }), h('small', { text: acc.uuid === accounts.selected ? t('account.active') : (acc.type === 'offline' ? t('account.offline') : 'Microsoft') })));
+      h('div', { class: 'acc-meta' },
+        h('div', { class: 'acc-name' }, h('b', { text: acc.name }), ...(acc.uuid === accounts.selected && acc.type !== 'offline' && badgesOn() ? [rankBadge(Badges.ranks[uuidKey(acc.uuid)] || 'user')] : [])),
+        h('small', { text: acc.uuid === accounts.selected ? t('account.active') : (acc.type === 'offline' ? t('account.offline') : 'Microsoft') })));
     const x = h('button', { class: 'x', title: t('account.remove'), html: ICON.x });
     x.onclick = (e) => { e.stopPropagation(); confirmRemoveAccount(acc); };
     row.append(x);
@@ -1017,7 +1050,7 @@ function bindSettings() {
   $('#set-height').onchange = (e) => save({ height: Number(e.target.value) || 720 }).then(() => { e.target.value = settings.height; });
   const toggles = {
     '#set-fullscreen': 'fullscreen', '#set-maximized': 'startMaximized', '#set-jvm': 'optimizedJvm',
-    '#set-gpu': 'disableLauncherGpu', '#set-logs': 'showLogs', '#set-shortcut': 'desktopShortcut'
+    '#set-gpu': 'disableLauncherGpu', '#set-logs': 'showLogs', '#set-shortcut': 'desktopShortcut', '#set-badges': 'showBadges'
   };
   for (const [sel, key] of Object.entries(toggles)) {
     $(sel).checked = !!settings[key];
@@ -1026,6 +1059,7 @@ function bindSettings() {
       if (key === 'fullscreen' && e.target.checked) patch.startMaximized = false;
       if (key === 'startMaximized' && e.target.checked) patch.fullscreen = false;
       await save(patch); bindSettings(); renderHome();
+      if (key === 'showBadges') { renderAccounts(); renderFriends(false).catch(() => {}); }
     };
   }
   $('#row-shortcut').hidden = A.platform !== 'win32';
@@ -1283,10 +1317,16 @@ function friendStatus(f) {
   const where = f.state === 'game' ? `${t('friends.inGame')}${f.version ? ' · ' + f.version : ''}${f.server ? ' · ' + f.server : ''}` : t('friends.inLauncher');
   return h('span', { class: `f-status ${f.state === 'game' ? 'game' : 'on'}`, text: where });
 }
+// rank dal Worker (v1.4) oppure, con il Worker precedente, dal launcher per gli amici online (presenza verificata)
+function friendBadge(f) {
+  const rank = f.rank || Badges.ranks[uuidKey(f.uuid)] || (f.online ? 'user' : null);
+  const b = rankBadge(rank);
+  return b ? [b] : [];
+}
 function friendRow(f, ...actions) {
   return h('div', { class: 'f-row' },
     h('img', { class: 'f-head', src: `https://mc-heads.net/avatar/${f.uuid}/40`, alt: '', loading: 'lazy' }),
-    h('div', { class: 'f-main' }, h('b', { text: f.name }), friendStatus(f)),
+    h('div', { class: 'f-main' }, h('div', { class: 'f-name' }, h('b', { text: f.name }), ...friendBadge(f)), friendStatus(f)),
     h('div', { class: 'f-actions' }, ...actions));
 }
 function fBtn(label, cls, fn) {
@@ -1302,6 +1342,7 @@ async function renderFriends(showSkeleton) {
     return;
   }
   const d = Friends.data = r.data;
+  askBadges((d.friends || []).filter((f) => !f.rank && f.online).map((f) => ({ uuid: f.uuid, online: true })), () => renderFriends(false));
   updateFriendsBadge();
   const sections = [];
   if (d.invites && d.invites.length) {

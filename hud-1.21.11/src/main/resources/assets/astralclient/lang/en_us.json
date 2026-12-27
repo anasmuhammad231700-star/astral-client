@@ -305,7 +305,7 @@
   "astralclient.setting.stripWidth": "Width",
   "astralclient.setting.showAxis": "Show degrees and axis",
   "astralclient.setting.showOwn": "Own nametag in third person",
-  "astralclient.setting.astralLogo": "Astral star before name",
+  "astralclient.setting.astralLogo": "Show Astral badges",
   "astralclient.setting.hideKey": "Hide nametags key",
   "astralclient.setting.pingNumbers": "Ping as numbers",
   "astralclient.setting.hideHeader": "Hide header",

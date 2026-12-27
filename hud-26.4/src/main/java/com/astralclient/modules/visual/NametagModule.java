@@ -2,6 +2,7 @@ package com.astralclient.modules.visual;
 
 import com.astralclient.module.Category;
 import com.astralclient.module.Module;
+import com.astralclient.network.AstralBadges;
 import com.astralclient.network.AstralNetwork;
 import com.astralclient.setting.BoolSetting;
 import com.astralclient.setting.KeySetting;
@@ -20,6 +21,8 @@ public class NametagModule extends Module {
    public static final Identifier ICON_FONT = Identifier.fromNamespaceAndPath("astralclient", "icons");
    public static final Component STAR = Component.literal("\ue000").setStyle(Style.EMPTY.withFont(new net.minecraft.network.chat.FontDescription.Resource(ICON_FONT)));
    public static final Component CROWN = Component.literal("\ue001").setStyle(Style.EMPTY.withFont(new net.minecraft.network.chat.FontDescription.Resource(ICON_FONT)));
+   /** v1.4 rank badge: white Astral mark tinted per rank (\ue002), founder variant with a soft halo (\ue003). */
+   private static final Style BADGE_STYLE = Style.EMPTY.withFont(new net.minecraft.network.chat.FontDescription.Resource(ICON_FONT));
    /** Astral Client founder rank, bound to the Mojang account UUID (cannot be claimed by name). */
    private static final java.util.UUID FOUNDER = java.util.UUID.fromString("72856044-1678-48e8-b44f-d14baabff204");
 
@@ -69,17 +72,34 @@ public class NametagModule extends Module {
       this.hidden = false;
    }
 
+   /** Rank badge glyph for an Astral user, tinted with the rank colour (founder: animated accent with halo). */
+   public static Component badge(java.util.UUID id) {
+      AstralBadges.Rank r = AstralBadges.rankOf(id);
+      return Component.literal(r == AstralBadges.Rank.FOUNDER ? "\ue003" : "\ue002").setStyle(BADGE_STYLE.withColor(AstralBadges.color(r)));
+   }
+
+   /** True when this player gets a badge: setting on and a verified Astral user (or the founder account). */
+   public boolean showsBadge(java.util.UUID id) {
+      return this.astralLogo.get() && id != null && (AstralNetwork.isAstralUser(id) || AstralBadges.FOUNDER_UUID.equals(AstralBadges.key(id)));
+   }
+
+   /** Nametag: [badge] name; the founder keeps the champagne-gold name. */
    public Component decorate(Player player, Component name) {
-      if (player != null && name != null && isFounder(player)) {
-         return Component.empty().append(CROWN).append(" ").append(founderName(player, name));
-      }
-      if (!this.astralLogo.get() || player == null || name == null) {
+      if (player == null || name == null) {
          return name;
-      } else if (!AstralNetwork.isAstralUser(player.getUUID())) {
-         return name;
-      } else {
-         MutableComponent t = Component.empty().append(STAR).append(" ");
-         return t.append(name);
       }
+      Component n = isFounder(player) ? founderName(player, name) : name;
+      if (!this.showsBadge(player.getUUID())) {
+         return n;
+      }
+      return Component.empty().append(badge(player.getUUID())).append(" ").append(n);
+   }
+
+   /** Tab list: [badge] name. */
+   public Component decorateTab(java.util.UUID id, Component name) {
+      if (name == null || !this.showsBadge(id)) {
+         return name;
+      }
+      return Component.empty().append(badge(id)).append(" ").append(name);
    }
 }

@@ -2,6 +2,7 @@ package com.astralclient.modules.visual;
 
 import com.astralclient.module.Category;
 import com.astralclient.module.Module;
+import com.astralclient.network.AstralBadges;
 import com.astralclient.network.AstralNetwork;
 import com.astralclient.setting.BoolSetting;
 import com.astralclient.setting.KeySetting;
@@ -30,6 +31,12 @@ public class NametagModule extends Module {
     public boolean hidden;
     private static final Identifier BADGE = new Identifier("astralclient", "textures/gui/nametag_logo.png");
     private static final Identifier FOUNDER_BADGE = new Identifier("astralclient", "textures/gui/nametag_founder.png");
+    /** v1.4 rank badges: white Astral mark tinted per rank; founder variant with a soft halo. */
+    private static final Identifier RANK_BADGE = new Identifier("astralclient", "textures/gui/badge.png");
+    private static final Identifier RANK_BADGE_GLOW = new Identifier("astralclient", "textures/gui/badge_glow.png");
+    /** Tab list: decorated name string -> player UUID (the string carries 3 leading spaces where the badge is drawn). */
+    private static final java.util.Map<String, java.util.UUID> TAB = new java.util.concurrent.ConcurrentHashMap<String, java.util.UUID>();
+    private static final String TAB_PAD = "   ";
     /** Astral Client founder rank, bound to the Mojang account UUID (cannot be claimed by name). */
     private static final java.util.UUID FOUNDER = java.util.UUID.fromString("72856044-1678-48e8-b44f-d14baabff204");
 
@@ -68,18 +75,62 @@ public class NametagModule extends Module {
     public boolean hasLogo(Entity e) {
         if (this.logo.get() && e instanceof PlayerEntity) {
             MinecraftClient mc = MinecraftClient.getInstance();
-            return e == mc.player ? true : AstralNetwork.isAstralUser(e.getUuid());
+            return e == mc.player || isFounder(e) ? true : AstralNetwork.isAstralUser(e.getUuid());
         } else {
             return false;
         }
     }
 
+    private boolean tabBadge(java.util.UUID id) {
+        if (!this.logo.get() || id == null) {
+            return false;
+        }
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player != null && id.equals(mc.player.getUuid())) {
+            return true;
+        }
+        return AstralNetwork.isAstralUser(id) || AstralBadges.FOUNDER_UUID.equals(AstralBadges.key(id));
+    }
+
+    /** Tab list (width pass and draw pass): reserves room for the badge in front of the name. */
+    public String tabName(net.minecraft.client.network.PlayerListEntry entry, String name) {
+        try {
+            java.util.UUID id = entry == null || entry.getProfile() == null ? null : entry.getProfile().getId();
+            if (name == null || !this.tabBadge(id)) {
+                return name;
+            }
+            String out = TAB_PAD + name;
+            if (TAB.size() > 600) {
+                TAB.clear();
+            }
+            TAB.put(out, id);
+            return out;
+        } catch (Throwable t) {
+            return name;
+        }
+    }
+
+    /** Tab list draw pass: draws the badge in the reserved space (spectator names come with a leading italic code). */
+    public static void drawTabBadge(String s, float x, float y) {
+        if (s == null || s.length() < 4) {
+            return;
+        }
+        String k = s.startsWith("\u00a7o") ? s.substring(2) : s;
+        if (!k.startsWith(TAB_PAD)) {
+            return;
+        }
+        java.util.UUID id = TAB.get(k);
+        if (id == null) {
+            return;
+        }
+        drawBadge(id, x + 4.0F, y + 3.5F, 1.0F);
+    }
     public void render(Entity entity, String text, double x, double y, double z, int maxDistance, EntityRenderDispatcher erd, TextRenderer tr) {
         if (!this.hidden) {
             double d = entity.squaredDistanceTo(erd.field_11098);
             if (!(d > maxDistance * maxDistance)) {
                 boolean founder = isFounder(entity);
-                boolean star = founder || this.hasLogo(entity);
+                boolean star = this.hasLogo(entity);
                 float scale = 0.02666667F;
                 GlStateManager.pushMatrix();
                 GlStateManager.translate((float)x + 0.0F, (float)y + entity.height + 0.5F, (float)z);
@@ -123,7 +174,7 @@ public class NametagModule extends Module {
                 boolean sh = this.textShadow.get();
                 tr.draw(text, tx, off, 553648127, false);
                 if (star) {
-                    drawStar(founder, -half + 4, off + 3.5F, 1090519039, 1090519039);
+                    drawBadge(entity.getUuid(), -half + 4, off + 3.5F, 0.25F);
                 }
 
                 GlStateManager.enableDepthTest();
@@ -140,7 +191,7 @@ public class NametagModule extends Module {
                     tr.draw(text, tx, off, -1, sh);
                 }
                 if (star) {
-                    drawStar(founder, -half + 4, off + 3.5F, -10558721, -10570497);
+                    drawBadge(entity.getUuid(), -half + 4, off + 3.5F, 1.0F);
                 }
 
                 GlStateManager.enableLighting();
@@ -151,13 +202,23 @@ public class NametagModule extends Module {
         }
     }
 
-    private static void drawStar(boolean founder, float cx, float cy, int c1, int c2) {
-        float a = Gfx.alpha;
-        Gfx.alpha = (c1 >>> 24) / 255.0F;
+    /** Rank badge centred on (cx, cy), 8x8, tinted with the rank colour; alpha for the see-through pass. */
+    public static void drawBadge(java.util.UUID id, float cx, float cy, float alpha) {
+        AstralBadges.Rank r = AstralBadges.rankOf(id);
+        int c = AstralBadges.color(r);
+        boolean glow = r == AstralBadges.Rank.FOUNDER;
+        int size = glow ? 10 : 8;
+        Gfx.flush();
+        MinecraftClient.getInstance().getTextureManager().bindTexture(glow ? RANK_BADGE_GLOW : RANK_BADGE);
+        GL11.glTexParameteri(3553, 10241, 9729);
+        GL11.glTexParameteri(3553, 10240, 9729);
+        GlStateManager.enableTexture();
         GlStateManager.disableLighting();
-        Gfx.textureSmooth(founder ? FOUNDER_BADGE : BADGE, Math.round(cx - 4.0F), Math.round(cy - 4.0F), 8, 8);
         GlStateManager.enableBlend();
         GlStateManager.blendFuncSeparate(770, 771, 1, 0);
-        Gfx.alpha = a;
+        GlStateManager.color(((c >> 16) & 255) / 255.0F, ((c >> 8) & 255) / 255.0F, (c & 255) / 255.0F, alpha);
+        int x = Math.round(cx - size / 2.0F), y = Math.round(cy - size / 2.0F);
+        net.minecraft.client.gui.DrawableHelper.drawTexture(x, y, 0.0F, 0.0F, size, size, (float) size, (float) size);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
     }
 }

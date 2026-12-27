@@ -38,6 +38,7 @@ const DEFAULTS = {
   mods: { ...DEFAULT_MODS }, // (legacy)
   profiles: [],
   selectedProfile: null,
+  showBadges: true,          // v1.4: badge di grado Astral accanto ai nomi
   background: null           // immagine di sfondo personalizzata (copiata in userData/backgrounds)
 };
 
@@ -99,7 +100,7 @@ function write(app, data) {
 }
 
 // Chiavi che il renderer può modificare direttamente (i profili passano da funzioni dedicate)
-const ALLOWED = ['language', 'theme', 'ramMaxGB', 'width', 'height', 'fullscreen', 'startMaximized', 'optimizedJvm',
+const ALLOWED = ['showBadges', 'language', 'theme', 'ramMaxGB', 'width', 'height', 'fullscreen', 'startMaximized', 'optimizedJvm',
   'customJvmArgs', 'afterLaunch', 'disableLauncherGpu', 'showLogs', 'desktopShortcut', 'server', 'servers', 'favorites',
   'recentServers', 'selectedProfile'];
 

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "about": "Astral Client rank badges. THE single place to edit ranks. Keys = Minecraft (Java) UUID without dashes, values = user | beta | plus | creator | staff | founder. Served from GitHub Pages (branch main, /ranks.json); read by the Worker (/v1/badges, /v1/cosmetics 'rank'), the launcher and the in-game mods. Ranks are only shown for Mojang-verified Astral accounts.",
+  "ranks": {
+    "72856044167848e8b44fd14baabff204": "founder"
+  },
+  "notes": {
+    "72856044167848e8b44fd14baabff204": "Founder - owner (Discord 1515396003971203154)"
+  }
+}

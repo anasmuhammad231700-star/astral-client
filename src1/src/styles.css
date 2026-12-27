@@ -1797,3 +1797,41 @@ input[type=range]::-webkit-slider-runnable-track { height: 6px; background: tran
 
 /* Drop overlay while dragging a file in */
 .drag, .drop-hint { border-color: rgba(var(--accent-rgb), .5); }
+
+/* ---------- Rank badges (v1.4): Astral mark tinted per rank; colours are fixed brand colours, not theme ---------- */
+:root {
+  --rank-user: #F2F3F7; --rank-beta: #4FD8EB; --rank-plus: #F5C451;
+  --rank-creator: #F472D0; --rank-staff: #FF4D5E; --rank-founder: #7C8CFF;
+}
+.acc-name, .f-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.acc-name b, .f-name b { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-badge {
+  --rank: var(--rank-user);
+  display: inline-grid; place-items: center; flex-shrink: 0; width: 14px; height: 14px; color: var(--rank);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--rank) 35%, transparent));
+}
+.rank-badge svg { width: 100%; height: 100%; fill: currentColor; display: block; }
+.rank-badge.rank-beta { --rank: var(--rank-beta); }
+.rank-badge.rank-plus { --rank: var(--rank-plus); }
+.rank-badge.rank-creator { --rank: var(--rank-creator); }
+.rank-badge.rank-staff { --rank: var(--rank-staff); }
+.rank-badge.rank-founder {
+  --rank: var(--rank-founder);
+  animation: rankFounder 2.8s ease-in-out infinite;
+}
+@keyframes rankFounder {
+  0%, 100% { color: #7C8CFF; filter: drop-shadow(0 0 3px rgba(124,140,255,.55)); }
+  50% { color: #C3CBFF; filter: drop-shadow(0 0 7px rgba(124,140,255,.85)); }
+}
+/* profile card: a thin rank-coloured rule on the account card for ranked players */
+.acc-switch.has-rank { position: relative; }
+.acc-switch.has-rank:not([data-rank="user"])::after {
+  content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 1px; border-radius: 1px; opacity: .55;
+  background: linear-gradient(90deg, transparent, var(--rank-c, var(--rank-user)), transparent);
+}
+.acc-switch[data-rank="beta"] { --rank-c: var(--rank-beta); }
+.acc-switch[data-rank="plus"] { --rank-c: var(--rank-plus); }
+.acc-switch[data-rank="creator"] { --rank-c: var(--rank-creator); }
+.acc-switch[data-rank="staff"] { --rank-c: var(--rank-staff); }
+.acc-switch[data-rank="founder"] { --rank-c: var(--rank-founder); }
+@media (prefers-reduced-motion: reduce) { .rank-badge.rank-founder { animation: none; } }

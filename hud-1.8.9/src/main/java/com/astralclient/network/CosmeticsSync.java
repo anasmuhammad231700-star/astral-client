@@ -140,6 +140,7 @@ public final class CosmeticsSync {
                     String k = keys.get(i);
                     UUID id = uuids.get(i);
                     JsonObject u = users == null ? null : obj(users, k);
+                    AstralBadges.fromServer(k, u);
                     if (u == null) {
                         CACHE.remove(k);
                         BY_UUID.remove(id);

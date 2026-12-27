@@ -59,4 +59,22 @@ public class PlayerListHudMixin {
         TabEditorModule t = Modules.TAB_EDITOR;
         return t.isEnabled() && t.hideFooter.get() ? null : ((PlayerListHudAccessor)self).astral$getFooter();
     }
+
+    /** Astral rank badge: drawn in the space tabName() reserved in front of the player name. */
+    @Redirect(
+        method = {"render"},
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/font/TextRenderer;drawWithShadow(Ljava/lang/String;FFI)I"
+        ),
+        require = 0
+    )
+    private int astral$tabBadge(net.minecraft.client.font.TextRenderer tr, String s, float x, float y, int color) {
+        int r = tr.drawWithShadow(s, x, y, color);
+        try {
+            com.astralclient.modules.visual.NametagModule.drawTabBadge(s, x, y);
+        } catch (Throwable ignored) {
+        }
+        return r;
+    }
 }

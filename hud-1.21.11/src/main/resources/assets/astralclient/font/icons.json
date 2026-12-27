@@ -17,6 +17,24 @@
       "chars": [
         "\ue001"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "astralclient:font/badge.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue002"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "astralclient:font/badge_glow.png",
+      "ascent": 8,
+      "height": 10,
+      "chars": [
+        "\ue003"
+      ]
     }
   ]
 }

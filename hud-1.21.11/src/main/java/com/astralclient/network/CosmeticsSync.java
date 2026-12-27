@@ -134,6 +134,7 @@ public final class CosmeticsSync {
                 JsonObject users = obj(parse(body), "users");
                 for (String k : keys) {
                     JsonObject u = users == null ? null : obj(users, k);
+                    AstralBadges.fromServer(k, u);
                     if (u == null) {
                         CACHE.remove(k);
                     } else {

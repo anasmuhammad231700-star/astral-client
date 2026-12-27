@@ -390,5 +390,13 @@
   "settings.ramWarnFree": "Più della RAM libera adesso ({n} GB): chiudi qualche programma prima di giocare.",
   "home.stat.versions": "versioni supportate",
   "home.stat.mods": "mod ottimizzate",
-  "home.stat.auto": "1 click: avvio e aggiornamenti"
+  "home.stat.auto": "1 click: avvio e aggiornamenti",
+  "settings.badges": "Mostra badge Astral",
+  "settings.badgesHint": "Logo Astral colorato in base al grado accanto ai nomi nel launcher. In gioco: modulo Nametag.",
+  "rank.user": "Astral",
+  "rank.beta": "Beta tester",
+  "rank.plus": "Astral+",
+  "rank.creator": "Creator",
+  "rank.staff": "Staff",
+  "rank.founder": "Founder"
 }

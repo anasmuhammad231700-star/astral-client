@@ -22,6 +22,15 @@ public class PlayerTabOverlayMixin {
          cir.setReturnValue(Modules.NICK.apply(cir.getReturnValue()));
       }
 
+      try {
+         Component b = cir.getReturnValue();
+         Component d = Modules.NAMETAG.decorateTab(entry.getProfile().id(), b);
+         if (d != b) {
+            cir.setReturnValue(d);
+         }
+      } catch (Throwable ignored) {
+      }
+
       if (Modules.BW_STATS.isEnabled()) {
          Component c = cir.getReturnValue();
          Component d = Modules.BW_STATS.decorate(entry, c);

@@ -832,6 +832,18 @@ async function sendPresence() {
 setTimeout(sendPresence, 8000);
 setInterval(sendPresence, 60000);
 const fwrap = (fn) => async (...a) => { try { return { ok: true, data: await fn(...a) }; } catch (e) { return { ok: false, error: e.message }; } };
+// Badge di grado Astral (v1.4): il proprio account Microsoft e' verificato; gli altri solo se il Worker li conferma
+const badges = require('./src/lib/badges').create(app);
+ipcMain.handle('badges:resolve', fwrap((_e, items) => {
+  const acc = accounts.current(app);
+  const own = acc && acc.type !== 'offline' ? String(acc.uuid || '').replace(/-/g, '').toLowerCase() : null;
+  const list = (Array.isArray(items) ? items : []).slice(0, 100).map((i) => {
+    const u = String((i && i.uuid) || '').replace(/-/g, '').toLowerCase();
+    // verificato: il proprio account Microsoft, oppure un amico online (presenza firmata col certificato Mojang, dal Worker)
+    return { uuid: u, verified: (!!own && u === own) || !!(i && i.online) };
+  });
+  return badges.resolve(list);
+}));
 ipcMain.handle('friends:list', fwrap(() => social.list()));
 ipcMain.handle('friends:request', fwrap((_e, name) => social.request(name)));
 ipcMain.handle('friends:accept', fwrap((_e, uuid) => social.accept(uuid)));

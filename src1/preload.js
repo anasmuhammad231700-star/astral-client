@@ -79,6 +79,7 @@ contextBridge.exposeInMainWorld('astral', {
   listBundles: inv('bundles:list'),
   setBundle: inv('bundles:set'),
   // Amici e party
+  badges: { resolve: inv('badges:resolve') },
   friends: {
     list: inv('friends:list'), request: inv('friends:request'), accept: inv('friends:accept'),
     decline: inv('friends:decline'), remove: inv('friends:remove'), invite: inv('friends:invite'),

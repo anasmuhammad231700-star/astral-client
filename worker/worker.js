@@ -9,6 +9,32 @@ const HATS = new Set(["none","bandana_paisley","bandana_onyx","bandana_bluecamo"
 const BODIES = new Set(["none","backpack_trailblazer","backpack_nebula","necklace_star"]);
 const AURAS = new Set(["none","aura_stardust","aura_ember"]);
 const INDEX_KEY = "index:v1";
+// ---------- Rank badges (v1.4) ----------
+// Single place where ranks are edited: ranks.json on the GitHub Pages site (branch main).
+// Ranks are only ever returned for verified accounts (in the certificate-verified index, or with a verified presence).
+const RANKS_URL = "https://anasmuhammad231700-star.github.io/astral-client/ranks.json";
+const RANK_IDS = new Set(["user", "beta", "plus", "creator", "staff", "founder"]);
+const RANKS_FALLBACK = { "72856044167848e8b44fd14baabff204": "founder" };
+let ranksMem = null, ranksAt = 0;
+async function loadRanks(ctx) {
+  if (ranksMem && Date.now() - ranksAt < 300000) return ranksMem;
+  let out = null;
+  try {
+    const r = await fetch(RANKS_URL, { cf: { cacheTtl: 300, cacheEverything: true }, headers: { "user-agent": "astral-cosmetics" } });
+    const d = r.ok ? await r.json().catch(() => null) : null;
+    if (d && d.ranks && typeof d.ranks === "object") {
+      out = {};
+      for (const [k, v] of Object.entries(d.ranks)) {
+        const u = normUuid(k), rk = String(v || "").toLowerCase();
+        if (u && RANK_IDS.has(rk)) out[u] = rk;
+      }
+    }
+  } catch (e) { out = null; }
+  if (out) { ranksMem = Object.assign({}, RANKS_FALLBACK, out); ranksAt = Date.now(); }
+  else if (!ranksMem) { ranksMem = Object.assign({}, RANKS_FALLBACK); ranksAt = Date.now() - 240000; } // retry in ~1 min
+  return ranksMem;
+}
+const rankOf = (ranks, u) => (u && ranks[u]) || "user";
 const TTL_MS = 30 * 24 * 3600 * 1000;
 const hits = new Map();
 let mem = null, memAt = 0;
@@ -63,7 +89,7 @@ let offMap = null, offFor = null;
 async function offlineMap(idx) {
   if (offFor === idx && offMap) return offMap;
   const m = {};
-  for (const [u, r] of Object.entries(idx)) if (r && r.name) m[await offlineUuid(r.name)] = r;
+  for (const [u, r] of Object.entries(idx)) if (r && r.name) m[await offlineUuid(r.name)] = Object.assign({ _id: u }, r);
   offMap = m; offFor = idx;
   return m;
 }
@@ -162,13 +188,16 @@ async function friendsApi(req, env, ctx, url, ip) {
   }
   if (url.pathname === "/v1/friends" && req.method === "GET") {
     const ids = [...new Set([...mine.friends, ...mine.inc, ...mine.out])].slice(0, 300);
+    const ranks = await loadRanks(ctx);
     const rows = await Promise.all(ids.map(async u => {
       const [f, p] = await Promise.all([env.COSMETICS.get("fr:" + u, { type: "json" }), env.COSMETICS.get("pr:" + u, { type: "json" })]);
-      return { uuid: u, name: (p && p.name) || (f && f.name) || "?", online: !!p, state: p ? p.state : null, version: p ? p.version : "", server: p ? p.server : "" };
+      const verified = !!p || !!(f && f.seen); // presence / seen are only written with a verified certificate
+      return { uuid: u, name: (p && p.name) || (f && f.name) || "?", online: !!p, state: p ? p.state : null, version: p ? p.version : "", server: p ? p.server : "",
+        rank: verified ? rankOf(ranks, u) : null };
     }));
     const by = Object.fromEntries(rows.map(r => [r.uuid, r]));
     return json({
-      me: { uuid: me, name: prof.name },
+      me: { uuid: me, name: prof.name, rank: rankOf(ranks, me) },
       friends: mine.friends.map(u => by[u]).filter(Boolean),
       incoming: mine.inc.map(u => by[u]).filter(Boolean),
       outgoing: mine.out.map(u => by[u]).filter(Boolean),
@@ -258,6 +287,28 @@ export default {
     if (url.pathname.startsWith("/v1/friends") || url.pathname === "/v1/presence") {
       return friendsApi(req, env, ctx, url, ip);
     }
+    if (url.pathname === "/v1/badges" && req.method === "GET") {
+      // { badges: { <uuid>: "user"|"beta"|"plus"|"creator"|"staff"|"founder" } } - only verified Astral accounts appear
+      if (limited("bd:" + ip, 120, 60000)) return json({ error: "rate_limited" }, 429);
+      const list = [...new Set((url.searchParams.get("uuids") || "").split(",").map(normUuid).filter(Boolean))].slice(0, 100).sort();
+      if (!list.length) return json({ badges: {} });
+      const cache = caches.default;
+      const key = new Request("https://cache.astral.internal/badges/" + await sha256(list.join(",")));
+      const hit = await cache.match(key);
+      if (hit) return hit;
+      const [idx, ranks] = await Promise.all([loadIndex(env, false), loadRanks(ctx)]);
+      const badges = {};
+      const rest = [];
+      for (const u of list) { if (idx[u]) badges[u] = rankOf(ranks, u); else rest.push(u); }
+      // launcher-only users: a verified presence (pr:<uuid>, written only with a verified certificate) also counts
+      await Promise.all(rest.slice(0, 50).map(async (u) => {
+        const meta = await env.COSMETICS.getWithMetadata("pr:" + u);
+        if (meta && meta.value) badges[u] = rankOf(ranks, u);
+      }));
+      const res = json({ badges }, 200, { "cache-control": "public, max-age=60" });
+      ctx.waitUntil(cache.put(key, res.clone()));
+      return res;
+    }
     if (url.pathname !== "/v1/cosmetics") return json({ error: "not_found" }, 404);
 
     if (req.method === "GET") {
@@ -265,15 +316,20 @@ export default {
       const list = [...new Set((url.searchParams.get("uuids") || "").split(",").map(normUuid).filter(Boolean))].slice(0, 200).sort();
       if (!list.length) return json({ users: {} });
       const cache = caches.default;
-      const key = new Request("https://cache.astral.internal/get/" + await sha256(list.join(",")));
+      const key = new Request("https://cache.astral.internal/get2/" + await sha256(list.join(",")));
       const hit = await cache.match(key);
       if (hit) return hit;
-      const idx = await loadIndex(env, false);
+      const [idx, ranks] = await Promise.all([loadIndex(env, false), loadRanks(ctx)]);
       const users = {};
       let off = null;
       for (const u of list) {
-        if (idx[u]) { users[u] = idx[u]; continue; }
-        if (u[12] === "3") { off = off || await offlineMap(idx); if (off[u]) users[u] = off[u]; }
+        // every entry in the index was published with a Mojang-verified certificate: rank is safe to attach
+        if (idx[u]) { users[u] = Object.assign({}, idx[u], { rank: rankOf(ranks, u) }); continue; }
+        if (u[12] === "3") {
+          off = off || await offlineMap(idx);
+          const r = off[u];
+          if (r) { const { _id, ...rest } = r; users[u] = Object.assign(rest, { rank: rankOf(ranks, _id) }); }
+        }
       }
       const res = json({ users }, 200, { "cache-control": "public, max-age=30" });
       ctx.waitUntil(cache.put(key, res.clone()));
