@@ -148,8 +148,8 @@
   "nav.screens": "Screenshot",
   "nav.servers": "Server",
   "nav.settings": "Impostazioni",
-  "news.1.body": "Launcher e menu in gioco ridisegnati da zero: superfici scure, un solo colore d'accento, tipografia più pulita e transizioni morbide.",
-  "news.1.title": "Astral 0.9: design Obsidian",
+  "news.1.body": "Interfaccia rifinita in ogni schermata: profili, mod, server, screenshot, amici e impostazioni ora parlano la stessa lingua visiva, con card, menu e modali più curati.",
+  "news.1.title": "Astral 1.3: Signature",
   "news.1.when": "Dic 2026",
   "news.2.body": "Nuovi cosmetici: mantelli animati, bandane, snapback, zaini e una collana. Si equipaggiano dal menu in gioco.",
   "news.2.title": "Astral Collection",
@@ -387,5 +387,8 @@
   "settings.ramRecOk": "Valore consigliato per {v}",
   "settings.ramUseRec": "Usa consigliata",
   "settings.ramWarnHigh": "Oltre il 75% della RAM totale: al sistema resta poca memoria e il gioco può scattare.",
-  "settings.ramWarnFree": "Più della RAM libera adesso ({n} GB): chiudi qualche programma prima di giocare."
+  "settings.ramWarnFree": "Più della RAM libera adesso ({n} GB): chiudi qualche programma prima di giocare.",
+  "home.stat.versions": "versioni supportate",
+  "home.stat.mods": "mod ottimizzate",
+  "home.stat.auto": "1 click: avvio e aggiornamenti"
 }
