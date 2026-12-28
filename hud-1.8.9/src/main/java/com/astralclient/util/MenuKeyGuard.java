@@ -46,12 +46,16 @@ public final class MenuKeyGuard {
    }
 
    public static Screen filter(MinecraftClient mc, Screen next) {
+      // v1.5: the Astral main menu replaces the vanilla title screen (unless turned off / "Vanilla panorama" chosen)
+      if (next != null && next.getClass() == TitleScreen.class && com.astralclient.screen.AstralTitleScreen.wanted()) {
+         return new com.astralclient.screen.AstralTitleScreen();
+      }
       if (isForeignMenu(next) && System.currentTimeMillis() - lastPress < 500L) {
          Screen cur = mc.currentScreen;
          if (cur instanceof HomeScreen || cur instanceof AstralMenuScreen) {
             return cur;
          }
-         return create(cur instanceof TitleScreen ? cur : null);
+         return create(cur instanceof TitleScreen || cur instanceof com.astralclient.screen.AstralTitleScreen ? cur : null);
       }
       return next;
    }

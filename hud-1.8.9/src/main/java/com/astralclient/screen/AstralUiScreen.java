@@ -318,7 +318,7 @@ public abstract class AstralUiScreen extends Screen {
       int gh = Math.max(this.height, win.getHeight());
       float a = this.openEase;
       if (this.client.world == null) {
-         com.astralclient.gui.MenuBackground.render(ctx, gw, gh, delta, 0, 0);
+         com.astralclient.gui.MenuBackground.render(ctx, gw, gh, com.astralclient.gui.MenuBackground.current(), -1, -1, this.dt);
       }
 
       float dim = Modules.MENU_BLUR.isEnabled() ? (float)(Modules.MENU_BLUR.dim.get() / 100.0) : 0.6F;
