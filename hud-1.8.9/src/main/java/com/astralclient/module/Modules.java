@@ -115,6 +115,7 @@ public final class Modules {
     public static final NametagModule NAMETAG = new NametagModule();
     public static final TntTimerModule TNT = new TntTimerModule();
     public static final PerformanceModule PERFORMANCE = new PerformanceModule();
+    public static final com.astralclient.modules.perf.FpsBoostModule FPS_BOOST = new com.astralclient.modules.perf.FpsBoostModule();
     public static final ZoomModule ZOOM = new ZoomModule();
     public static final FreelookModule FREELOOK = new FreelookModule();
     public static final ChatTweaksModule CHAT = new ChatTweaksModule();
@@ -210,6 +211,7 @@ public final class Modules {
                 NAMETAG,
                 TNT,
                 PERFORMANCE,
+                FPS_BOOST,
                 ZOOM,
                 FREELOOK,
                 CHAT,
@@ -289,6 +291,7 @@ public final class Modules {
             {"nametag", "tag"},
             {"tnttimer", "fire"},
             {"performance", "bolt"},
+            {"fpsboost", "bolt"},
             {"zoom", "eye"},
             {"freelook", "eye"},
             {"chat", "chat"},

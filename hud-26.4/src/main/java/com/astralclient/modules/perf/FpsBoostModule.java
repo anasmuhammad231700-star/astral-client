@@ -11,13 +11,16 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Real FPS savings: skips rendering far entities, drops particles spawned far from the camera and caps the frame rate in
- * menus / while the window is unfocused. Pure culling, never changes the user's video options.
+ * Real FPS savings: skips rendering far entities and far block entities (chests, signs, banners, skulls...; beacons are
+ * kept for their beam), drops particles spawned far from the camera and caps the frame rate in menus / while the window
+ * is unfocused. Pure culling, never changes the user's video options.
  */
 public class FpsBoostModule extends Module {
    public final NumberSetting entityDistance = this.add(new NumberSetting("entityDistance", 48.0, 16.0, 128.0, 4.0));
    public final BoolSetting keepPlayers = this.add(new BoolSetting("keepPlayers", true));
    public final NumberSetting particleDistance = this.add(new NumberSetting("particleDistance", 24.0, 8.0, 64.0, 2.0));
+   public final BoolSetting cullBlockEntities = this.add(new BoolSetting("cullBlockEntities", true));
+   public final NumberSetting blockEntityDistance = this.add(new NumberSetting("blockEntityDistance", 40.0, 16.0, 96.0, 4.0));
    public final NumberSetting menuFps = this.add(new NumberSetting("menuFps", 60.0, 15.0, 120.0, 5.0));
 
    public FpsBoostModule() {
@@ -62,5 +65,19 @@ public class FpsBoostModule extends Module {
          return Math.min(limit, (int)Math.round(this.menuFps.get()));
       }
       return limit;
+   }
+
+   /** v1.5: block entities (chests, signs, banners, skulls...) beyond blockEntityDistance are not extracted/rendered. */
+   public boolean cullBlockEntity(net.minecraft.world.level.block.entity.BlockEntity be, double camX, double camY, double camZ) {
+      if (!this.isEnabled() || !this.cullBlockEntities.get() || be == null
+         || be instanceof net.minecraft.world.level.block.entity.BeaconBlockEntity) {
+         return false;
+      }
+      net.minecraft.core.BlockPos pos = be.getBlockPos();
+      double dx = pos.getX() + 0.5 - camX;
+      double dy = pos.getY() + 0.5 - camY;
+      double dz = pos.getZ() + 0.5 - camZ;
+      double d = this.blockEntityDistance.get();
+      return dx * dx + dy * dy + dz * dz > d * d;
    }
 }

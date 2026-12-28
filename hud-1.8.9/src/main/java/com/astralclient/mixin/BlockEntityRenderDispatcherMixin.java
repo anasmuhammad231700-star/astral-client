@@ -20,6 +20,10 @@ public class BlockEntityRenderDispatcherMixin {
         cancellable = true
     )
     private void astral$cullTile(BlockEntity be, float tickDelta, int destroyProgress, CallbackInfo ci) {
+        if (Modules.FPS_BOOST.cullBlockEntity(be)) {
+            ci.cancel();
+            return;
+        }
         PerformanceModule p = Modules.PERFORMANCE;
         if (p.isEnabled() && p.cullTiles.get()) {
             Entity cam = MinecraftClient.getInstance().getCameraEntity();

@@ -23,6 +23,10 @@ public class EntityRenderDispatcherMixin {
         cancellable = true
     )
     private void astral$cull(Entity entity, CameraView view, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
+        if (Modules.FPS_BOOST.cullEntity(entity, x, y, z)) {
+            cir.setReturnValue(false);
+            return;
+        }
         PerformanceModule p = Modules.PERFORMANCE;
         if (p.isEnabled() && p.cullEntities.get()) {
             if (!(entity instanceof PlayerEntity) || p.cullPlayers.get()) {
