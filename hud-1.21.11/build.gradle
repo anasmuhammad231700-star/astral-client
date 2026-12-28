@@ -4,12 +4,16 @@ plugins {
 version = project.mod_version
 group = project.maven_group
 base { archivesName = project.archives_base_name }
-repositories { }
+repositories {
+	// Mod Menu API (compile-only; the ModMenuApi entrypoint is only loaded when Mod Menu is installed)
+	maven { url = 'https://maven.terraformersmc.com/releases/' }
+}
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	modCompileOnly ("com.terraformersmc:modmenu:17.0.1") { transitive = false }
 }
 loom {
 	accessWidenerPath = file("src/main/resources/astralclient.accesswidener")
