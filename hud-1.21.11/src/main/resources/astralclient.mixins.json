@@ -10,6 +10,7 @@
     "CameraMixin",
     "CapeLayerMixin",
     "ChatComponentMixin",
+    "ChatScreenMixin",
     "ClientLevelDataMixin",
     "CooldownInstanceAccessor",
     "EntityHitboxDebugRendererMixin",

@@ -52,6 +52,7 @@ public class ChatComponentMixin {
       if (!chat.isEnabled()) {
          return out;
       }
+      boolean compacted = false;
       if (chat.compact.get()) {
          String raw = out.getString();
          if (raw.equals(this.astral$last) && !raw.isBlank() && !this.allMessages.isEmpty()) {
@@ -64,17 +65,30 @@ public class ChatComponentMixin {
                }
             }
             out = Component.empty().append(out).append(Component.literal(" (x" + this.astral$count + ")").withStyle(ChatFormatting.GRAY));
+            compacted = true;
          } else {
             this.astral$last = raw;
             this.astral$count = 1;
          }
       }
+      // v1.5 Better Chat: search/copy log, own-name highlight + ping (display only, after signature checks)
+      out = com.astralclient.chat.BetterChat.onMessage(out, compacted);
       if (chat.timestamps.get()) {
          boolean s = chat.seconds.get();
          DateTimeFormatter f = chat.timeFormat.is("h12") ? (s ? H12S : H12) : (s ? H24S : H24);
          out = Component.literal("[" + LocalTime.now().format(f) + "] ").withStyle(ChatFormatting.DARK_GRAY).append(out);
       }
       return out;
+   }
+
+   /** v1.5 Better Chat: configurable history length (vanilla keeps 100 messages / lines). */
+   @org.spongepowered.asm.mixin.injection.ModifyConstant(
+      method = {"addMessageToDisplayQueue", "addMessageToQueue"},
+      constant = @org.spongepowered.asm.mixin.injection.Constant(intValue = 100),
+      require = 0
+   )
+   private int astral$history(int max) {
+      return Modules.CHAT.historyLimit();
    }
 
    @ModifyExpressionValue(
