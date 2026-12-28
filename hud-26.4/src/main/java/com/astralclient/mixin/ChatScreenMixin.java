@@ -67,6 +67,10 @@ public abstract class ChatScreenMixin extends net.minecraft.client.gui.screens.S
       int mx = ctx.mouseX();
       int my = ctx.mouseY();
       if (ChatSearch.enabled()) {
+         if (this.astral$search.active) {
+            // own stratum, so the chat text drawn earlier this frame does not show through the panel
+            ctx.nextStratum();
+         }
          this.astral$search.drawPanel(ctx, this.font, this.width, this.height - 14, this.input.getValue(), mx, my);
       }
       if (this.astral$pushed) {

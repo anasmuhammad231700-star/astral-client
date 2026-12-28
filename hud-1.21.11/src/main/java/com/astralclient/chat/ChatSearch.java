@@ -21,6 +21,7 @@ public final class ChatSearch {
    public static final int ROWS = 10;
    public static final int ROW_H = 12;
    private static final int HEADER = 16;
+   private static final int FOOTER = 13;
    private static final SimpleDateFormat H24 = new SimpleDateFormat("HH:mm", Locale.ROOT);
    private static final SimpleDateFormat H12 = new SimpleDateFormat("h:mm a", Locale.ENGLISH);
    public boolean active;
@@ -104,7 +105,7 @@ public final class ChatSearch {
 
    /** row under the mouse, or -1 */
    public int rowAt(double mx, double my) {
-      if (!this.active || mx < this.px1 || mx >= this.px2 || my < this.py1 + HEADER || my >= this.py2 - 4) {
+      if (!this.active || mx < this.px1 || mx >= this.px2 || my < this.py1 + HEADER || my >= this.py2 - 4 - FOOTER) {
          return -1;
       }
       int r = (int)((my - (this.py1 + HEADER)) / ROW_H);
@@ -179,7 +180,7 @@ public final class ChatSearch {
       }
       int w = Math.min(screenW - 4, Math.max(280, Math.min(420, screenW / 2)));
       int rows = Math.max(1, this.results.size());
-      int h = HEADER + rows * ROW_H + 6;
+      int h = HEADER + rows * ROW_H + 6 + FOOTER;
       this.px1 = 2;
       this.px2 = 2 + w;
       this.py2 = bottom - 4 + Math.round((1.0F - this.panelAnim) * 6.0F);
@@ -222,10 +223,12 @@ public final class ChatSearch {
          Ui.text(ctx, font, text, tx, y + 2, sel ? Ui.DS_TEXT : 0xFFC9CCD4, false);
          y += ROW_H;
       }
+      ctx.fill(this.px1 + 1, this.py2 - FOOTER - 2, this.px2 - 1, this.py2 - FOOTER - 1, Ui.a(0x12FFFFFF));
       String hint = I18n.get("astralclient.chat.hint");
-      if (this.py1 - 11 > 0) {
-         Ui.text(ctx, font, hint, this.px1 + 4, this.py1 - 10, Ui.withAlpha(0xFFFFFFFF, 0.55F), true);
+      if (font.width(hint) > this.px2 - this.px1 - 14) {
+         hint = font.plainSubstrByWidth(hint, this.px2 - this.px1 - 14 - font.width("\u2026")) + "\u2026";
       }
+      Ui.text(ctx, font, hint, this.px1 + 7, this.py2 - FOOTER + 1, Ui.DS_FAINT, false);
       Ui.alpha = base;
    }
 }

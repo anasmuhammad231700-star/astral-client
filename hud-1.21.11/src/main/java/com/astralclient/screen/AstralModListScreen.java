@@ -355,7 +355,9 @@ public class AstralModListScreen extends AstralScreen {
          this.id = m.getId();
          this.name = m.getName() == null || m.getName().isEmpty() ? this.id : m.getName();
          this.version = m.getVersion().getFriendlyString();
-         this.description = m.getDescription() == null ? "" : m.getDescription();
+         // Astral's own description follows the game language (fabric.mod.json holds the English one)
+         this.description = this.id.equals("astralclient") ? I18n.get("astralclient.modlist.astralDesc")
+            : (m.getDescription() == null ? "" : m.getDescription());
          StringBuilder a = new StringBuilder();
          for (Person p : m.getAuthors()) {
             if (a.length() > 0) {

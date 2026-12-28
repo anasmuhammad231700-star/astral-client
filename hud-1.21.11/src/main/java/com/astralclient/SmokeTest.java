@@ -108,6 +108,9 @@ public final class SmokeTest {
                } else if (phaseTick == 260) {
                   // v1.5 Better Chat (enabled with every other module above): name highlight, compacting, search
                   String me = mc.getUser().getName();
+                  if (Modules.NICK.isEnabled()) {
+                     Modules.NICK.toggle(); // show the real name so the highlight is visible
+                  }
                   var chat = mc.gui.getChat();
                   chat.addMessage(net.minecraft.network.chat.Component.literal("Welcome to the Astral test world!"));
                   chat.addMessage(net.minecraft.network.chat.Component.literal("<Alex> anyone up for bedwars?"));

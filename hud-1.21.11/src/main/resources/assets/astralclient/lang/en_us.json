@@ -622,5 +622,6 @@
   "astralclient.chat.typeToSearch": "No messages yet",
   "astralclient.chat.copied": "Copied to clipboard",
   "astralclient.setting.cullBlockEntities": "Hide far block entities",
-  "astralclient.setting.blockEntityDistance": "Block entity distance"
+  "astralclient.setting.blockEntityDistance": "Block entity distance",
+  "astralclient.modlist.astralDesc": "Astral Client in-game suite: 70+ HUD, PvP, visual, performance and utility modules, Lunar-style menu on Right Shift, free cosmetics (capes, wings, halo, emotes), Better Chat and a drag-and-drop HUD editor."
 }

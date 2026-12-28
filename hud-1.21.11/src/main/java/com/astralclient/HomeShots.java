@@ -46,6 +46,11 @@ final class HomeShots {
       double gx = mc.getWindow().getGuiScaledWidth() / 2.0 + 40.0;
       double gy = mc.getWindow().getGuiScaledHeight() / 2.0;
       switch (t) {
+         case 10 -> {
+            // v1.5: the Astral main menu (first launch shows the accessibility onboarding screen first)
+            com.astralclient.config.ClientSettings.menuBackground.setIndex(0);
+            mc.setScreen(new com.astralclient.screen.AstralTitleScreen());
+         }
          case 30 -> shot(mc, "title");
          case 40 -> mc.setScreen(new HomeScreen(null));
          case 90 -> shot(mc, "home");

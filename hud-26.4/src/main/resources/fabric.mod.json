@@ -3,7 +3,7 @@
   "id": "astralclient",
   "version": "${version}",
   "name": "Astral Client",
-  "description": "Suite di mod client-side di Astral Client: 59 moduli HUD, PvP, grafica e utilità, menu stile Lunar con Shift destro, cosmetici Astral gratuiti (mantelli, ali, aureola, emote) ed editor HUD drag-and-drop.",
+  "description": "Astral Client in-game suite: 70+ HUD, PvP, visual, performance and utility modules, Lunar-style menu on Right Shift, free cosmetics (capes, wings, halo, emotes), Better Chat and a drag-and-drop HUD editor.",
   "authors": [
     "Astral Client Team"
   ],
