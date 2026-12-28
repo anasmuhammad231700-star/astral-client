@@ -84,17 +84,17 @@ final class DevSmokeTest {
                 mc.setScreen(new com.astralclient.screen.AstralTitleScreen());
             } else if (k == 510) {
                 System.out.println("ASTRAL-SHOT: mainmenu");
-            } else if (k == 515) {
+            } else if (k == 540) {
                 if (mc.currentScreen instanceof com.astralclient.screen.AstralTitleScreen) {
                     ((com.astralclient.screen.AstralTitleScreen)mc.currentScreen).openPickerForShot();
                 }
-            } else if (k == 555) {
+            } else if (k == 580) {
                 System.out.println("ASTRAL-SHOT: bgpicker");
-            } else if (k == 560) {
+            } else if (k == 600) {
                 mc.setScreen(new com.astralclient.screen.AstralModListScreen(null));
-            } else if (k == 610) {
+            } else if (k == 650) {
                 System.out.println("ASTRAL-SHOT: modlist");
-            } else if (k == 630) {
+            } else if (k == 680) {
                 System.out.println("ASTRAL-SHOT: done");
                 mc.scheduleStop();
             }

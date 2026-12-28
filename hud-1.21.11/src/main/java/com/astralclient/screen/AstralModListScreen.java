@@ -63,6 +63,7 @@ public class AstralModListScreen extends AstralScreen {
          ModMetadata m = c.getMetadata();
          String id = m.getId();
          if (c.getContainingMod().isPresent() || id.equals("java") || id.startsWith("fabric-") && !id.equals("fabric-api")
+            || id.startsWith("legacy-fabric-") && !id.equals("legacy-fabric-api")
             || id.equals("mixinextras")) {
             continue;
          }
@@ -259,7 +260,7 @@ public class AstralModListScreen extends AstralScreen {
       yy += 18;
       if (e.linesW != w) {
          e.linesW = w;
-         e.lines = this.font.split(Component.literal(e.description), w);
+         e.lines = this.font.split(Component.literal(e.description), w - 12);
       }
       int shownLines = Math.min(e.lines.size(), 12);
       Ui.card(ctx, x - 2, yy - 6, x + w, yy + shownLines * 10 + 6, Ui.R_CARD, 0.0F);

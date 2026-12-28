@@ -65,15 +65,15 @@ public final class SmokeTest {
          // v1.5 main menu, background picker, mods list
          case 230 -> mc.gui.setScreen(new com.astralclient.screen.AstralTitleScreen());
          case 290 -> System.out.println("ASTRAL-SHOT: mainmenu");
-         case 295 -> {
+         case 320 -> {
             if (mc.gui.screen() instanceof com.astralclient.screen.AstralTitleScreen ts) {
                ts.openPickerForShot();
             }
          }
-         case 335 -> System.out.println("ASTRAL-SHOT: bgpicker");
-         case 340 -> mc.gui.setScreen(new com.astralclient.screen.AstralModListScreen(null));
-         case 390 -> System.out.println("ASTRAL-SHOT: modlist");
-         case 410 -> {
+         case 360 -> System.out.println("ASTRAL-SHOT: bgpicker");
+         case 380 -> mc.gui.setScreen(new com.astralclient.screen.AstralModListScreen(null));
+         case 430 -> System.out.println("ASTRAL-SHOT: modlist");
+         case 460 -> {
             System.out.println("ASTRAL-SHOT: done");
             mc.stop();
          }

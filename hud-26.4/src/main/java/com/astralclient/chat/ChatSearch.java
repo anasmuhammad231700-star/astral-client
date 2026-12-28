@@ -133,7 +133,7 @@ public final class ChatSearch {
       float base = Ui.alpha;
       Ui.alpha = a;
       int acc = Ui.accent();
-      Ui.rrect(ctx, x1, y1 - 1, x2, y2 + 1, 4.0F, 0xD0101117);
+      Ui.rrect(ctx, x1, y1 - 1, x2, y2 + 1, 4.0F, 0xE2101117);
       Ui.rborder(ctx, x1, y1 - 1, x2, y2 + 1, 4.0F, 1.0F, this.active ? Ui.withAlpha(acc, 0.85F) : 0x1FFFFFFF);
       if (searchOn()) {
          this.ix1 = x2 - 15;
@@ -188,7 +188,7 @@ public final class ChatSearch {
       float base = Ui.alpha;
       Ui.alpha = this.panelAnim;
       int acc = Ui.accent();
-      Ui.rrect(ctx, this.px1, this.py1, this.px2, this.py2, 6.0F, 0xE6121318);
+      Ui.rrect(ctx, this.px1, this.py1, this.px2, this.py2, 6.0F, 0xF7121318);
       Ui.rborder(ctx, this.px1, this.py1, this.px2, this.py2, 6.0F, 1.0F, 0x1FFFFFFF);
       Ui.icon(ctx, Ui.I_SEARCH, this.px1 + 7, this.py1 + 4, 8.0F, acc);
       String title = I18n.get("astralclient.chat.search");
