@@ -161,6 +161,7 @@ public class AstralClient implements ClientModInitializer {
             }
         }
 
+        com.astralclient.util.MenuKeyGuard.tickTitle(mc);
         if (DevSmokeTest.ON) {
             DevSmokeTest.tick(mc);
         }

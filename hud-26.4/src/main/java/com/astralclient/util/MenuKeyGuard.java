@@ -59,4 +59,12 @@ public final class MenuKeyGuard {
       }
       return next;
    }
+
+   /** v1.5 fallback (called every client tick): a vanilla title screen created inside setScreen(null) is replaced too. */
+   public static void tickTitle(Minecraft mc) {
+      Screen cur = mc.gui.screen();
+      if (cur != null && cur.getClass() == TitleScreen.class && com.astralclient.screen.AstralTitleScreen.wanted()) {
+         mc.gui.setScreen(new com.astralclient.screen.AstralTitleScreen());
+      }
+   }
 }

@@ -105,7 +105,28 @@ public final class SmokeTest {
                } else if (phaseTick == 250) {
                   shot(mc, "hud_editor");
                   mc.setScreen(null);
-               } else if (phaseTick == 300) {
+               } else if (phaseTick == 260) {
+                  // v1.5 Better Chat (enabled with every other module above): name highlight, compacting, search
+                  String me = mc.getUser().getName();
+                  var chat = mc.gui.getChat();
+                  chat.addMessage(net.minecraft.network.chat.Component.literal("Welcome to the Astral test world!"));
+                  chat.addMessage(net.minecraft.network.chat.Component.literal("<Alex> anyone up for bedwars?"));
+                  chat.addMessage(net.minecraft.network.chat.Component.literal("<Steve_> gg wp"));
+                  chat.addMessage(net.minecraft.network.chat.Component.literal("<Steve_> gg wp"));
+                  chat.addMessage(net.minecraft.network.chat.Component.literal("[VIP] Notch: hey " + me + ", nice build!"));
+                  chat.addMessage(net.minecraft.network.chat.Component.literal("<Alex> gg everyone"));
+                  mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("", false));
+               } else if (phaseTick == 290) {
+                  shot(mc, "chat_plain");
+                  if (mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen cs) {
+                     cs.keyPressed(new net.minecraft.client.input.KeyEvent(70, 0, 2));
+                     cs.insertText("gg", false);
+                  }
+               } else if (phaseTick == 330) {
+                  shot(mc, "chat");
+                  AstralClient.LOGGER.info("[SMOKE] better chat log size {}", com.astralclient.chat.ChatLog.size());
+                  mc.setScreen(null);
+               } else if (phaseTick == 360) {
                   AstralClient.LOGGER.info("[SMOKE] ASTRAL SMOKE OK after {} ticks", tick);
                   mc.stop();
                }

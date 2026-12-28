@@ -116,12 +116,12 @@ public abstract class ChatScreenMixin extends net.minecraft.client.gui.screens.S
       Minecraft mc = Minecraft.getInstance();
       int key = com.astralclient.util.Keys.toLegacy(e.key());
       ChatSearch s = this.astral$search;
-      if (ChatSearch.searchOn() && key == 70 && mc.hasControlDown() && !mc.hasShiftDown()) {
+      if (ChatSearch.searchOn() && key == 70 && e.hasControlDown() && !e.hasShiftDown()) {
          this.astral$toggleSearch();
          cir.setReturnValue(true);
          return;
       }
-      if (ChatSearch.copyOn() && key == 67 && mc.hasControlDown() && mc.hasShiftDown()) {
+      if (ChatSearch.copyOn() && key == 67 && e.hasControlDown() && e.hasShiftDown()) {
          this.astral$copy(s.active ? s.selected() : ChatLog.latest());
          cir.setReturnValue(true);
          return;
