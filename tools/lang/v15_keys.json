@@ -1,0 +1,74 @@
+{
+ "astralclient.title.mods": {
+  "en": "Mods",
+  "it": "Mod"
+ },
+ "astralclient.title.background": {
+  "en": "Background",
+  "it": "Sfondo"
+ },
+ "astralclient.title.subtitle": {
+  "en": "Your Minecraft, refined.",
+  "it": "Il tuo Minecraft, rifinito."
+ },
+ "astralclient.mode.bgNebula": {
+  "en": "Astral Nebula",
+  "it": "Nebulosa Astral"
+ },
+ "astralclient.mode.bgNight": {
+  "en": "Voxel Night",
+  "it": "Notte voxel"
+ },
+ "astralclient.mode.bgObsidian": {
+  "en": "Obsidian",
+  "it": "Ossidiana"
+ },
+ "astralclient.mode.bgGradient": {
+  "en": "Midnight Gradient",
+  "it": "Gradiente notturno"
+ },
+ "astralclient.mode.bgVanilla": {
+  "en": "Vanilla panorama",
+  "it": "Panorama vanilla"
+ },
+ "astralclient.setting.customMainMenu": {
+  "en": "Astral main menu",
+  "it": "Menu principale Astral"
+ },
+ "astralclient.setting.menuBackground": {
+  "en": "Main menu background",
+  "it": "Sfondo del menu principale"
+ },
+ "astralclient.setting.menuParallax": {
+  "en": "Background motion",
+  "it": "Movimento dello sfondo"
+ },
+ "astralclient.modlist.title": {
+  "en": "Installed mods",
+  "it": "Mod installate"
+ },
+ "astralclient.modlist.search": {
+  "en": "Search mods...",
+  "it": "Cerca mod..."
+ },
+ "astralclient.modlist.count": {
+  "en": "%s mods loaded",
+  "it": "%s mod caricate"
+ },
+ "astralclient.modlist.by": {
+  "en": "by",
+  "it": "di"
+ },
+ "astralclient.modlist.license": {
+  "en": "Licence",
+  "it": "Licenza"
+ },
+ "astralclient.modlist.astralSettings": {
+  "en": "Astral settings",
+  "it": "Impostazioni Astral"
+ },
+ "astralclient.modlist.openModMenu": {
+  "en": "Open Mod Menu",
+  "it": "Apri Mod Menu"
+ }
+}

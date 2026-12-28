@@ -52,7 +52,7 @@ public final class SmokeTest {
       try {
          switch (phase) {
             case 0 -> {
-               if (mc.screen instanceof TitleScreen && phaseTick > 60) {
+               if ((mc.screen instanceof TitleScreen || mc.screen instanceof com.astralclient.screen.AstralTitleScreen) && phaseTick > 60) {
                   shot(mc, "title");
                   next();
                }

@@ -20,6 +20,8 @@
     "GameRendererMixin",
     "GuiGraphicsMixin",
     "GuiMixin",
+    "KeyboardHandlerMixin",
+    "GuiScreenMixin",
     "HumanoidModelMixin",
     "ItemCooldownsAccessor",
     "ItemEntityRendererMixin",

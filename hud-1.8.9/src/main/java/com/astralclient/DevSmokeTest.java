@@ -63,7 +63,21 @@ final class DevSmokeTest {
                 mc.setScreen(new AstralMenuScreen(null, AstralMenuScreen.Tab.COSMETICS));
             } else if (k == 300) {
                 System.out.println("ASTRAL-SHOT: cosmetics");
-            } else if (k == 320) {
+            } else if (k == 310) {
+                mc.setScreen(new AstralMenuScreen(null, com.astralclient.module.Modules.MEMORY));
+            } else if (k == 360) {
+                System.out.println("ASTRAL-SHOT: memory_module");
+            } else if (k == 370) {
+                mc.setScreen(new AstralMenuScreen(null, AstralMenuScreen.Tab.MODS));
+            } else if (k == 380) {
+                Mouse.setCursorPosition((int)(mc.width * 0.43), (int)(mc.height * 0.73));
+            } else if (k == 420) {
+                System.out.println("ASTRAL-SHOT: mods_hover");
+            } else if (k == 430) {
+                mc.setScreen(null);
+            } else if (k == 450) {
+                System.out.println("ASTRAL-SHOT: title");
+            } else if (k == 470) {
                 System.out.println("ASTRAL-SHOT: done");
                 mc.scheduleStop();
             }
