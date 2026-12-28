@@ -58,6 +58,7 @@ public abstract class ChatHudMixin {
             int id = messageId;
             ChatTweaksModule chat = Modules.CHAT;
             if (chat.isEnabled()) {
+                boolean compacted = false;
                 if (chat.compact.get() && messageId == 0) {
                     String raw = out.asUnformattedString();
                     if (raw.equals(this.astral$last) && !raw.trim().isEmpty()) {
@@ -69,6 +70,7 @@ public abstract class ChatHudMixin {
                         cnt.getStyle().setFormatting(Formatting.GRAY);
                         t.append(cnt);
                         out = t;
+                        compacted = true;
                     } else {
                         this.astral$last = raw;
                         this.astral$count = 1;
@@ -78,6 +80,8 @@ public abstract class ChatHudMixin {
                     }
                 }
 
+                // v1.5 Better Chat: search/copy log, own-name highlight + ping (display only)
+                out = com.astralclient.chat.BetterChat.onMessage(out, compacted);
                 if (chat.timestamps.get()) {
                     boolean s = chat.seconds.get();
                     SimpleDateFormat f = chat.timeFormat.is("h12") ? (s ? H12S : H12) : (s ? H24S : H24);
@@ -102,6 +106,16 @@ public abstract class ChatHudMixin {
                 ci.cancel();
             }
         }
+    }
+
+    /** v1.5 Better Chat: configurable history length (vanilla keeps 100 messages / lines). */
+    @org.spongepowered.asm.mixin.injection.ModifyConstant(
+        method = "addMessage(Lnet/minecraft/text/Text;IIZ)V",
+        constant = @org.spongepowered.asm.mixin.injection.Constant(intValue = 100),
+        require = 0
+    )
+    private int astral$history(int max) {
+        return Modules.CHAT.historyLimit();
     }
 
     @ModifyArg(
