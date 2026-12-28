@@ -28,6 +28,12 @@ public class ClientSettingsModule extends Module {
     public final BoolSetting chromaAccent = this.add(new BoolSetting("chromaAccent", false));
     public final NumberSetting chromaSpeed = this.add(new NumberSetting("chromaSpeed", 1.0, 0.2, 5.0, 0.1).suffix("x"));
     public final BoolSetting hudShadow = this.add(new BoolSetting("hudTextShadow", true));
+    /** v1.5: same client options as 1.21.11 / 26.4 */
+    public final BoolSetting titleBranding = this.add(new BoolSetting("titleBranding", true));
+    public final BoolSetting cardDescriptions = this.add(new BoolSetting("cardDescriptions", true));
+    public final BoolSetting customMainMenu = this.add(new BoolSetting("customMainMenu", true));
+    public final ModeSetting menuBackground = this.add(new ModeSetting("menuBackground", 0, "bgNebula", "bgNight", "bgObsidian", "bgGradient", "bgVanilla"));
+    public final BoolSetting menuParallax = this.add(new BoolSetting("menuParallax", true));
 
     public ClientSettingsModule() {
         super("client", Category.UTILITY, true);

@@ -7,12 +7,19 @@ public class StringSetting extends Setting {
     private String value;
     public final String def;
     public final int maxLength;
+    /** Secret values (API keys) are masked in the menu and never exported in share codes. */
+    public boolean secret;
 
     public StringSetting(String id, String def, int maxLength) {
         super(id);
         this.def = def;
         this.value = def;
         this.maxLength = maxLength;
+    }
+
+    public StringSetting secret() {
+        this.secret = true;
+        return this;
     }
 
     public String get() {

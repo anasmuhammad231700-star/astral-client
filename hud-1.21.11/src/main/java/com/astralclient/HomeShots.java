@@ -46,6 +46,12 @@ final class HomeShots {
       double gx = mc.getWindow().getGuiScaledWidth() / 2.0 + 40.0;
       double gy = mc.getWindow().getGuiScaledHeight() / 2.0;
       switch (t) {
+         case 10 -> {
+            // v1.5: the Astral main menu (first launch shows the accessibility onboarding screen first)
+            com.astralclient.config.ClientSettings.menuBackground.setIndex(0);
+            mc.setScreen(new com.astralclient.screen.AstralTitleScreen());
+         }
+         case 30 -> shot(mc, "title");
          case 40 -> mc.setScreen(new HomeScreen(null));
          case 90 -> shot(mc, "home");
          case 92 -> {
@@ -81,6 +87,26 @@ final class HomeShots {
          case 530 -> shot(mc, "home_large");
          case 540 -> {
             com.astralclient.config.ClientSettings.menuScale.setIndex(0);
+            mc.setScreen(new com.astralclient.screen.AstralModListScreen(null));
+         }
+         case 590 -> shot(mc, "modlist");
+         case 600 -> {
+            com.astralclient.config.ClientSettings.menuBackground.setIndex(1);
+            mc.setScreen(new com.astralclient.screen.AstralTitleScreen());
+         }
+         case 650 -> shot(mc, "title_night");
+         case 660 -> com.astralclient.config.ClientSettings.menuBackground.setIndex(2);
+         case 700 -> shot(mc, "title_obsidian");
+         case 710 -> com.astralclient.config.ClientSettings.menuBackground.setIndex(3);
+         case 750 -> shot(mc, "title_gradient");
+         case 760 -> {
+            com.astralclient.config.ClientSettings.menuBackground.setIndex(0);
+            if (mc.screen instanceof com.astralclient.screen.AstralTitleScreen ts) {
+               ts.openPickerForShot();
+            }
+         }
+         case 800 -> shot(mc, "title_picker");
+         case 810 -> {
             AstralClient.LOGGER.info("[HOMESHOTS] done");
             mc.stop();
          }

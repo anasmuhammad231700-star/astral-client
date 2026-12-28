@@ -27,6 +27,13 @@ public class ModeSetting extends Setting {
         return this.modes[this.index].equals(m);
     }
 
+    public void setIndex(int i) {
+        if (i >= 0 && i < this.modes.length && i != this.index) {
+            this.index = i;
+            this.changed();
+        }
+    }
+
     public void cycle(int dir) {
         this.index = Math.floorMod(this.index + dir, this.modes.length);
         this.changed();

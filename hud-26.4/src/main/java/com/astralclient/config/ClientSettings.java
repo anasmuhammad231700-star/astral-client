@@ -32,8 +32,13 @@ public final class ClientSettings {
    public static final NumberSetting chromaSpeed = new NumberSetting("chromaSpeed", 1.0, 0.2, 5.0, 0.1).suffix("x");
    /** v1.1: master switch for HUD text shadows (each module keeps its own shadow option too) */
    public static final BoolSetting hudShadow = new BoolSetting("hudTextShadow", true);
+   /** v1.5: Astral main menu (title screen) and its background; "bgVanilla" keeps the vanilla title screen */
+   public static final BoolSetting customMainMenu = new BoolSetting("customMainMenu", true);
+   public static final ModeSetting menuBackground = new ModeSetting("menuBackground", 0, "bgNebula", "bgNight", "bgObsidian", "bgGradient", "bgVanilla");
+   public static final BoolSetting menuParallax = new BoolSetting("menuParallax", true);
    public static final List<Setting> SETTINGS = List.of(
-      menuKey, menuHub, menuScale, blur, animations, smoothFont, titleBranding, cardDescriptions, accent, chromaAccent, chromaSpeed, hudShadow, favorites
+      menuKey, menuHub, menuScale, blur, animations, smoothFont, titleBranding, cardDescriptions, accent, chromaAccent, chromaSpeed, hudShadow,
+      customMainMenu, menuBackground, menuParallax, favorites
    );
 
    public static float menuScaleFactor() {

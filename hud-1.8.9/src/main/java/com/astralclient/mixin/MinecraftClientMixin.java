@@ -7,6 +7,7 @@ import org.lwjgl.opengl.Display;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin({MinecraftClient.class})
 public class MinecraftClientMixin {
@@ -33,5 +34,11 @@ public class MinecraftClientMixin {
         if (!Modules.ZOOM.onScroll(amount)) {
             inv.scrollInHotbar(amount);
         }
+    }
+
+    /** v1.5: a third-party menu (OneConfig/OneClient...) opened by the Astral menu key is replaced by the Astral menu. */
+    @ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true, require = 0)
+    private net.minecraft.client.gui.screen.Screen astral$ownMenuKey(net.minecraft.client.gui.screen.Screen next) {
+        return com.astralclient.util.MenuKeyGuard.filter((MinecraftClient)(Object)this, next);
     }
 }

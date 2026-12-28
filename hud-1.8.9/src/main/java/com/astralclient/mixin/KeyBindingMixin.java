@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin({KeyBinding.class})
+@Mixin(value = {KeyBinding.class}, priority = 100)
 public class KeyBindingMixin {
     @Inject(
         method = {"isPressed"},
@@ -24,9 +24,15 @@ public class KeyBindingMixin {
 
     @Inject(
         method = {"onKeyPressed"},
-        at = {@At("HEAD")}
+        at = {@At("HEAD")},
+        cancellable = true
     )
     private static void astral$click(int keyCode, CallbackInfo ci) {
+        // v1.5: the Astral menu key is handled first and consumed (no other binding on the same key reacts to it)
+        if (com.astralclient.util.MenuKeyGuard.onKey(keyCode)) {
+            ci.cancel();
+            return;
+        }
         if (keyCode == -100) {
             CpsCounter.click(0);
             com.astralclient.modules.pvp.MatchStatsModule.onSwing();

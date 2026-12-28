@@ -33,7 +33,7 @@ import net.minecraft.client.network.ServerInfo;
  * cached per UUID for 10 minutes. The render thread only reads the cache and never waits; errors are silent.
  */
 public class HypixelStatsModule extends Module {
-    public final StringSetting apiKey = this.add(new StringSetting("hypixelApiKey", "", 64));
+    public final StringSetting apiKey = this.add(new StringSetting("hypixelApiKey", "", 64).secret());
     public final BoolSetting showStars = this.add(new BoolSetting("hpStars", true));
     public final BoolSetting showFkdr = this.add(new BoolSetting("hpFkdr", true));
 

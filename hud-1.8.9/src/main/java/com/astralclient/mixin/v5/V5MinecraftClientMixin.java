@@ -27,6 +27,11 @@ public abstract class V5MinecraftClientMixin {
     @Inject(method = "getMaxFramerate", at = @At("HEAD"), cancellable = true, require = 0)
     private void astral$menuCap(CallbackInfoReturnable<Integer> cir) {
         MinecraftClient mc = (MinecraftClient) (Object) this;
+        int boost = Modules.FPS_BOOST.capFramerate(this.focused);
+        if (boost > 0) {
+            cir.setReturnValue(Math.min(boost, mc.options.maxFramerate));
+            return;
+        }
         if (Modules.PERFORMANCE.isEnabled() && Modules.PERFORMANCE.menuFpsCap.get() && (mc.world == null || mc.currentScreen != null || !this.focused || !Display.isActive())) {
             cir.setReturnValue(Modules.PERFORMANCE.menuFps.getI());
         }

@@ -47,8 +47,9 @@ public final class SmokeTest {
    /** dev only (-Dastral.smoke=true -Dastral.homeshots264=true): v1.1 home redesign screenshots, grabbed by an external script on each marker. */
    private static void homeShots(Minecraft mc) {
       if (homeAt == 0) {
-         if (tick > 10 && mc.gui.screen() instanceof TitleScreen) {
+         if (tick > 10 && (mc.gui.screen() instanceof TitleScreen || mc.gui.screen() instanceof com.astralclient.screen.AstralTitleScreen)) {
             homeAt = tick;
+            com.astralclient.config.ClientSettings.menuBackground.setIndex(0);
          }
          return;
       }
@@ -61,7 +62,18 @@ public final class SmokeTest {
          case 150 -> System.out.println("ASTRAL-SHOT: mods");
          case 160 -> mc.gui.setScreen(new AstralMenuScreen(null, AstralMenuScreen.Tab.SETTINGS));
          case 220 -> System.out.println("ASTRAL-SHOT: settings");
-         case 240 -> {
+         // v1.5 main menu, background picker, mods list
+         case 230 -> mc.gui.setScreen(new com.astralclient.screen.AstralTitleScreen());
+         case 290 -> System.out.println("ASTRAL-SHOT: mainmenu");
+         case 320 -> {
+            if (mc.gui.screen() instanceof com.astralclient.screen.AstralTitleScreen ts) {
+               ts.openPickerForShot();
+            }
+         }
+         case 360 -> System.out.println("ASTRAL-SHOT: bgpicker");
+         case 380 -> mc.gui.setScreen(new com.astralclient.screen.AstralModListScreen(null));
+         case 430 -> System.out.println("ASTRAL-SHOT: modlist");
+         case 460 -> {
             System.out.println("ASTRAL-SHOT: done");
             mc.stop();
          }
@@ -80,7 +92,7 @@ public final class SmokeTest {
       try {
          switch (phase) {
             case 0 -> {
-               if (mc.gui.screen() instanceof TitleScreen && phaseTick > 60) {
+               if ((mc.gui.screen() instanceof TitleScreen || mc.gui.screen() instanceof com.astralclient.screen.AstralTitleScreen) && phaseTick > 60) {
                   shot(mc, "title");
                   next();
                }

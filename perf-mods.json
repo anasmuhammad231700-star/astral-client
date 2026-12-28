@@ -1,0 +1,806 @@
+{
+  "schema": 1,
+  "generated": "2026-12-28T16:53:56Z",
+  "source": "https://api.modrinth.com/v2",
+  "doc": "PERF_MODS.md",
+  "versions": {
+    "1.21.11": {
+      "loader": "fabric",
+      "mods": [
+        {
+          "slug": "sodium",
+          "projectId": "AANobbMI",
+          "title": "Sodium",
+          "versionId": "YDluZZCl",
+          "versionNumber": "mc1.21.11-0.8.15-fabric",
+          "versionType": "release",
+          "published": "2026-12-08T00:29:59.348192Z",
+          "file": {
+            "name": "sodium-fabric-0.8.15+mc1.21.11.jar",
+            "url": "https://cdn.modrinth.com/data/AANobbMI/versions/YDluZZCl/sodium-fabric-0.8.15%2Bmc1.21.11.jar",
+            "size": 1915377,
+            "sha1": "16491ddd2d516aef2d1c59a018630883911e3ff4",
+            "sha512": "3b1b7f8616e65abeff433f7f104b58aa23ae8dc600452bbf44fc31fa384732a5d006df332dfb9784cf2a2eac220fc48ebc7547c023ad564f404a034b4b20fdb5"
+          },
+          "license": {
+            "id": "LicenseRef-Polyform-Shield-1.0.0",
+            "url": "https://github.com/CaffeineMC/sodium/blob/dev/LICENSE.md"
+          },
+          "redistributionAllowed": false,
+          "source": "modrinth",
+          "clientSide": "required",
+          "category": "rendering",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Modern rendering engine: large FPS gains, smoother frame times.",
+            "it": "Nuovo motore di rendering: molti più FPS e frame più stabili."
+          },
+          "dependencies": []
+        },
+        {
+          "slug": "lithium",
+          "projectId": "gvQqBUqZ",
+          "title": "Lithium",
+          "versionId": "Ow7wA0kG",
+          "versionNumber": "mc1.21.11-0.21.4-fabric",
+          "versionType": "release",
+          "published": "2026-03-11T00:39:03.618667Z",
+          "file": {
+            "name": "lithium-fabric-0.21.4+mc1.21.11.jar",
+            "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/Ow7wA0kG/lithium-fabric-0.21.4%2Bmc1.21.11.jar",
+            "size": 900462,
+            "sha1": "203bdcb26e97b3217b045e1182651a7d7b6462ec",
+            "sha512": "f14a5c3d2fad786347ca25083f902139694f618b7c103947f2fd067a7c5ee88a63e1ef8926f7d693ea79ed7d00f57317bae77ef9c2d630bf5ed01ac97a752b94"
+          },
+          "license": {
+            "id": "LGPL-3.0-only",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "optional",
+          "category": "logic",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Optimises game logic (physics, AI, chunk ticking) without changing behaviour.",
+            "it": "Ottimizza la logica di gioco (fisica, IA, chunk) senza cambiare il comportamento."
+          },
+          "dependencies": []
+        },
+        {
+          "slug": "ferrite-core",
+          "projectId": "uXXizFIs",
+          "title": "FerriteCore",
+          "versionId": "Ii0gP3D8",
+          "versionNumber": "8.2.0-fabric",
+          "versionType": "release",
+          "published": "2026-01-25T14:07:55.210010Z",
+          "file": {
+            "name": "ferritecore-8.2.0-fabric.jar",
+            "url": "https://cdn.modrinth.com/data/uXXizFIs/versions/Ii0gP3D8/ferritecore-8.2.0-fabric.jar",
+            "size": 80138,
+            "sha1": "c2e2f5e008f5bc9f401dfad8ca94909917006b65",
+            "sha512": "3210926a82eb32efd9bcebabe2f6c053daf5c4337eebc6d5bacba96d283510afbde646e7e195751de795ec70a2ea44fef77cb54bf22c8e57bb832d6217418869"
+          },
+          "license": {
+            "id": "MIT",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "optional",
+          "category": "memory",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Cuts memory use (block states, models).",
+            "it": "Riduce l'uso di memoria (stati dei blocchi, modelli)."
+          },
+          "dependencies": []
+        },
+        {
+          "slug": "immediatelyfast",
+          "projectId": "5ZwdcRci",
+          "title": "ImmediatelyFast",
+          "versionId": "cXgZrUSN",
+          "versionNumber": "1.14.5+1.21.11-fabric",
+          "versionType": "release",
+          "published": "2026-12-27T23:55:22.012028Z",
+          "file": {
+            "name": "ImmediatelyFast-Fabric-1.14.5+1.21.11.jar",
+            "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/cXgZrUSN/ImmediatelyFast-Fabric-1.14.5%2B1.21.11.jar",
+            "size": 310965,
+            "sha1": "1c5127e6096abc35e7b0aaac2204735e9d2368f1",
+            "sha512": "7fb7c978fc8323c85c65478ff97fc08bbe0b9e5db7333297dbbfd3d9a2347aca76ac575728ab1f6876964f1a7d08ac7de0d2309fab0127849c2a5e236e46c02c"
+          },
+          "license": {
+            "id": "LGPL-3.0-or-later",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "required",
+          "category": "rendering",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Faster immediate-mode rendering: HUD, text, entities, maps.",
+            "it": "Rendering immediato più veloce: HUD, testo, entità, mappe."
+          },
+          "dependencies": []
+        },
+        {
+          "slug": "entityculling",
+          "projectId": "NNAgCjsB",
+          "title": "Entity Culling",
+          "versionId": "TEVSrwME",
+          "versionNumber": "1.12.3",
+          "versionType": "release",
+          "published": "2026-12-08T19:50:15.813867Z",
+          "file": {
+            "name": "entityculling-fabric-1.12.3-mc1.21.11.jar",
+            "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/TEVSrwME/entityculling-fabric-1.12.3-mc1.21.11.jar",
+            "size": 1546562,
+            "sha1": "05bc7ea2e52c1481228027a7fbea527e2d3ffecb",
+            "sha512": "9a69ae25c533997be328954819393c58ec33682f9d3d0eae5fe006753542e1708e8146298a800170a27c128444d434479e5d97963be66fee30131ed47e04dbdf"
+          },
+          "license": {
+            "id": "LicenseRef-tr7zw-Protective-License",
+            "url": "https://github.com/tr7zw/EntityCulling/blob/1.18/LICENSE-EntityCulling"
+          },
+          "redistributionAllowed": false,
+          "source": "modrinth",
+          "clientSide": "required",
+          "category": "rendering",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Skips entities and block entities hidden behind walls.",
+            "it": "Non disegna entità e blocchi-entità nascosti dietro i muri."
+          },
+          "dependencies": [
+            "fabric-api"
+          ]
+        },
+        {
+          "slug": "moreculling",
+          "projectId": "51shyZVL",
+          "title": "More Culling",
+          "versionId": "wOzykoLV",
+          "versionNumber": "1.6.2",
+          "versionType": "release",
+          "published": "2026-02-17T18:05:04.534765Z",
+          "file": {
+            "name": "moreculling-fabric-1.21.11-1.6.2.jar",
+            "url": "https://cdn.modrinth.com/data/51shyZVL/versions/wOzykoLV/moreculling-fabric-1.21.11-1.6.2.jar",
+            "size": 340975,
+            "sha1": "11a929de62650cc536244d4c2ba889fa84c1c0f2",
+            "sha512": "58cec88e84835c543d8604411f89a0984abe51f0332860354355ede290d2442fc33a86ecda1766e0b1a82ba4edfab27f3c9f6855c0af3234e200218b892756f2"
+          },
+          "license": {
+            "id": "GPL-3.0-only",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "required",
+          "category": "rendering",
+          "defaultEnabled": false,
+          "description": {
+            "en": "Extra block culling (leaves, glass, item frames).",
+            "it": "Culling extra dei blocchi (foglie, vetro, cornici)."
+          },
+          "dependencies": [
+            "cloth-config"
+          ]
+        },
+        {
+          "slug": "dynamic-fps",
+          "projectId": "LQ3K71Q1",
+          "title": "Dynamic FPS",
+          "versionId": "Fab7e5Th",
+          "versionNumber": "3.11.6",
+          "versionType": "release",
+          "published": "2026-04-05T17:50:12.031346Z",
+          "file": {
+            "name": "dynamic-fps-3.11.6+minecraft-1.21.11-fabric.jar",
+            "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/Fab7e5Th/dynamic-fps-3.11.6%2Bminecraft-1.21.11-fabric.jar",
+            "size": 219961,
+            "sha1": "2e5ab45e69b43812491cfa34f8f7a4ce7623c233",
+            "sha512": "c45652252e2176cb8e2c44dfd9032c617135a100dcf161b9e6e6717803c14d1359d0f940fa10dc1aa6ad80669983f4b9c5636c0c2953d3314e06f893f0cdc736"
+          },
+          "license": {
+            "id": "MIT",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "required",
+          "category": "power",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Lowers FPS when the window is unfocused or minimised (less heat, less battery).",
+            "it": "Riduce gli FPS con la finestra non attiva o ridotta (meno calore e batteria)."
+          },
+          "dependencies": [
+            "fabric-api"
+          ]
+        },
+        {
+          "slug": "badoptimizations",
+          "projectId": "g96Z4WVZ",
+          "title": "BadOptimizations",
+          "versionId": "v0MMPMmh",
+          "versionNumber": "3.0.1",
+          "versionType": "release",
+          "published": "2026-11-28T00:22:46.441089Z",
+          "file": {
+            "name": "BadOptimizations-3.0.1-1.21.10-11.jar",
+            "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/v0MMPMmh/BadOptimizations-3.0.1-1.21.10-11.jar",
+            "size": 130191,
+            "sha1": "e446f18ea34fe5ac43287fcfd612b4afa77d20c9",
+            "sha512": "e1161262f2e71f5c0a951fc9a95c72e960710f59ae89f5732351a7268fd83ac8315a5448241852fcbd2796e114a9b21473e72e72b6e94a98fe7d5262cd09d02b"
+          },
+          "license": {
+            "id": "ISC",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "required",
+          "category": "logic",
+          "defaultEnabled": false,
+          "description": {
+            "en": "Small client-side optimisations (lightmap, sky, caching).",
+            "it": "Piccole ottimizzazioni lato client (lightmap, cielo, cache)."
+          },
+          "dependencies": []
+        },
+        {
+          "slug": "krypton",
+          "projectId": "fQEb0iXm",
+          "title": "Krypton",
+          "versionId": "O9LmWYR7",
+          "versionNumber": "0.2.10",
+          "versionType": "release",
+          "published": "2025-10-05T19:06:22.210926Z",
+          "file": {
+            "name": "krypton-0.2.10.jar",
+            "url": "https://cdn.modrinth.com/data/fQEb0iXm/versions/O9LmWYR7/krypton-0.2.10.jar",
+            "size": 270195,
+            "sha1": "94ddaeeae6ca7fecc79e54a0aa02a5438a775a99",
+            "sha512": "4dcd7228d1890ddfc78c99ff284b45f9cf40aae77ef6359308e26d06fa0d938365255696af4cc12d524c46c4886cdcd19268c165a2bf0a2835202fe857da5cab"
+          },
+          "license": {
+            "id": "LGPL-3.0-only",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "optional",
+          "category": "network",
+          "defaultEnabled": false,
+          "description": {
+            "en": "Optimised networking stack.",
+            "it": "Stack di rete ottimizzato."
+          },
+          "dependencies": []
+        },
+        {
+          "slug": "fabric-api",
+          "projectId": "P7dR8mSH",
+          "title": "Fabric API",
+          "versionId": "aBAd8A8F",
+          "versionNumber": "0.141.7+1.21.11",
+          "versionType": "release",
+          "published": "2026-12-04T14:35:28.626031Z",
+          "file": {
+            "name": "fabric-api-0.141.7+1.21.11.jar",
+            "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/aBAd8A8F/fabric-api-0.141.7%2B1.21.11.jar",
+            "size": 2426111,
+            "sha1": "e5805026aba354802b6117cc69ec483650909a73",
+            "sha512": "23758d496268e905b228311dd61fe1c5409323f5ae703d618bce47f50553d1bd882aec218a831079ebf98702646a5f1e12a2c50746a6a1e04c0ddccd8f267487"
+          },
+          "license": {
+            "id": "Apache-2.0",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "optional",
+          "category": "dependency",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Required library.",
+            "it": "Libreria richiesta."
+          },
+          "requiredBy": [
+            "entityculling",
+            "dynamic-fps"
+          ],
+          "dependencies": []
+        },
+        {
+          "slug": "cloth-config",
+          "projectId": "9s6osm5g",
+          "title": "Cloth Config API",
+          "versionId": "H5PKdRcX",
+          "versionNumber": "21.11.169+fabric",
+          "versionType": "release",
+          "published": "2026-12-13T10:41:24.625845Z",
+          "file": {
+            "name": "cloth-config-21.11.169-fabric.jar",
+            "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/H5PKdRcX/cloth-config-21.11.169-fabric.jar",
+            "size": 1149266,
+            "sha1": "306a8264fc7c76881689f112134676177d7d7a57",
+            "sha512": "c3be6c1c8a94c69a888b5694e88dfece1e4512944bc32b7ca03f9ff0dbff056c52794598348b661064e68443e973647db76536431c11322a9d66875105ae4d0d"
+          },
+          "license": {
+            "id": "LGPL-3.0-only",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "optional",
+          "category": "dependency",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Required library.",
+            "it": "Libreria richiesta."
+          },
+          "requiredBy": [
+            "moreculling"
+          ],
+          "dependencies": []
+        }
+      ],
+      "unavailable": [
+        "modernfix"
+      ]
+    },
+    "26.4": {
+      "loader": "fabric",
+      "mods": [
+        {
+          "slug": "sodium",
+          "projectId": "AANobbMI",
+          "title": "Sodium",
+          "versionId": "Q5eO2uNw",
+          "versionNumber": "mc26.4-0.9.4-fabric",
+          "versionType": "release",
+          "published": "2026-12-08T17:00:48.347208Z",
+          "file": {
+            "name": "sodium-fabric-0.9.4+mc26.4.jar",
+            "url": "https://cdn.modrinth.com/data/AANobbMI/versions/Q5eO2uNw/sodium-fabric-0.9.4%2Bmc26.4.jar",
+            "size": 2228088,
+            "sha1": "db5d21e783f2cf8d8beaaca2e4e41acf39368463",
+            "sha512": "e4dea8840af5397584f0b665b6acc551ce0170e41f47428b11f18755269203c7ab3133d89e171ea28af14dfdad279e328252246e7d1d137315e258df6cb3f391"
+          },
+          "license": {
+            "id": "LicenseRef-Polyform-Shield-1.0.0",
+            "url": "https://github.com/CaffeineMC/sodium/blob/dev/LICENSE.md"
+          },
+          "redistributionAllowed": false,
+          "source": "modrinth",
+          "clientSide": "required",
+          "category": "rendering",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Modern rendering engine: large FPS gains, smoother frame times.",
+            "it": "Nuovo motore di rendering: molti più FPS e frame più stabili."
+          },
+          "dependencies": []
+        },
+        {
+          "slug": "lithium",
+          "projectId": "gvQqBUqZ",
+          "title": "Lithium",
+          "versionId": "8yeb3Imo",
+          "versionNumber": "mc26.4-0.27.1-fabric",
+          "versionType": "release",
+          "published": "2026-12-17T17:37:09.070141Z",
+          "file": {
+            "name": "lithium-fabric-0.27.1+mc26.4.jar",
+            "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/8yeb3Imo/lithium-fabric-0.27.1%2Bmc26.4.jar",
+            "size": 926695,
+            "sha1": "990e22075068ae96cbf3c2f4400fd8e1fc893f64",
+            "sha512": "fa48f8b2626f7186eb8764dd29e946f489e0b158696e69e1626a204b0036d1d95964f50f774ab18097ed4b71ffeafd6b9d1b1fb8ca10eaa1eec10d1ca2b2599a"
+          },
+          "license": {
+            "id": "LGPL-3.0-only",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "optional",
+          "category": "logic",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Optimises game logic (physics, AI, chunk ticking) without changing behaviour.",
+            "it": "Ottimizza la logica di gioco (fisica, IA, chunk) senza cambiare il comportamento."
+          },
+          "dependencies": []
+        },
+        {
+          "slug": "ferrite-core",
+          "projectId": "uXXizFIs",
+          "title": "FerriteCore",
+          "versionId": "d5ddUdiB",
+          "versionNumber": "9.0.0-fabric",
+          "versionType": "release",
+          "published": "2026-03-24T18:31:50.491773Z",
+          "file": {
+            "name": "ferritecore-9.0.0-fabric.jar",
+            "url": "https://cdn.modrinth.com/data/uXXizFIs/versions/d5ddUdiB/ferritecore-9.0.0-fabric.jar",
+            "size": 72677,
+            "sha1": "eac76ff0f3753422c61b2c44487d0d195d88d4bc",
+            "sha512": "d81fa97e11784c19d42f89c2f433831d007603dd7193cee45fa177e4a6a9c52b384b198586e04a0f7f63cd996fed713322578bde9a8db57e1188854ae5cbe584"
+          },
+          "license": {
+            "id": "MIT",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "optional",
+          "category": "memory",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Cuts memory use (block states, models).",
+            "it": "Riduce l'uso di memoria (stati dei blocchi, modelli)."
+          },
+          "dependencies": []
+        },
+        {
+          "slug": "immediatelyfast",
+          "projectId": "5ZwdcRci",
+          "title": "ImmediatelyFast",
+          "versionId": "kzVmBemv",
+          "versionNumber": "1.18.1+26.4.1-fabric",
+          "versionType": "release",
+          "published": "2026-12-24T14:13:06.257140Z",
+          "file": {
+            "name": "ImmediatelyFast-Fabric-1.18.1+26.4.1.jar",
+            "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/kzVmBemv/ImmediatelyFast-Fabric-1.18.1%2B26.4.1.jar",
+            "size": 105395,
+            "sha1": "662ecca6a95afd7de683572729116885022c63e9",
+            "sha512": "8de058548547338b3a6f5ca79c2c7bb342df4397d370ec54208c9a43847200ba41bef22cba91cc1fbfc0f26b66ca201c3822442da1c6535a8bb13b5f8c978b6c"
+          },
+          "license": {
+            "id": "LGPL-3.0-or-later",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "required",
+          "category": "rendering",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Faster immediate-mode rendering: HUD, text, entities, maps.",
+            "it": "Rendering immediato più veloce: HUD, testo, entità, mappe."
+          },
+          "dependencies": []
+        },
+        {
+          "slug": "entityculling",
+          "projectId": "NNAgCjsB",
+          "title": "Entity Culling",
+          "versionId": "kPeEL9g4",
+          "versionNumber": "1.12.3",
+          "versionType": "release",
+          "published": "2026-12-08T19:50:28.342810Z",
+          "file": {
+            "name": "entityculling-fabric-1.12.3-mc26.4.jar",
+            "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/kPeEL9g4/entityculling-fabric-1.12.3-mc26.4.jar",
+            "size": 1525850,
+            "sha1": "e4125a71ac38e06a85d3bef9e2dc0f18558dbebb",
+            "sha512": "5daf2bded02d9c6648bea87febe9d2d5a870b66c36057543126bfb16efe10201ade14fd86a0627c4216f080c2f1cee405217205595d0cba51ef593e5de39d44f"
+          },
+          "license": {
+            "id": "LicenseRef-tr7zw-Protective-License",
+            "url": "https://github.com/tr7zw/EntityCulling/blob/1.18/LICENSE-EntityCulling"
+          },
+          "redistributionAllowed": false,
+          "source": "modrinth",
+          "clientSide": "required",
+          "category": "rendering",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Skips entities and block entities hidden behind walls.",
+            "it": "Non disegna entità e blocchi-entità nascosti dietro i muri."
+          },
+          "dependencies": [
+            "fabric-api"
+          ]
+        },
+        {
+          "slug": "moreculling",
+          "projectId": "51shyZVL",
+          "title": "More Culling",
+          "versionId": "cBIRPdu5",
+          "versionNumber": "1.10.0-beta.1",
+          "versionType": "beta",
+          "published": "2026-12-09T09:27:53.247381Z",
+          "file": {
+            "name": "moreculling-fabric-26.4-1.10.0-beta.1.jar",
+            "url": "https://cdn.modrinth.com/data/51shyZVL/versions/cBIRPdu5/moreculling-fabric-26.4-1.10.0-beta.1.jar",
+            "size": 297068,
+            "sha1": "6bce94a64fdc7970b93647b313386b4db6375b06",
+            "sha512": "24fb0eb25b3fba3c1115e90e03c2cb324793503854331ae5c4cdc86745191d3d7122d7585c9cbe2fc736d114b1abfc909017754b85208dd7e4416ffad3e6557c"
+          },
+          "license": {
+            "id": "GPL-3.0-only",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "required",
+          "category": "rendering",
+          "defaultEnabled": false,
+          "description": {
+            "en": "Extra block culling (leaves, glass, item frames).",
+            "it": "Culling extra dei blocchi (foglie, vetro, cornici)."
+          },
+          "dependencies": [
+            "cloth-config"
+          ]
+        },
+        {
+          "slug": "dynamic-fps",
+          "projectId": "LQ3K71Q1",
+          "title": "Dynamic FPS",
+          "versionId": "OmooUgIq",
+          "versionNumber": "3.11.11",
+          "versionType": "release",
+          "published": "2026-12-08T16:32:17.882633Z",
+          "file": {
+            "name": "dynamic-fps-3.11.11+minecraft-26.4.0-fabric.jar",
+            "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/OmooUgIq/dynamic-fps-3.11.11%2Bminecraft-26.4.0-fabric.jar",
+            "size": 189539,
+            "sha1": "5c71382973f91119f954e1cfffbf767e256a2e09",
+            "sha512": "6939aea85bd6d643737c1b301359e8db23e561f8d76e225ff3e7d5673cbdcf52d5c6e16c9866a516203eef77685aed28d19ac172cab640022ab3bad017ce640c"
+          },
+          "license": {
+            "id": "MIT",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "required",
+          "category": "power",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Lowers FPS when the window is unfocused or minimised (less heat, less battery).",
+            "it": "Riduce gli FPS con la finestra non attiva o ridotta (meno calore e batteria)."
+          },
+          "dependencies": [
+            "fabric-api"
+          ]
+        },
+        {
+          "slug": "badoptimizations",
+          "projectId": "g96Z4WVZ",
+          "title": "BadOptimizations",
+          "versionId": "Yvs8Kmgr",
+          "versionNumber": "3.0.2",
+          "versionType": "release",
+          "published": "2026-12-08T22:36:57.097604Z",
+          "file": {
+            "name": "BadOptimizations-3.0.2-26.1-4.jar",
+            "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/Yvs8Kmgr/BadOptimizations-3.0.2-26.1-4.jar",
+            "size": 75769,
+            "sha1": "074b20e416206e11713fd98ede0e770bf3530146",
+            "sha512": "717e0f5c2ff2cad37a796c08e3907e47ffb0ee936570bab5999a8b24e12c44323d00281c6070c0f363ebcdebd71627549fe80cf148e803669c78626409a30dc0"
+          },
+          "license": {
+            "id": "ISC",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "required",
+          "category": "logic",
+          "defaultEnabled": false,
+          "description": {
+            "en": "Small client-side optimisations (lightmap, sky, caching).",
+            "it": "Piccole ottimizzazioni lato client (lightmap, cielo, cache)."
+          },
+          "dependencies": []
+        },
+        {
+          "slug": "krypton",
+          "projectId": "fQEb0iXm",
+          "title": "Krypton",
+          "versionId": "2nI9XGAq",
+          "versionNumber": "0.3.3",
+          "versionType": "release",
+          "published": "2026-12-10T05:57:41.102958Z",
+          "file": {
+            "name": "krypton-0.3.3.jar",
+            "url": "https://cdn.modrinth.com/data/fQEb0iXm/versions/2nI9XGAq/krypton-0.3.3.jar",
+            "size": 273221,
+            "sha1": "28d0467d0d09ef6be4ae06f7f168dc143143d578",
+            "sha512": "bc716c934419c7aef55d5d421332cfa7714f371d56ccbf99924f7448e2c2948d43c959e2eb4fb76d4f1adea3e6838e46090f2ef0d5e32af7fddce16b8359c45f"
+          },
+          "license": {
+            "id": "LGPL-3.0-only",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "optional",
+          "category": "network",
+          "defaultEnabled": false,
+          "description": {
+            "en": "Optimised networking stack.",
+            "it": "Stack di rete ottimizzato."
+          },
+          "dependencies": []
+        },
+        {
+          "slug": "fabric-api",
+          "projectId": "P7dR8mSH",
+          "title": "Fabric API",
+          "versionId": "PBs6hru1",
+          "versionNumber": "0.170.1+26.4.1",
+          "versionType": "release",
+          "published": "2026-12-22T14:27:32.620610Z",
+          "file": {
+            "name": "fabric-api-0.170.1+26.4.1.jar",
+            "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/PBs6hru1/fabric-api-0.170.1%2B26.4.1.jar",
+            "size": 1846734,
+            "sha1": "d78a69488620b6a8b3cd890c750adc2ebd03b312",
+            "sha512": "376b56e67cd1fba6d07580b5fe905e7a8ae9b624aa19ea5014cee05e077c72153f50a03b6c23dc8f3f28069c86418260149201a787eb21a7aed4c07852d0f5f4"
+          },
+          "license": {
+            "id": "Apache-2.0",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "optional",
+          "category": "dependency",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Required library.",
+            "it": "Libreria richiesta."
+          },
+          "requiredBy": [
+            "entityculling",
+            "dynamic-fps"
+          ],
+          "dependencies": []
+        },
+        {
+          "slug": "cloth-config",
+          "projectId": "9s6osm5g",
+          "title": "Cloth Config API",
+          "versionId": "FFM7lJli",
+          "versionNumber": "26.4.173+fabric",
+          "versionType": "release",
+          "published": "2026-12-13T10:41:50.304597Z",
+          "file": {
+            "name": "cloth-config-fabric-26.4.173.jar",
+            "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/FFM7lJli/cloth-config-fabric-26.4.173.jar",
+            "size": 1134145,
+            "sha1": "44656f1ca921a2847c18b8e4ae09cd5f6372b4c3",
+            "sha512": "8531e02454f7385ed74e94045ec4e67752d229d28e6486c0b4a51b37a2acb61394427fef2613772212f0fbdb8b10d5822fc96d8c7d7ca72cffee3f9f46a6c4a1"
+          },
+          "license": {
+            "id": "LGPL-3.0-only",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "optional",
+          "category": "dependency",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Required library.",
+            "it": "Libreria richiesta."
+          },
+          "requiredBy": [
+            "moreculling"
+          ],
+          "dependencies": []
+        }
+      ],
+      "unavailable": [
+        "modernfix"
+      ]
+    },
+    "1.8.9": {
+      "loader": "legacy-fabric",
+      "mods": [
+        {
+          "slug": "phosphor-legacy",
+          "projectId": "fLCmgUPa",
+          "title": "Phosphor-Legacy",
+          "versionId": "UdBfSdpd",
+          "versionNumber": "0.1.5",
+          "versionType": "beta",
+          "published": "2025-12-05T20:44:21.392550Z",
+          "file": {
+            "name": "phosphor-legacy-0.1.5+1.8.9.jar",
+            "url": "https://cdn.modrinth.com/data/fLCmgUPa/versions/UdBfSdpd/phosphor-legacy-0.1.5%2B1.8.9.jar",
+            "size": 70221,
+            "sha1": "54c259b7a0a5065dcc439b3cf45b82db003a9dc2",
+            "sha512": "545053cac160326707f9acf27599b16a1adea16817ac6c52cd25cd8af7755b9e34765182fe9c61b58238239799451b13db9ddd6286784710d672f470f9428a67"
+          },
+          "license": {
+            "id": "LGPL-3.0-only",
+            "url": "https://github.com/Grayray75/Phosphor-Legacy/blob/legacy/1.12.2/LICENSE.txt"
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "optional",
+          "category": "lighting",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Faster, correct lighting engine (backport of Phosphor).",
+            "it": "Motore di illuminazione più veloce e corretto (backport di Phosphor)."
+          },
+          "dependencies": []
+        },
+        {
+          "slug": "windows-priority-boost",
+          "projectId": "7ZoK90Xo",
+          "title": "Windows Priority Boost",
+          "versionId": "ZKOItDNB",
+          "versionNumber": "1.0.0",
+          "versionType": "release",
+          "published": "2026-08-04T17:33:04.739370Z",
+          "file": {
+            "name": "WindowsPriorityBoost-1.0.0.jar",
+            "url": "https://cdn.modrinth.com/data/7ZoK90Xo/versions/ZKOItDNB/WindowsPriorityBoost-1.0.0.jar",
+            "size": 3130093,
+            "sha1": "1d069d8c141083ac762451ca48514fb3868a976c",
+            "sha512": "ff6d522295a0d80ead6dbce4d7d4823aa07c6e81110b4835e44f884849665d49f675e5a88f08e23b966e76bbd34cc56f5e54d2a66a2fd8fcdd512c880fa5d2d5"
+          },
+          "license": {
+            "id": "MIT",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "required",
+          "category": "system",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Registers Minecraft as a game on Windows for better CPU/GPU scheduling.",
+            "it": "Registra Minecraft come gioco su Windows per una migliore priorità CPU/GPU."
+          },
+          "dependencies": []
+        },
+        {
+          "slug": "fpspluslf",
+          "projectId": "GAqJA6ia",
+          "title": "FPS Plus Legacy Fabric",
+          "versionId": "Zh2JLFek",
+          "versionNumber": "Ver-D",
+          "versionType": "release",
+          "published": "2022-12-16T04:10:54.556132Z",
+          "file": {
+            "name": "fpsplus-Ver-D.jar",
+            "url": "https://cdn.modrinth.com/data/GAqJA6ia/versions/Zh2JLFek/fpsplus-Ver-D.jar",
+            "size": 4372,
+            "sha1": "6b89ebcbe5e1c6e1ef0792a74e66cf6e2519f0f7",
+            "sha512": "aea7be6531467bee1765be2dfc77334f33e674b7f0dba07f40f2c24526ec9a5226a9bbc4ab598127eb148d6f81e18703c9d227e5dbe82b9add0abfb0a9e5fe8a"
+          },
+          "license": {
+            "id": "LicenseRef-Custom",
+            "url": "https://github.com/HowardZHY/FPS-Plus/blob/Ver-D/LICENSE"
+          },
+          "redistributionAllowed": false,
+          "source": "modrinth",
+          "clientSide": "required",
+          "category": "rendering",
+          "defaultEnabled": false,
+          "description": {
+            "en": "Legacy Fabric port of FPS Plus (render optimisations).",
+            "it": "Port Legacy Fabric di FPS Plus (ottimizzazioni di rendering)."
+          },
+          "dependencies": []
+        }
+      ],
+      "unavailable": []
+    }
+  }
+}

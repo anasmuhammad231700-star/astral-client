@@ -33,8 +33,9 @@ final class DevSmokeTest {
         t++;
         if (Boolean.getBoolean("astral.homeshots189")) {
             // v1.1 home redesign screenshots (title screen, no world): an external script grabs the X display on each marker
-            if (titleAt == 0 && t > 10 && mc.currentScreen instanceof TitleScreen) {
+            if (titleAt == 0 && t > 10 && (mc.currentScreen instanceof TitleScreen || mc.currentScreen instanceof com.astralclient.screen.AstralTitleScreen)) {
                 titleAt = t;
+                com.astralclient.config.ClientSettings.menuBackground.setIndex(0);
             }
 
             if (titleAt == 0) {
@@ -63,7 +64,37 @@ final class DevSmokeTest {
                 mc.setScreen(new AstralMenuScreen(null, AstralMenuScreen.Tab.COSMETICS));
             } else if (k == 300) {
                 System.out.println("ASTRAL-SHOT: cosmetics");
-            } else if (k == 320) {
+            } else if (k == 310) {
+                mc.setScreen(new AstralMenuScreen(null, com.astralclient.module.Modules.MEMORY));
+            } else if (k == 360) {
+                System.out.println("ASTRAL-SHOT: memory_module");
+            } else if (k == 370) {
+                mc.setScreen(new AstralMenuScreen(null, AstralMenuScreen.Tab.MODS));
+            } else if (k == 380) {
+                Mouse.setCursorPosition((int)(mc.width * 0.43), (int)(mc.height * 0.73));
+            } else if (k == 420) {
+                System.out.println("ASTRAL-SHOT: mods_hover");
+            } else if (k == 430) {
+                mc.setScreen(null);
+            } else if (k == 450) {
+                System.out.println("ASTRAL-SHOT: title");
+            } else if (k == 460) {
+                // v1.5 main menu, background picker, mods list
+                Mouse.setCursorPosition(1, 1);
+                mc.setScreen(new com.astralclient.screen.AstralTitleScreen());
+            } else if (k == 510) {
+                System.out.println("ASTRAL-SHOT: mainmenu");
+            } else if (k == 540) {
+                if (mc.currentScreen instanceof com.astralclient.screen.AstralTitleScreen) {
+                    ((com.astralclient.screen.AstralTitleScreen)mc.currentScreen).openPickerForShot();
+                }
+            } else if (k == 580) {
+                System.out.println("ASTRAL-SHOT: bgpicker");
+            } else if (k == 600) {
+                mc.setScreen(new com.astralclient.screen.AstralModListScreen(null));
+            } else if (k == 650) {
+                System.out.println("ASTRAL-SHOT: modlist");
+            } else if (k == 680) {
                 System.out.println("ASTRAL-SHOT: done");
                 mc.scheduleStop();
             }
@@ -72,7 +103,7 @@ final class DevSmokeTest {
         }
 
         if (Boolean.getBoolean("astral.smokeshots")) {
-            if (titleAt == 0 && t > 10 && mc.currentScreen instanceof TitleScreen) {
+            if (titleAt == 0 && t > 10 && (mc.currentScreen instanceof TitleScreen || mc.currentScreen instanceof com.astralclient.screen.AstralTitleScreen)) {
                 titleAt = t;
                 titleScreen = mc.currentScreen;
                 AstralMenuScreen.devStartTab(1);
@@ -92,7 +123,7 @@ final class DevSmokeTest {
             }
         }
 
-        if (!started && mc.currentScreen instanceof TitleScreen && t > 60) {
+        if (!started && (mc.currentScreen instanceof TitleScreen || mc.currentScreen instanceof com.astralclient.screen.AstralTitleScreen) && t > 60) {
             started = true;
             LevelInfo info = new LevelInfo(12345L, GameMode.CREATIVE, false, false, LevelGeneratorType.FLAT);
             info.enableCommands();

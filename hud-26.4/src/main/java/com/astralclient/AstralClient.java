@@ -182,6 +182,7 @@ public class AstralClient implements ClientModInitializer {
       EmoteManager.tick(mc);
       Cosmetics.tick(mc);
       com.astralclient.cosmetics.Auras.tick(mc);
+      com.astralclient.util.MenuKeyGuard.tickTitle(mc);
       if (SmokeTest.ENABLED) {
          SmokeTest.tick(mc);
       }
