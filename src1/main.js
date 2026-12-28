@@ -18,6 +18,10 @@ const sharedCfg = require('./src/lib/shared');
 const modcheck = require('./src/lib/modcheck');
 const { listReleases } = require('./src/lib/versions');
 const modrinth = require('./src/lib/modrinth');
+const modsources = require('./src/lib/modsources');
+const perfmods = require('./src/lib/perfmods');
+const gameboostLib = require('./src/lib/gameboost');
+const { loaderFor } = require('./src/lib/versions');
 const bundles = require('./src/lib/bundles');
 const inst = require('./src/lib/instance');
 const { download } = require('./src/lib/net');
@@ -141,6 +145,8 @@ async function startWithUpdateCheck() {
 
 app.whenReady().then(() => {
   startWithUpdateCheck();
+  // Game Boost: se l'ultima sessione si è chiusa male, rimette il piano energetico di prima
+  gameboost.restorePowerPlan().catch(() => {});
   // Windows: collegamenti desktop + menu Start (mai bloccante)
   setTimeout(() => {
     try { ensureShortcuts(app, shell, { desktop: settingsStore.load(app).desktopShortcut !== false, appId: APP_ID }); }
@@ -148,6 +154,7 @@ app.whenReady().then(() => {
   }, 1500);
 });
 app.on('window-all-closed', () => { if (gameState === 'idle') app.quit(); });
+app.on('before-quit', () => { gameboost.restorePowerPlan().catch(() => {}); });
 
 const send = (channel, payload) => {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload);
@@ -246,6 +253,7 @@ ipcMain.handle('profiles:save', (_e, p) => {
     id: p && typeof p.id === 'string' ? p.id : undefined,
     name: p?.name, version: p?.version, color: p?.color,
     ramMaxGB: p?.ramMaxGB, useFabric: p?.useFabric, mods: p?.mods,
+    fpsBoost: p?.fpsBoost,
     accountUuid: p?.accountUuid || null
   };
   for (const k of Object.keys(clean)) if (clean[k] === undefined) delete clean[k];
@@ -457,6 +465,13 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false } 
   // impostazioni e texture pack condivisi: restano uguali finché l'utente non li cambia
   try { sharedCfg.prepare(root, gameDir, mcVersion); } catch (e) { console.warn('shared', e.message); }
 
+  // Fix v1.5: a ogni avvio i jar OneConfig/Polyfrost (prendono Right Shift e aprono OneClient) escono dalla
+  // cartella mods dell'istanza e finiscono in mods-disabled-polyfrost/ (backup, nessuna cancellazione)
+  try {
+    const moved = require('./src/lib/polyfrost').quarantine(gameDir);
+    if (moved.length) { console.warn('[Astral] Polyfrost/OneConfig spostate:', moved); send('launch:modsFixed', { removed: moved.map((f) => ({ file: f, reason: 'polyfrost' })) }); }
+  } catch (e) { console.warn('polyfrost', e.message); }
+
   try {
     if (repairFirst && lastLaunch && lastLaunch.root === root) {
       progress('repair', 0);
@@ -478,6 +493,8 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false } 
         progress('mods', 0);
         await syncMods({
           gameDir, mcVersion, enabled: profile.mods, extraMods: profile.extraMods,
+          // FPS Boost: mod di performance da perf-mods.json per questa versione (solo se l'utente l'ha acceso)
+          perfRoots: perfmods.roots(perfmods.forVersion(perfList(), mcVersion, loaderFor(mcVersion)), profile.fpsBoost),
           bundlePlan: await (async () => {
             const keys = (profile.bundles || {})[mcVersion] || [];
             if (!keys.length) return null;
@@ -575,6 +592,7 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false } 
     });
     launcher.on('close', (code) => {
       gameState = 'idle';
+      gameboost.restorePowerPlan().catch(() => {});
       presenceInfo = { state: 'launcher', version: '', server: '' }; sendPresence();
       try { sharedCfg.persist(root, gameDir, mcVersion); } catch (e) { console.warn('shared persist', e.message); }
       pushLog(`\n[Astral] exit code ${code}\n`);
@@ -601,6 +619,17 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false } 
     progress('game', 0);
     const proc = await launcher.launch(opts);
     if (!proc) throw new Error('launch_failed');
+    // Game Boost (opt-in, Windows): priorità Alta per javaw + piano "Prestazioni elevate" facoltativo
+    if (settings.gameBoost && gameboost.supported) {
+      const pri = gameboost.boostPriority(proc.pid);
+      pushLog(`[Astral] Game Boost: priority ${pri ? 'High' : 'unchanged'} (pid ${proc.pid})\n`);
+      if (settings.gameBoostPowerPlan) {
+        gameboost.enablePowerPlan().then((r) => {
+          pushLog(`[Astral] Game Boost: power plan ${r.ok ? (r.changed ? 'High performance' : 'already High performance') : 'not changed (' + r.reason + ')'}\n`);
+          if (!r.ok && r.reason === 'missing') send('gameboost:notice', { key: 'gameboost.noPlan' });
+        }).catch(() => {});
+      }
+    }
     return { ok: true, offline };
   } catch (err) {
     console.error(err);
@@ -742,37 +771,54 @@ ipcMain.handle('screens:delete', wrap(async (_e, profileId, name) => {
   return { ok: true };
 }));
 
-// ---------------- Esplora (Modrinth) ----------------
-ipcMain.handle('modrinth:search', wrap(async (_e, q) => {
+// ---------------- Browser mod (Modrinth + CurseForge via proxy del Worker) ----------------
+const sources = modsources.create();
+const cleanSort = (s) => (['relevance', 'downloads', 'updated', 'newest', 'follows', 'popularity'].includes(s) ? s : undefined);
+ipcMain.handle('mods:sources', wrap(async () => ({ ok: true, ...(await sources.status()) })));
+ipcMain.handle('mods:search', wrap(async (_e, q) => {
   const { profile } = currentCtx(q && q.profileId);
-  return { ok: true, ...(await modrinth.search({ query: q?.query || '', type: q?.type, mcVersion: profile.version, offset: q?.offset })) };
+  const src = modsources.normalizeSource(q && q.source);
+  const type = q?.type === 'resourcepack' ? 'resourcepack' : 'mod';
+  const r = await sources.get(src).search({ query: q?.query || '', type, mcVersion: profile.version, loader: loaderFor(profile.version),
+    offset: q?.offset, sort: cleanSort(q?.sort), category: typeof q?.category === 'string' ? q.category : undefined });
+  return { ok: true, source: src, version: profile.version, loader: loaderFor(profile.version), ...r };
 }));
-ipcMain.handle('modrinth:plan', wrap(async (_e, q) => {
+ipcMain.handle('mods:project', wrap(async (_e, q) => {
+  const src = modsources.normalizeSource(q && q.source);
+  return { ok: true, project: await sources.get(src).project(String(q.projectId)) };
+}));
+async function planFor(q, profile) {
+  const src = modsources.normalizeSource(q && q.source);
+  const type = q?.type === 'resourcepack' ? 'resourcepack' : 'mod';
+  const items = await sources.get(src).plan({ projectId: String(q.projectId), mcVersion: profile.version, type, loader: loaderFor(profile.version) });
+  return { src, type, items };
+}
+ipcMain.handle('mods:plan', wrap(async (_e, q) => {
   const { profile } = currentCtx(q && q.profileId);
-  const items = await modrinth.plan({ projectId: String(q.projectId), mcVersion: profile.version, type: q.type });
+  const { items } = await planFor(q, profile);
   return { ok: true, items, version: profile.version };
 }));
-// Installa: il piano viene ricalcolato qui (non ci si fida del renderer)
-ipcMain.handle('modrinth:install', wrap(async (_e, q) => {
+// Installa: il piano viene ricalcolato qui (non ci si fida del renderer). Ogni file è verificato (sha1, + sha512 Modrinth).
+async function installMod(q) {
   const { root, profile } = currentCtx(q && q.profileId);
-  const type = q.type === 'resourcepack' ? 'resourcepack' : 'mod';
-  const items = await modrinth.plan({ projectId: String(q.projectId), mcVersion: profile.version, type });
+  const { type, items } = await planFor(q, profile);
+  const files = items.filter((it) => !it.provided && it.url);
   if (type === 'resourcepack') {
     const dir = inst.resourcepacksDir(root, profile);
-    for (const it of items) await download(it.url, inst.assertInside(dir, path.join(dir, it.filename)), it.sha1);
+    for (const it of files) await download(it.url, inst.assertInside(dir, path.join(dir, it.filename)), it.sha1, it.sha512);
     return { ok: true, items };
   }
   const dir = path.join(inst.instanceDir(root, profile), 'mods');
-  for (const it of items) await download(it.url, inst.assertInside(dir, path.join(dir, it.filename)), it.sha1);
-  const extra = (profile.extraMods || []).filter((m) => !items.some((i) => i.projectId === m.projectId));
-  for (const it of items) {
-    const prev = (profile.extraMods || []).find((m) => m.projectId === it.projectId);
-    extra.push({ projectId: it.projectId, slug: it.slug, title: it.title, filename: it.filename,
-      dependency: prev ? prev.dependency && it.dependency : it.dependency });
+  for (const it of files) await download(it.url, inst.assertInside(dir, path.join(dir, it.filename)), it.sha1, it.sha512);
+  // aggiornamento: il file vecchio dello stesso progetto viene tolto subito
+  for (const f of modsources.staleFiles(profile.extraMods, files)) {
+    if (f === path.basename(f)) { try { fs.unlinkSync(inst.assertInside(dir, path.join(dir, f))); } catch {} }
   }
+  const extra = modsources.mergeExtra(profile.extraMods, items, profile.version);
   return { ok: true, items, settings: settingsStore.upsertProfile(app, { id: profile.id, extraMods: extra }) };
-}));
-ipcMain.handle('modrinth:uninstall', wrap(async (_e, q) => {
+}
+ipcMain.handle('mods:install', wrap((_e, q) => installMod(q)));
+async function uninstallMod(q) {
   const { root, profile } = currentCtx(q && q.profileId);
   const m = (profile.extraMods || []).find((x) => x.projectId === q.projectId);
   if (m && m.filename) {
@@ -780,8 +826,83 @@ ipcMain.handle('modrinth:uninstall', wrap(async (_e, q) => {
     if (m.filename === path.basename(m.filename)) { try { fs.unlinkSync(inst.assertInside(dir, path.join(dir, m.filename))); } catch {} }
   }
   return { ok: true, settings: settingsStore.upsertProfile(app, { id: profile.id, extraMods: (profile.extraMods || []).filter((x) => x.projectId !== q.projectId) }) };
+}
+ipcMain.handle('mods:uninstall', wrap((_e, q) => uninstallMod(q)));
+ipcMain.handle('mods:updates', wrap(async (_e, q) => {
+  const { profile } = currentCtx(q && q.profileId);
+  return { ok: true, updates: await sources.updates(profile.extraMods, profile.version, loaderFor(profile.version)), version: profile.version };
 }));
-// ---------------- Pacchetti mod (bundle per versione, logica OneClient) ----------------
+// Canali v1.4 (Modrinth) mantenuti per compatibilità: stessa logica con source = modrinth
+ipcMain.handle('modrinth:search', wrap(async (_e, q) => {
+  const { profile } = currentCtx(q && q.profileId);
+  return { ok: true, ...(await modrinth.search({ query: q?.query || '', type: q?.type, mcVersion: profile.version, offset: q?.offset })) };
+}));
+ipcMain.handle('modrinth:plan', wrap(async (_e, q) => {
+  const { profile } = currentCtx(q && q.profileId);
+  const { items } = await planFor({ ...q, source: 'modrinth' }, profile);
+  return { ok: true, items, version: profile.version };
+}));
+ipcMain.handle('modrinth:install', wrap((_e, q) => installMod({ ...q, source: 'modrinth' })));
+ipcMain.handle('modrinth:uninstall', wrap((_e, q) => uninstallMod(q)));
+
+// ---------------- FPS Boost (mod di performance da perf-mods.json) ----------------
+let perfCache = null;
+function perfList() {
+  // __dirname = radice dell'app.asar in esecuzione (inclusa o aggiornata): il file viaggia con gli aggiornamenti
+  if (!perfCache) perfCache = perfmods.load(__dirname, app.isPackaged ? process.resourcesPath : null);
+  return perfCache;
+}
+// Dati veri dei progetti (icona, descrizione, download) dall'API Modrinth, in cache per 6 ore
+const perfMeta = new Map();
+async function perfProjects(ids) {
+  const need = ids.filter((id) => !perfMeta.has(id) || Date.now() - perfMeta.get(id).at > 6 * 3600e3);
+  if (need.length) {
+    try {
+      const { getJson } = require('./src/lib/net');
+      const list = await getJson(`https://api.modrinth.com/v2/projects?ids=${encodeURIComponent(JSON.stringify(need))}`);
+      for (const p of list) perfMeta.set(p.id, { at: Date.now(), title: p.title, description: p.description, downloads: p.downloads,
+        icon: p.icon_url && /^https:\/\/cdn\.modrinth\.com\//.test(p.icon_url) ? p.icon_url : null, slug: p.slug });
+    } catch { /* offline: restano nome e testo del launcher */ }
+  }
+  return Object.fromEntries(ids.filter((id) => perfMeta.has(id)).map((id) => [id, perfMeta.get(id)]));
+}
+ipcMain.handle('fpsboost:get', wrap(async (_e, q) => {
+  const { profile } = currentCtx(q && q.profileId);
+  const ui = perfmods.forUi(perfList(), profile.version, loaderFor(profile.version), profile.fpsBoost);
+  const meta = await perfProjects(ui.mods.map((m) => m.modrinthId));
+  ui.mods = ui.mods.map((m) => (meta[m.modrinthId] ? { ...m, icon: meta[m.modrinthId].icon, liveDescription: meta[m.modrinthId].description, downloads: meta[m.modrinthId].downloads } : m));
+  return { ok: true, ...ui, vulkan: !!(profile.mods && profile.mods.vulkanmod) && loaderFor(profile.version) === 'fabric' };
+}));
+ipcMain.handle('fpsboost:set', wrap((_e, q) => {
+  const { profile } = currentCtx(q && q.profileId);
+  const cur = perfmods.cleanPrefs(profile.fpsBoost);
+  if (typeof q?.on === 'boolean') cur.on = q.on;
+  if (typeof q?.mod === 'string' && typeof q?.value === 'boolean') {
+    const m = perfmods.forVersion(perfList(), profile.version, loaderFor(profile.version)).find((x) => x.modrinthId === q.mod);
+    if (m && m.optional) cur.mods[m.modrinthId] = q.value;
+  }
+  const settings = settingsStore.upsertProfile(app, { id: profile.id, fpsBoost: cur });
+  const p = settings.profiles.find((x) => x.id === profile.id) || settingsStore.currentProfile(settings);
+  return { ok: true, settings, ...perfmods.forUi(perfList(), p.version, loaderFor(p.version), p.fpsBoost) };
+}));
+
+// ---------------- Game Boost (Windows, opt-in) ----------------
+const gameboost = gameboostLib.create({ app });
+ipcMain.handle('gameboost:scan', wrap(async () => {
+  const s = settingsStore.load(app);
+  if (!gameboost.supported || !s.gameBoost) return { ok: true, supported: gameboost.supported, enabled: !!s.gameBoost, apps: [] };
+  const apps = await gameboost.scan({ includeVoice: !!s.gameBoostDiscord });
+  return { ok: true, supported: true, enabled: true, apps: apps.map((a) => ({ key: a.key, label: a.label, category: a.category, known: a.known, memBytes: a.memBytes, title: a.title, count: a.pids.length })) };
+}));
+// Chiude SOLO le app confermate dall'utente (chiavi dell'ultimo elenco), prima in modo gentile
+ipcMain.handle('gameboost:close', wrap(async (_e, q) => {
+  if (!gameboost.supported || !settingsStore.load(app).gameBoost) return { ok: false, error: 'unsupported' };
+  const keys = Array.isArray(q && q.keys) ? q.keys.map(String).slice(0, 40) : [];
+  const r = q && q.force === true ? await gameboost.forceClose(keys) : await gameboost.closeGracefully(keys);
+  return { ok: true, ...r };
+}));
+
+// ---------------- Pacchetti Astral (bundle per versione) ----------------
 ipcMain.handle('bundles:list', wrap(async (_e, q) => {
   const { profile } = currentCtx(q && q.profileId);
   bundles.setCacheDir(app.getPath('userData'));

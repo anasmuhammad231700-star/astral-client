@@ -76,7 +76,10 @@ async function resolveWithDeps(roots, mcVersion, { exclude = null } = {}) {
       return key;
     }
     const file = fileOf(v);
-    const node = { v, file, deps: [], ok: !!file && !isBlocked(v.name || '', file?.filename || ''), order: nodes.size, pinned: !!pin };
+    const pf = require('./polyfrost');
+    // OneConfig / Polyfrost e chi li richiede: mai installati (anche come dipendenza); chi ne dipende cade a cascata
+    const poly = pf.BLOCKED_IDS.has(v.project_id) || pf.requiresBlocked(v) || pf.isBlockedBundleFile({ filename: file?.filename || '', name: v.name || '' });
+    const node = { v, file, deps: [], ok: !!file && !poly && !isBlocked(v.name || '', file?.filename || ''), order: nodes.size, pinned: !!pin };
     nodes.set(key, node);
     for (const d of v.dependencies || []) {
       if (d.dependency_type !== 'required' || !d.project_id) continue;
@@ -87,7 +90,8 @@ async function resolveWithDeps(roots, mcVersion, { exclude = null } = {}) {
   }
   const rootKeys = [];
   for (const r of roots) {
-    const k = await visit(r, 0);
+    // radice: id/slug, oppure { id, pin } (versione fissata, es. FPS Boost da perf-mods.json)
+    const k = r && typeof r === 'object' ? await visit(r.id, 0, r.pin || null) : await visit(r, 0);
     if (k) rootKeys.push(k); else console.warn('mod non disponibile', r, mcVersion);
   }
   // mod dichiarate incompatibili su Modrinth: vince quella richiesta per prima
@@ -121,7 +125,11 @@ async function resolveWithDeps(roots, mcVersion, { exclude = null } = {}) {
   return [...out.values()].filter(Boolean);
 }
 
-async function syncMods({ gameDir, mcVersion, enabled, extraMods = [], bundlePlan = null, bundledDir, onProgress }) {
+// Id Modrinth delle mod di rendering che VulkanMod sostituisce (FPS Boost usa gli id, il catalogo gli slug)
+const VK_CONFLICT_IDS = ['AANobbMI', 'YL57xq9U', 'PtjYWJkn', 'Bh37bMuy', '5ZwdcRci', '51shyZVL', 'GNxdLCoP', 'g96Z4WVZ', 'NNAgCjsB'];
+
+// perfRoots: id Modrinth scelti con FPS Boost (perf-mods.json) per questa versione
+async function syncMods({ gameDir, mcVersion, enabled, extraMods = [], perfRoots = [], bundlePlan = null, bundledDir, onProgress }) {
   const loader = loaderFor(mcVersion);
   const modsDir = path.join(gameDir, 'mods');   // ogni versione ha la sua istanza: niente conflitti
   fs.mkdirSync(modsDir, { recursive: true });
@@ -138,7 +146,7 @@ async function syncMods({ gameDir, mcVersion, enabled, extraMods = [], bundlePla
   const astralJars = best ? [best.f] : [];
   const astralSrc = best ? best.d : null;
 
-  // Con un pacchetto mod attivo (come un'istanza OneClient) le mod base del launcher non si aggiungono:
+  // Con un pacchetto Astral attivo le mod base del launcher non si aggiungono:
   // restano solo Astral HUD e la sua Fabric API, così non ci sono doppioni o conflitti con il pacchetto.
   const useBundles = !!(bundlePlan && bundlePlan.any);
   const wanted = useBundles ? [] : Object.keys(CATALOG).filter((s) => enabled[s] && CATALOG[s].loaders.includes(loader));
@@ -167,12 +175,18 @@ async function syncMods({ gameDir, mcVersion, enabled, extraMods = [], bundlePla
 
   const { isBlocked } = require('./modrinth');
   const fromBundles = useBundles ? bundlePlan.roots : [];
-  const roots = [...wanted, ...fromBundles, ...extraMods.filter((m) => !isBlocked(m.slug, m.title)).map((m) => m.projectId)];
+  // FPS Boost: con VulkanMod attivo le mod di rendering (Sodium & co.) non si aggiungono, altrimenti crash
+  const vk = wanted.includes('vulkanmod');
+  const perf = (Array.isArray(perfRoots) ? perfRoots : []).filter((r) => !(vk && VK_CONFLICT_IDS.includes(typeof r === 'object' ? r.id : r)));
+  const { modrinthRoots, cfFiles } = require('./modsources').splitForLaunch(extraMods, mcVersion, isBlocked);
+  const roots = [...wanted, ...perf, ...fromBundles, ...modrinthRoots];
   onProgress?.(5, 'Modrinth');
   const exact = useBundles ? bundlePlan.exact : [];
   const exclude = new Set(exact.flatMap((f) => [f.project, f.pkg]).filter(Boolean));
-  const files = [...exact.filter((f) => f.folder === 'mods').map((f) => f.file),
-    ...(await resolveWithDeps(roots, mcVersion, { exclude }))];
+  const pf = require('./polyfrost');
+  const files = [...exact.filter((f) => f.folder === 'mods' && !pf.isBlockedBundleFile({ ...f, ...f.file }) && !pf.BLOCKED_IDS.has(f.project)).map((f) => f.file),
+    ...(await resolveWithDeps(roots, mcVersion, { exclude })),
+    ...cfFiles];   // file CurseForge fissati (scelti nel browser per questa versione), verificati con sha1
 
   // resource pack / shader pack del pacchetto (solo se mancano)
   for (const f of exact.filter((x) => x.folder !== 'mods')) {
@@ -199,7 +213,7 @@ async function syncMods({ gameDir, mcVersion, enabled, extraMods = [], bundlePla
     onProgress?.(Math.round(10 + (i++ / Math.max(files.length, 1)) * 85), file.filename);
     if (keep.has(file.filename) || blocked.has(file.filename)) continue;
     try {
-      await download(file.url, path.join(modsDir, file.filename), file.sha1);
+      await download(file.url, path.join(modsDir, file.filename), file.sha1, file.sha512);
       keep.add(file.filename);
     } catch (e) { console.warn('mod skip', file.filename, e.message); }
   }

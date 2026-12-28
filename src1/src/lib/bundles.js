@@ -1,12 +1,11 @@
-// Pacchetti mod ("bundle") con la stessa logica di OneClient/OneLauncher, riscritta in JS:
-// - catalogo per versione -> bundle (HUD, Performance, QoL, Utility, SkyBlock...) -> file con
-//   flag enabled / hidden / type, presi dai dati pubblici di OneClient (src/lib/oneclient-bundles.json,
-//   rigenerabile con tools/sync-oneclient-bundles.js). Nessun codice GPL copiato.
+// Pacchetti Astral ("bundle"): catalogo per versione -> pacchetto (HUD, Performance, QoL, Utility...) -> file con
+// flag enabled / hidden / type (dati in src/lib/astral-bundles.json, derivati da un catalogo pubblico di pacchetti
+// Fabric e ripuliti: nessuna mod Polyfrost/OneConfig, vedi polyfrost.js).
 // - selezione per profilo+versione = insieme di chiavi "bundle|pacchetto" dei file visibili;
-//   un bundle è "preso" se almeno un suo file visibile è selezionato; i file nascosti seguono il bundle;
-//   accendere un bundle seleziona i suoi file predefiniti (enabled && !hidden), spegnerlo li toglie tutti;
-//   spegnere/accendere una mod vale in tutti i bundle presi che la contengono.
-// Versioni senza catalogo OneClient: si usa il catalogo della versione più vicina e ogni progetto
+//   un pacchetto è "preso" se almeno un suo file visibile è selezionato; i file nascosti seguono il pacchetto;
+//   accendere un pacchetto seleziona i suoi file predefiniti (enabled && !hidden), spegnerlo li toglie tutti;
+//   spegnere/accendere una mod vale in tutti i pacchetti presi che la contengono.
+// Versioni senza catalogo esatto: si usa il catalogo della versione più vicina e ogni progetto
 // viene cercato su Modrinth per versione + loader (quelli assenti spariscono, dipendenze al lancio).
 const fs = require('fs');
 const path = require('path');
@@ -14,7 +13,19 @@ const { getJson, pool } = require('./net');
 const { loaderFor } = require('./versions');
 
 const API = 'https://api.modrinth.com/v2';
-const DATA = require('./oneclient-bundles.json');
+const polyfrost = require('./polyfrost');
+// Fix v1.5: OneConfig e le mod Polyfrost (e chi le richiede) non entrano MAI nei pacchetti, su nessuna versione.
+// Il filtro gira qui al caricamento anche se il file dati venisse rigenerato con quelle voci.
+function sanitize(data) {
+  const out = { ...data, versions: {} };
+  for (const [v, x] of Object.entries(data.versions || {})) {
+    const bundles = (x.bundles || []).map((a) => ({ ...a, name: `Astral ${a.category || 'Pack'}`,
+      files: (a.files || []).filter((f) => !polyfrost.isBlockedBundleFile(f)) })).filter((a) => a.files.length);
+    out.versions[v] = { ...x, bundles };
+  }
+  return out;
+}
+const DATA = sanitize(require('./astral-bundles.json'));
 const KEY = /^[A-Za-z0-9_\-]{1,32}\|[A-Za-z0-9_.\-]{1,64}$/;
 const FOLDERS = ['mods', 'resourcepacks', 'shaderpacks'];
 const SAFE_NAME = /^[\w.+\-() \[\]%]+\.(jar|zip)$/i;
@@ -27,7 +38,7 @@ function cmpVer(a, b) {
   return 0;
 }
 
-// Catalogo di riferimento per una versione: esatto se OneClient lo pubblica, altrimenti il più vicino
+// Catalogo di riferimento per una versione: esatto se presente, altrimenti il più vicino
 function sourceFor(mcVersion) {
   const loader = loaderFor(mcVersion);
   const exact = DATA.versions[mcVersion];
@@ -43,7 +54,7 @@ function sourceFor(mcVersion) {
 const pkgId = (f) => f.project || f.id;
 const bundleKey = (a) => String(a.category || a.id).replace(/[^A-Za-z0-9_\-]/g, '').slice(0, 32) || 'bundle';
 
-// ---- selezione (stessa semantica di OneLauncher) ----
+// ---- selezione ----
 const key = (bundle, pkg) => `${bundle}|${pkg}`;
 function bundleTaken(archive, selected) {
   return archive.files.some((f) => !f.hidden && selected.has(key(archive.key, f.pkg)));
@@ -92,7 +103,7 @@ function cleanState(raw) {
 const TTL = 12 * 3600 * 1000;
 const mem = new Map();
 let cacheFile = null;
-function setCacheDir(dir) { cacheFile = path.join(dir, 'bundles-cache-v2.json'); }
+function setCacheDir(dir) { cacheFile = path.join(dir, 'bundles-cache-v3.json'); }   // v3: cache senza Polyfrost
 function readDisk() { try { return JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch { return {}; } }
 function writeDisk(k, val) {
   if (!cacheFile) return;
@@ -153,6 +164,7 @@ async function catalogFor(mcVersion, { force = false } = {}) {
       if (src.exact && !/^https:\/\/(cdn\.modrinth\.com|github\.com)\//.test(f.url || '')) continue;
       const p = f.project ? meta.get(f.project) : null;
       if (isBlocked(name, f.name) || (p && isBlockedProject(p))) continue;
+      if (polyfrost.isBlockedBundleFile(f) || (p && polyfrost.isBlockedProject(p))) continue;   // mai Polyfrost/OneConfig
       if (!src.exact && (folder !== 'mods' || !f.project || !mapped.get(f.project))) continue;
       files.push({
         pkg: pkgId(f), project: f.project, enabled: f.enabled, hidden: f.hidden, type: f.type, folder,
@@ -182,7 +194,7 @@ function forUi(cat) {
   };
 }
 
-// Applica un'azione dell'interfaccia alla selezione (toggle bundle / toggle mod), come OneLauncher
+// Applica un'azione dell'interfaccia alla selezione (toggle pacchetto / toggle mod)
 function applyAction(cat, keys, action) {
   const selected = new Set(keys || []);
   const a = cat.bundles.find((b) => b.key === action.bundle);
@@ -201,7 +213,8 @@ function applyAction(cat, keys, action) {
 function installPlan(cat, keys) {
   const selected = new Set(keys || []);
   const taken = cat.bundles.filter((b) => bundleTaken(b, selected));
-  const files = wantedFiles(cat.bundles, selected);
+  // difesa in profondità: anche da una cache vecchia non esce mai un file Polyfrost/OneConfig
+  const files = wantedFiles(cat.bundles, selected).filter((f) => !polyfrost.isBlockedBundleFile({ ...f, ...(f.file || {}) }) && !polyfrost.BLOCKED_IDS.has(f.project));
   const overrides = {};
   for (const b of taken) {
     for (const [rel, text] of Object.entries(b.overrides || {})) {
@@ -222,4 +235,4 @@ function installPlan(cat, keys) {
   };
 }
 
-module.exports = { catalogFor, forUi, applyAction, installPlan, cleanState, setCacheDir, sourceFor, bundleTaken, wantedFiles, setArchive, sharedModKeys, toggleKeys };
+module.exports = { DATA, sanitize, catalogFor, forUi, applyAction, installPlan, cleanState, setCacheDir, sourceFor, bundleTaken, wantedFiles, setArchive, sharedModKeys, toggleKeys };

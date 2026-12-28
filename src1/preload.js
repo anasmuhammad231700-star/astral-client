@@ -75,6 +75,18 @@ contextBridge.exposeInMainWorld('astral', {
   listPacks: inv('packs:list'),
   deletePack: inv('packs:delete'),
   openPacksFolder: inv('packs:openFolder'),
+  // v1.5: browser mod con più sorgenti (Modrinth / CurseForge via proxy), aggiornamenti
+  modSources: inv('mods:sources'),
+  modSearch: inv('mods:search'),
+  modProject: inv('mods:project'),
+  modPlan: inv('mods:plan'),
+  modInstall: inv('mods:install'),
+  modUninstall: inv('mods:uninstall'),
+  modUpdates: inv('mods:updates'),
+  // v1.5: FPS Boost (mod di performance da perf-mods.json)
+  fpsBoost: { get: inv('fpsboost:get'), set: inv('fpsboost:set') },
+  // v1.5: Game Boost (solo Windows, opt-in)
+  gameBoost: { scan: inv('gameboost:scan'), close: inv('gameboost:close'), onNotice: on('gameboost:notice') },
   // Pacchetti mod
   listBundles: inv('bundles:list'),
   setBundle: inv('bundles:set'),

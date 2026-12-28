@@ -251,6 +251,74 @@ async function friendsApi(req, env, ctx, url, ip) {
   return json({ ok: true });
 }
 
+// ---------- CurseForge proxy (v1.5) ----------
+// The launcher never holds a CurseForge API key. It calls /cf/v1/... here and the Worker adds the key from the
+// Worker secret CF_API_KEY (set with `wrangler secret put CF_API_KEY`; never in code or in the repo).
+// Only read-only Minecraft (gameId 432) endpoints are forwarded; everything else is 404.
+const CF_API = "https://api.curseforge.com";
+const CF_GAME = "432";
+const CF_ROUTES = [
+  /^\/v1\/mods\/search$/,
+  /^\/v1\/mods\/\d{1,10}$/,
+  /^\/v1\/mods\/\d{1,10}\/description$/,
+  /^\/v1\/mods\/\d{1,10}\/files$/,
+  /^\/v1\/mods\/\d{1,10}\/files\/\d{1,12}$/,
+  /^\/v1\/mods\/\d{1,10}\/files\/\d{1,12}\/download-url$/
+];
+const CF_QUERY = new Set(["gameId", "classId", "categoryId", "gameVersion", "searchFilter", "sortField", "sortOrder",
+  "modLoaderType", "gameVersionTypeId", "slug", "index", "pageSize"]);
+function cfRoute(method, path) {
+  if (method === "GET") return CF_ROUTES.some((re) => re.test(path));
+  return method === "POST" && (path === "/v1/mods" || path === "/v1/mods/files");
+}
+function cfQuery(path, params) {
+  const out = new URLSearchParams();
+  for (const [k, v] of params) if (CF_QUERY.has(k) && String(v).length <= 100) out.set(k, String(v));
+  if (path === "/v1/mods/search") {
+    out.set("gameId", CF_GAME);                       // Minecraft only
+    const ps = Math.max(1, Math.min(50, Number(out.get("pageSize")) || 20));
+    out.set("pageSize", String(ps));
+    const idx = Math.max(0, Math.min(9950, Number(out.get("index")) || 0));
+    out.set("index", String(idx));
+  }
+  if (out.has("pageSize") && path !== "/v1/mods/search") out.set("pageSize", String(Math.max(1, Math.min(50, Number(out.get("pageSize")) || 50))));
+  return out;
+}
+async function cfProxy(req, env, ctx, url, ip) {
+  const path = url.pathname.slice(3);                 // strip "/cf"
+  if (!cfRoute(req.method, path)) return json({ error: "not_found" }, 404);
+  if (!env || !env.CF_API_KEY) return json({ error: "cf_unavailable" }, 503);
+  if (limited("cf:" + ip, 90, 60000)) return json({ error: "rate_limited" }, 429);
+  const headers = { "x-api-key": env.CF_API_KEY, accept: "application/json", "user-agent": "astral-cosmetics/1.5" };
+  let body = null;
+  if (req.method === "POST") {
+    const raw = await req.text();
+    if (raw.length > 4096) return json({ error: "too_large" }, 413);
+    let b; try { b = JSON.parse(raw); } catch (e) { return json({ error: "bad_json" }, 400); }
+    const key = path === "/v1/mods" ? "modIds" : "fileIds";
+    const ids = (Array.isArray(b && b[key]) ? b[key] : []).map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 50);
+    if (!ids.length) return json({ error: "bad_request" }, 400);
+    body = JSON.stringify(path === "/v1/mods" ? { modIds: ids, filterPcOnly: true } : { fileIds: ids });
+    headers["content-type"] = "application/json";
+  }
+  const qs = cfQuery(path, url.searchParams).toString();
+  const target = CF_API + path + (qs ? "?" + qs : "");
+  const cache = caches.default;
+  const cacheKey = req.method === "GET" ? new Request("https://cache.astral.internal/cf1" + path + "?" + qs) : null;
+  if (cacheKey) { const hit = await cache.match(cacheKey); if (hit) return hit; }
+  let r;
+  try { r = await fetch(target, { method: req.method, headers, body }); }
+  catch (e) { return json({ error: "cf_unreachable" }, 502); }
+  if (r.status === 403 || r.status === 401) return json({ error: "cf_unavailable" }, 503);   // bad/missing key upstream
+  if (r.status === 404) return json({ error: "not_found" }, 404);
+  if (!r.ok) return json({ error: "cf_upstream", status: r.status }, 502);
+  const data = await r.json().catch(() => null);
+  if (!data) return json({ error: "cf_upstream" }, 502);
+  const res = json(data, 200, { "cache-control": "public, max-age=300" });
+  if (cacheKey) ctx.waitUntil(cache.put(cacheKey, res.clone()));
+  return res;
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -284,6 +352,7 @@ export default {
       ctx.waitUntil(cache.put(key, res.clone()));
       return res;
     }
+    if (url.pathname.startsWith("/cf/")) return cfProxy(req, env, ctx, url, ip);
     if (url.pathname.startsWith("/v1/friends") || url.pathname === "/v1/presence") {
       return friendsApi(req, env, ctx, url, ip);
     }

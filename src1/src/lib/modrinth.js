@@ -28,6 +28,7 @@ function isBlocked(...texts) {
 }
 function isBlockedProject(p) {
   if (isBlocked(p.slug, p.title)) return true;
+  if (require('./polyfrost').isBlockedProject(p)) return true;   // OneConfig / Polyfrost: mai (prendono Right Shift)
   const d = String(p.description || '').toLowerCase().replace(/[^a-z0-9 ]/g, '');
   return BLOCK_DESC.some((w) => d.split(/\s+/).some((tk) => tk === w || tk === w + 's'))
     || /auto ?clicker|kill ?aura|x ?ray (mod|hack|vision)/.test(d);
@@ -35,27 +36,52 @@ function isBlockedProject(p) {
 
 function loaderOf(mcVersion) { return loaderFor(mcVersion); }
 
-async function search({ query = '', type = 'mod', mcVersion, offset = 0 }) {
+const SORTS = { relevance: 'relevance', downloads: 'downloads', updated: 'updated', newest: 'newest', follows: 'follows' };
+// Categorie Modrinth proposte nel browser (slug ufficiali)
+const CATEGORIES = ['optimization', 'utility', 'library', 'decoration', 'equipment', 'social', 'storage', 'technology', 'worldgen', 'magic', 'adventure', 'food', 'mobs', 'transportation', 'game-mechanics'];
+
+const CONTENT_CATS = new Set([...CATEGORIES, 'cursed', 'minigame', 'management', 'combat', 'blocks', 'entities', 'items', 'lightweight', 'realistic', 'simplistic', 'themed', 'tweaks', 'utility', 'vanilla-like', 'gui', 'fonts', 'audio', 'models', 'locale', 'core-shaders', 'environment']);
+function mapHit(h) {
+  return {
+    id: h.project_id, slug: h.slug, title: h.title, description: h.description, author: h.author,
+    downloads: h.downloads, follows: h.follows || 0,
+    icon: h.icon_url && /^https:\/\/cdn\.modrinth\.com\//.test(h.icon_url) ? h.icon_url : null,
+    // solo categorie di contenuto (niente loader come fabric/babric/ornithe...)
+    categories: (h.display_categories || h.categories || []).filter((c) => CONTENT_CATS.has(c)).slice(0, 3),
+    updated: h.date_modified || null, source: 'modrinth',
+    url: `https://modrinth.com/${h.project_type === 'resourcepack' ? 'resourcepack' : 'mod'}/${encodeURIComponent(h.slug)}`
+  };
+}
+
+async function search({ query = '', type = 'mod', mcVersion, loader, offset = 0, sort, category, limit = 30 }) {
   const facets = [[`project_type:${type === 'resourcepack' ? 'resourcepack' : 'mod'}`], [`versions:${mcVersion}`]];
-  if (type !== 'resourcepack') facets.push([`categories:${loaderOf(mcVersion)}`]);
+  if (type !== 'resourcepack') facets.push([`categories:${loader || loaderOf(mcVersion)}`]);
+  if (category && CATEGORIES.includes(category)) facets.push([`categories:${category}`]);
+  const index = SORTS[sort] || (query ? 'relevance' : 'downloads');
   const q = new URLSearchParams({
-    query: String(query).slice(0, 80), limit: '30', offset: String(Math.max(0, Number(offset) || 0)),
-    index: query ? 'relevance' : 'downloads', facets: JSON.stringify(facets)
+    query: String(query).slice(0, 80), limit: String(Math.max(1, Math.min(50, Number(limit) || 30))), offset: String(Math.max(0, Number(offset) || 0)),
+    index, facets: JSON.stringify(facets)
   });
   const r = await getJson(`${API}/search?${q}`);
-  const hits = (r.hits || [])
-    .filter((h) => !isBlockedProject(h))
-    .map((h) => ({
-      id: h.project_id, slug: h.slug, title: h.title, description: h.description, author: h.author,
-      downloads: h.downloads, icon: h.icon_url && /^https:\/\/cdn\.modrinth\.com\//.test(h.icon_url) ? h.icon_url : null,
-      categories: (h.display_categories || h.categories || []).slice(0, 3)
-    }));
+  const hits = (r.hits || []).filter((h) => !isBlockedProject(h)).map(mapHit);
   return { hits, total: r.total_hits || 0 };
 }
 
-async function bestVersion(projectId, mcVersion, type) {
+// Dettagli di un progetto per la scheda del browser (descrizione breve, link, licenza)
+async function project(id) {
+  const p = await getJson(`${API}/project/${encodeURIComponent(id)}`);
+  if (isBlockedProject(p)) throw new Error('blocked_mod');
+  return {
+    id: p.id, slug: p.slug, title: p.title, description: p.description, downloads: p.downloads, follows: p.followers || 0,
+    icon: p.icon_url && /^https:\/\/cdn\.modrinth\.com\//.test(p.icon_url) ? p.icon_url : null,
+    categories: (p.categories || []).filter((c) => CONTENT_CATS.has(c)).slice(0, 4), license: (p.license && p.license.id) || '', updated: p.updated || null,
+    source: 'modrinth', url: `https://modrinth.com/${p.project_type === 'resourcepack' ? 'resourcepack' : 'mod'}/${encodeURIComponent(p.slug)}`
+  };
+}
+
+async function bestVersion(projectId, mcVersion, type, loader) {
   const q = new URLSearchParams({ game_versions: JSON.stringify([mcVersion]) });
-  if (type !== 'resourcepack') q.set('loaders', JSON.stringify([loaderOf(mcVersion)]));
+  if (type !== 'resourcepack') q.set('loaders', JSON.stringify([loader || loaderOf(mcVersion)]));
   const versions = await getJson(`${API}/project/${encodeURIComponent(projectId)}/version?${q}`);
   return versions.find((v) => v.version_type === 'release') || versions[0] || null;
 }
@@ -64,7 +90,7 @@ function fileOf(v) {
   const f = v.files.find((x) => x.primary) || v.files[0];
   if (!f || !/^https:\/\/cdn\.modrinth\.com\//.test(f.url)) return null;
   if (!/^[\w.+\-() \[\]]+\.(jar|zip)$/i.test(f.filename)) return null;
-  return { filename: f.filename, url: f.url, sha1: f.hashes.sha1 };
+  return { filename: f.filename, url: f.url, sha1: f.hashes.sha1, sha512: f.hashes.sha512 || null };
 }
 
 // Piano di installazione: la mod scelta + tutte le dipendenze obbligatorie (ricorsive)
@@ -78,9 +104,11 @@ async function plan({ projectId, mcVersion, type = 'mod' }) {
     if (isBlockedProject(project)) throw new Error('blocked_mod');
     const v = version || await bestVersion(pid, mcVersion, type);
     if (!v) { if (isDep) throw new Error(`dependency_unavailable:${project.title}`); throw new Error('no_compatible_version'); }
+    if (require('./polyfrost').requiresBlocked(v)) throw new Error('blocked_polyfrost');
     const f = fileOf(v);
     if (!f) throw new Error('no_compatible_version');
-    out.push({ projectId: project.id, slug: project.slug, title: project.title, versionId: v.id, ...f, dependency: isDep });
+    out.push({ projectId: project.id, slug: project.slug, title: project.title, versionId: v.id, versionNumber: v.version_number || '', ...f, dependency: isDep, source: 'modrinth',
+      icon: project.icon_url && /^https:\/\/cdn\.modrinth\.com\//.test(project.icon_url) ? project.icon_url : null });
     if (type === 'resourcepack') return;
     for (const d of v.dependencies || []) {
       if (d.dependency_type !== 'required') continue;
@@ -96,4 +124,4 @@ async function plan({ projectId, mcVersion, type = 'mod' }) {
   return out;
 }
 
-module.exports = { search, plan, bestVersion, fileOf, isBlocked, isBlockedProject };
+module.exports = { search, project, plan, bestVersion, fileOf, isBlocked, isBlockedProject, CATEGORIES, SORTS };

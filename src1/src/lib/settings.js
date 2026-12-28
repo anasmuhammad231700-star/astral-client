@@ -39,6 +39,9 @@ const DEFAULTS = {
   profiles: [],
   selectedProfile: null,
   showBadges: true,          // v1.4: badge di grado Astral accanto ai nomi
+  gameBoost: false,          // v1.5: Game Boost (solo Windows, opt-in): propone di chiudere app non essenziali all'avvio
+  gameBoostPowerPlan: false, // v1.5: piano energetico "Prestazioni elevate" durante la sessione (ripristinato dopo)
+  gameBoostDiscord: false,   // v1.5: includere Discord tra le app che Game Boost può proporre di chiudere
   background: null           // immagine di sfondo personalizzata (copiata in userData/backgrounds)
 };
 
@@ -56,6 +59,7 @@ function makeProfile(p = {}) {
     mods: { ...DEFAULT_MODS, ...(p.mods || {}) },
     extraMods: Array.isArray(p.extraMods) ? p.extraMods : [], // mod da Esplora (Modrinth)
     bundles: require('./bundles').cleanState(p.bundles),     // pacchetti mod: { pvp: { on, off: [slug] } }
+    fpsBoost: require('./perfmods').cleanPrefs(p.fpsBoost),  // v1.5 FPS Boost: { on, mods: { <modrinthId>: bool } } (spento di default)
     accountUuid: p.accountUuid || null,                     // gioca sempre con questo account
     perVersionInstance: !!p.perVersionInstance,             // profilo migrato: instances/<versione>
     createdAt: p.createdAt || Date.now()
@@ -90,7 +94,11 @@ function load(app) {
   const s = { ...JSON.parse(JSON.stringify(DEFAULTS)), ...saved, mods: { ...DEFAULT_MODS, ...(saved.mods || {}) } };
   // sfondo cancellato dal disco o percorso non valido -> sfondo predefinito
   if (s.background && (typeof s.background !== 'string' || !fs.existsSync(s.background))) s.background = null;
-  return migrate(s);
+  const out = migrate(s);
+  // primo avvio: il profilo "Default" appena creato va salvato subito, altrimenti ogni load() genera un id nuovo
+  // e la prima modifica del profilo (pacchetti, FPS Boost, mod) ne creerebbe una copia
+  if (!Array.isArray(saved.profiles) || !saved.profiles.length) { try { write(app, out); } catch { /* sola lettura */ } }
+  return out;
 }
 
 function write(app, data) {
@@ -100,7 +108,7 @@ function write(app, data) {
 }
 
 // Chiavi che il renderer può modificare direttamente (i profili passano da funzioni dedicate)
-const ALLOWED = ['showBadges', 'language', 'theme', 'ramMaxGB', 'width', 'height', 'fullscreen', 'startMaximized', 'optimizedJvm',
+const ALLOWED = ['showBadges', 'gameBoost', 'gameBoostPowerPlan', 'gameBoostDiscord', 'language', 'theme', 'ramMaxGB', 'width', 'height', 'fullscreen', 'startMaximized', 'optimizedJvm',
   'customJvmArgs', 'afterLaunch', 'disableLauncherGpu', 'showLogs', 'desktopShortcut', 'server', 'servers', 'favorites',
   'recentServers', 'selectedProfile'];
 
@@ -124,6 +132,7 @@ function save(app, patch = {}) {
   next.servers = (Array.isArray(next.servers) ? next.servers : []).map(cleanServer).filter(Boolean).slice(0, 100);
   next.recentServers = (Array.isArray(next.recentServers) ? next.recentServers : []).map(cleanServer).filter(Boolean).slice(0, 8);
   next.favorites = (Array.isArray(next.favorites) ? next.favorites : []).filter((h) => typeof h === 'string' && HOST.test(h)).slice(0, 100);
+  for (const k of ['gameBoost', 'gameBoostPowerPlan', 'gameBoostDiscord']) next[k] = next[k] === true;
   if (!next.profiles.some((p) => p.id === next.selectedProfile)) next.selectedProfile = next.profiles[0].id;
   write(app, next);
   return next;

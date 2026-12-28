@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const UA = 'AstralClient/0.5.0 (github.com/anasmuhammad231700-star/astral-client)';
+const UA = 'AstralClient/1.5.0 (github.com/anasmuhammad231700-star/astral-client)';
 
 async function getJson(url, tries = 3) {
   const r = await fetch(url, { headers: { 'User-Agent': UA } });
@@ -20,14 +20,25 @@ async function getJson(url, tries = 3) {
 function sha1File(file) {
   return crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex');
 }
+const hashOf = (algo, buf) => crypto.createHash(algo).update(buf).digest('hex');
+// true se il contenuto corrisponde a TUTTI gli hash noti (sha1 e, se c'è, sha512 di Modrinth)
+function hashesMatch(buf, sha1, sha512) {
+  if (sha1 && hashOf('sha1', buf) !== String(sha1).toLowerCase()) return false;
+  if (sha512 && hashOf('sha512', buf) !== String(sha512).toLowerCase()) return false;
+  return true;
+}
 
-async function download(url, dest, sha1) {
-  if (fs.existsSync(dest) && (!sha1 || sha1File(dest) === sha1)) return false;
+// sha512 (facoltativo): verifica più forte usata da FPS Boost e dal browser mod per i file Modrinth
+async function download(url, dest, sha1, sha512) {
+  if (fs.existsSync(dest)) {
+    if (!sha1 && !sha512) return false;
+    if (hashesMatch(fs.readFileSync(dest), sha1, sha512)) return false;
+  }
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   const r = await fetch(url, { headers: { 'User-Agent': UA } });
   if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
   const buf = Buffer.from(await r.arrayBuffer());
-  if (sha1 && crypto.createHash('sha1').update(buf).digest('hex') !== sha1) throw new Error(`checksum ${url}`);
+  if (!hashesMatch(buf, sha1, sha512)) throw new Error(`checksum ${url}`);
   fs.writeFileSync(dest + '.part', buf);
   fs.renameSync(dest + '.part', dest);
   return true;
@@ -40,4 +51,4 @@ async function pool(items, limit, worker) {
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
 }
 
-module.exports = { getJson, download, pool, UA };
+module.exports = { getJson, download, pool, hashesMatch, UA };

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; img-src 'self' file: data: https://mc-heads.net https://cdn.modrinth.com https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' file: data:; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'" />
+        content="default-src 'self'; img-src 'self' file: data: https://mc-heads.net https://cdn.modrinth.com https://media.forgecdn.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' file: data:; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'" />
   <title>Astral Client</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -47,6 +47,11 @@
           <span data-i18n="nav.settings"></span></button>
       </nav>
 
+      <button class="side-discord" id="discord-side" type="button">
+        <span class="sd-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5.5 6.5h13a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5H12l-4 3v-3H5.5A1.5 1.5 0 0 1 4 15.5V8a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M9 11.75h.01M12 11.75h.01M15 11.75h.01"/></svg></span>
+        <span class="sd-txt"><b data-i18n="discord.side"></b><small data-i18n="discord.sideSub"></small></span>
+        <svg class="sd-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5h5.5V10M19.5 4.5 11 13"/></svg>
+      </button>
       <div class="sidebar-foot">
         <div class="acc-pop" id="acc-pop" hidden></div>
         <button class="acc-switch" id="acc-switch"></button>
@@ -105,6 +110,14 @@
                     <div class="server-chip" id="server-chip"></div>
                   </div>
                 </div>
+                <div class="boost-row" id="boost-row">
+                  <button class="boost-chip" id="fps-chip" type="button" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3.5 5.5 13.5H12l-1 7 7.5-10H12z"/></svg>
+                    <span data-i18n="fps.chip"></span><i class="bc-state" id="fps-chip-state"></i></button>
+                  <button class="boost-chip" id="gb-chip" type="button" aria-pressed="false" hidden>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 18.5a8 8 0 1 1 15 0"/><path d="m12 13.5 3.5-4"/><circle cx="12" cy="14" r="1.25"/></svg>
+                    <span data-i18n="gameboost.chip"></span><i class="bc-state" id="gb-chip-state"></i></button>
+                </div>
                 <button id="play-btn" class="play-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span class="play-label" data-i18n="home.play"></span></button>
                 <div class="play-foot"><small id="play-sub"></small></div>
                 <div class="status">
@@ -128,6 +141,14 @@
             <aside class="home-side">
               <h3 class="quick-head sec-head"><span data-i18n="home.quickJoin"></span><span class="live on astral-live" id="astral-live" hidden></span></h3>
               <div class="quick" id="quick-servers"></div>
+              <div class="discord-card" id="discord-card">
+                <div class="dc-glow" aria-hidden="true"></div>
+                <div class="dc-top">
+                  <span class="dc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5.5 6.5h13a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5H12l-4 3v-3H5.5A1.5 1.5 0 0 1 4 15.5V8a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M9 11.75h.01M12 11.75h.01M15 11.75h.01"/></svg></span>
+                  <div><b data-i18n="discord.title"></b><small data-i18n="discord.sub"></small></div>
+                </div>
+                <button class="btn primary dc-btn" id="discord-join" type="button"><span data-i18n="discord.join"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5h5.5V10M19.5 4.5 11 13"/></svg></button>
+              </div>
             </aside>
           </div>
         </section>
@@ -149,6 +170,7 @@
               <button data-tab="bundles" class="on" data-i18n="mods.tab.bundles"></button>
               <button data-tab="installed" data-i18n="mods.tab.installed"></button>
               <button data-tab="explore" data-i18n="mods.tab.explore"></button>
+              <button data-tab="fps" class="tab-fps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3.5 5.5 13.5H12l-1 7 7.5-10H12z"/></svg><span data-i18n="mods.tab.fps"></span></button>
               <button data-tab="packs" data-i18n="mods.tab.packs"></button>
             </div>
           </div>
@@ -167,12 +189,33 @@
             <div id="extra-list"></div>
           </div>
           <div class="tab-pane" id="pane-explore" hidden>
-            <div class="search-row">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.25-4.25"/></svg>
-              <input id="explore-q" type="search" data-i18n-placeholder="mods.searchPh" maxlength="80" />
+            <div class="mb-toolbar">
+              <div class="src-seg" id="src-seg" role="tablist">
+                <button type="button" data-src="modrinth" role="tab"><i class="src-dot mr" aria-hidden="true"></i>Modrinth</button>
+                <button type="button" data-src="curseforge" role="tab"><i class="src-dot cf" aria-hidden="true"></i>CurseForge<span class="src-soon" id="cf-soon" hidden></span></button>
+              </div>
+              <div class="mb-target" id="mb-target"></div>
             </div>
-            <p class="muted small" data-i18n="mods.safeNote"></p>
+            <div class="mb-filters">
+              <div class="search-row">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.25-4.25"/></svg>
+                <input id="explore-q" type="search" data-i18n-placeholder="mods.searchPh" maxlength="80" />
+              </div>
+              <select id="explore-sort" aria-label="sort">
+                <option value="relevance" data-i18n="mb.sort.relevance"></option>
+                <option value="downloads" data-i18n="mb.sort.downloads"></option>
+                <option value="updated" data-i18n="mb.sort.updated"></option>
+                <option value="newest" data-i18n="mb.sort.newest"></option>
+              </select>
+              <select id="explore-cat" aria-label="category"></select>
+            </div>
+            <div class="mb-updates" id="mb-updates" hidden></div>
+            <p class="muted small mb-note" id="explore-note" data-i18n="mods.safeNote"></p>
             <div class="result-grid" id="explore-results"></div>
+            <div class="mb-more" id="explore-more-wrap" hidden><button class="btn ghost" id="explore-more" type="button" data-i18n="mb.more"></button></div>
+          </div>
+          <div class="tab-pane" id="pane-fps" hidden>
+            <div id="fps-body"></div>
           </div>
           <div class="tab-pane" id="pane-packs" hidden>
             <div class="view-head sub">
@@ -286,6 +329,17 @@
               <label class="switch"><input type="checkbox" id="set-fullscreen" /><span></span></label></div>
           </div>
 
+          <div class="set-group" id="set-gameboost">
+            <h3><span data-i18n="settings.group.gameboost"></span><span class="tag latest gb-win">Windows</span></h3>
+            <div class="set-row"><div><b data-i18n="settings.gameBoost"></b><small data-i18n="settings.gameBoostHint"></small></div>
+              <label class="switch"><input type="checkbox" id="set-gameboost-on" /><span></span></label></div>
+            <div class="set-row gb-sub"><div><b data-i18n="settings.gameBoostPower"></b><small data-i18n="settings.gameBoostPowerHint"></small></div>
+              <label class="switch"><input type="checkbox" id="set-gameboost-power" /><span></span></label></div>
+            <div class="set-row gb-sub"><div><b data-i18n="settings.gameBoostDiscord"></b><small data-i18n="settings.gameBoostDiscordHint"></small></div>
+              <label class="switch"><input type="checkbox" id="set-gameboost-discord" /><span></span></label></div>
+            <div class="set-row gb-safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 5 6.5v5c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9v-5z"/><path d="m9 12 2 2 4-4"/></svg><small data-i18n="settings.gameBoostSafe"></small></div>
+          </div>
+
           <div class="set-group" id="set-java">
             <h3 data-i18n="settings.group.java"></h3>
             <div class="set-row"><div><b data-i18n="settings.jvm"></b><small data-i18n="settings.jvmHint"></small></div>
@@ -313,6 +367,7 @@
               <p class="muted small" data-i18n="about.legal"></p>
               <p class="muted small" data-i18n="about.privacy"></p>
               <p class="note small" data-i18n="about.smartscreen"></p>
+              <button class="btn ghost small about-discord" id="discord-about" type="button"><span data-i18n="discord.join"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5h5.5V10M19.5 4.5 11 13"/></svg></button>
             </div>
           </div>
         </section>

@@ -438,7 +438,7 @@ function versionSeg(current, onPick, { compact = false } = {}) {
 }
 async function setProfileVersion(id) {
   await saveProfile({ version: id });
-  renderHome(); renderMods();
+  renderHome(); renderMods(); renderProfiles();
   toast(t('home.versionSet', { v: id, p: profile().name }));
 }
 
@@ -474,6 +474,7 @@ function renderHome() {
   $('#play-sub').replaceChildren(acc ? t('home.as', { name: acc.name }) : t('home.noAccount'));
   if (acc && linkedAccount()) $('#play-sub').append(icon('link'));
   updatePlay();
+  FpsBoost.load(); GameBoost.drawChip();
   renderNews();
   renderQuick();
   $('#log-drawer').hidden = !settings.showLogs;
@@ -513,6 +514,8 @@ async function launch() {
   if (!activeAccount()) { toast(t('error.no_account'), true); return login(); }
   playing = true; updatePlay();
   if (currentView !== 'home') showView('home');
+  // Game Boost (Windows, opt-in): l'utente sceglie quali app chiudere prima che parta il gioco
+  if (GameBoost.supported && settings.gameBoost) { setStatus('gameboost.status', {}, 0); await GameBoost.beforeLaunch(); }
   $('#log-lines').textContent = '';
   setStatus('status.preparing', {}, 0);
   const res = await A.launch({ profileId: profile().id });
@@ -539,6 +542,7 @@ $('#log-clear').onclick = () => { $('#log-lines').textContent = ''; };
 // ---------- Anti-crash: mod incompatibili tolte da sole ----------
 if (A.onModsFixed) A.onModsFixed(({ removed = [], relaunch } = {}) => {
   const names = removed.map((r) => String(r.file || '').replace(/\.jar$/i, '')).slice(0, 3).join(', ');
+  if (removed.some((r) => r.reason === 'polyfrost')) return toast(t('modfix.polyfrost', { n: removed.length, names }));
   toast(t(relaunch ? 'modfix.relaunch' : 'modfix.removed', { n: removed.length, names }));
 });
 
@@ -672,12 +676,14 @@ function renderMods() {
   $('#pane-installed').hidden = modTab !== 'installed';
   $('#pane-explore').hidden = modTab !== 'explore';
   $('#pane-packs').hidden = modTab !== 'packs';
+  $('#pane-fps').hidden = modTab !== 'fps';
   if (modTab === 'bundles') renderBundles();
-  if (modTab === 'installed') renderInstalled();
+  if (modTab === 'fps') FpsBoost.render();
+  if (modTab === 'installed') { renderInstalled(); ModBrowser.checkUpdates(); }
   if (modTab === 'explore') explore.run();
   if (modTab === 'packs') { renderPacksInstalled(); packs.run(); }
 }
-// ---------- Pacchetti mod (logica dei bundle OneClient) ----------
+// ---------- Pacchetti Astral ----------
 const bundleCache = {};          // versione -> catalogo per l'interfaccia
 const bundleOpen = new Set();    // card espanse
 let bundleSeq = 0;
@@ -788,11 +794,18 @@ function renderInstalled() {
   if (!extra.length) ex.append(h('div', { class: 'empty' }, t('mods.noExtra'), ' ', h('button', { class: 'link-btn', text: t('mods.tab.explore'), onclick: () => { modTab = 'explore'; renderMods(); } })));
   const cols = h('div', { class: 'mod-cols' });
   for (const m of extra) {
-    cols.append(h('div', { class: 'mod-item' },
-      h('div', { class: 'txt' }, h('b', { text: m.title || m.slug }), h('small', { text: m.dependency ? t('mods.isDependency') : m.slug })),
+    const src = m.source === 'curseforge' || /^cf:/.test(m.projectId) ? 'curseforge' : 'modrinth';
+    const pinnedElsewhere = src === 'curseforge' && m.mcVersion && m.mcVersion !== p.version;
+    const up = ModBrowser.updateFor(m.projectId);
+    const sub = pinnedElsewhere ? t('mb.pinnedOther', { v: m.mcVersion }) : m.dependency ? t('mods.isDependency') : (m.filename || m.slug);
+    cols.append(h('div', { class: 'mod-item extra-item' + (pinnedElsewhere ? ' na' : '') },
+      modIcon(m.icon, m.title || m.slug, 'ex-ico'),
+      h('div', { class: 'txt' }, h('b', {}, m.title || m.slug, up ? h('span', { class: 'tag latest', text: t('mb.updateTag') }) : null), h('small', { text: sub })),
+      ModBrowser.srcBadge(src),
+      up ? h('button', { class: 'btn small primary', text: t('mb.update'), onclick: (e) => ModBrowser.install({ id: m.projectId, source: src, title: m.title || m.slug }, e.currentTarget, true) }) : null,
       h('button', { class: 'icon-btn', title: t('mods.uninstall'), html: ICON.trash, onclick: async () => {
-        const r = await A.uninstall({ profileId: p.id, projectId: m.projectId });
-        if (r.ok) { settings = r.settings; renderInstalled(); toast(t('mods.removed', { name: m.title })); } else toast(errorText(r.error), true);
+        const r = await A.modUninstall({ profileId: p.id, projectId: m.projectId });
+        if (r.ok) { settings = r.settings; renderInstalled(); renderProfiles(); toast(t('mods.removed', { name: m.title })); } else toast(errorText(r.error), true);
       } })));
   }
   ex.append(cols);
@@ -829,8 +842,409 @@ function makeSearch({ input, results, type }) {
   input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => run(true), 350); });
   return { run };
 }
-const explore = makeSearch({ input: $('#explore-q'), results: $('#explore-results'), type: 'mod' });
 const packs = makeSearch({ input: $('#packs-q'), results: $('#packs-results'), type: 'resourcepack' });
+
+// ---------- Browser mod v1.5: Modrinth / CurseForge, filtri, dettagli, aggiornamenti ----------
+const DISCORD_URL = 'https://discord.gg/xtnah3SAXJ';
+const MB_CATS = ['optimization', 'utility', 'library', 'decoration', 'equipment', 'social', 'storage', 'technology', 'worldgen', 'adventure', 'game-mechanics'];
+const SRC_NAME = { modrinth: 'Modrinth', curseforge: 'CurseForge' };
+const loaderLabel = (l) => (l === 'legacy-fabric' ? 'Legacy Fabric' : 'Fabric');
+function relTime(iso) {
+  const d = Date.parse(iso || ''); if (!d) return '';
+  const days = Math.round((d - Date.now()) / 86400e3);
+  const rtf = new Intl.RelativeTimeFormat(window.i18n.lang === 'it' ? 'it' : 'en', { numeric: 'auto' });
+  if (Math.abs(days) < 1) return rtf.format(0, 'day');
+  if (Math.abs(days) < 30) return rtf.format(days, 'day');
+  if (Math.abs(days) < 365) return rtf.format(Math.round(days / 30), 'month');
+  return rtf.format(Math.round(days / 365), 'year');
+}
+const catLabel = (c) => { const k = `mb.cat.${c}`; return t(k) === k ? String(c).replace(/-/g, ' ') : t(k); };
+function srcBadge(src) { return h('span', { class: `src-badge ${src === 'curseforge' ? 'cf' : 'mr'}` }, h('i', { class: `src-dot ${src === 'curseforge' ? 'cf' : 'mr'}` }), SRC_NAME[src] || 'Modrinth'); }
+// Selettore versione compatto (3 versioni) per il browser e FPS Boost: cambia la versione del profilo come in Home
+function miniVersionSeg(current, onPick) {
+  const seg = h('div', { class: 'seg mini-ver', role: 'radiogroup', 'aria-label': t('home.version') });
+  for (const v of versions.list) {
+    const b = h('button', { type: 'button', class: v.id === current ? 'on' : null, role: 'radio', 'aria-checked': v.id === current ? 'true' : 'false', text: v.id });
+    b.onclick = () => { if (v.id !== current) onPick(v.id); };
+    seg.append(b);
+  }
+  return seg;
+}
+const ModBrowser = (() => {
+  const st = { source: 'modrinth', sort: 'relevance', cat: '', offset: 0, total: 0, seq: 0, key: '', avail: { modrinth: true, curseforge: null }, updates: [], hits: [] };
+  const input = $('#explore-q'); const results = $('#explore-results');
+  let timer = null;
+  const p = () => profile();
+  const installedMap = () => new Map((p().extraMods || []).map((m) => [m.projectId, m]));
+  const updateFor = (id) => st.updates.find((u) => u.projectId === id);
+
+  async function checkSources() {
+    const r = await A.modSources();
+    st.avail = { modrinth: true, curseforge: !!(r && r.ok && r.curseforge) };
+    drawSourceSeg();
+  }
+  function drawSourceSeg() {
+    $$('#src-seg button').forEach((b) => { b.classList.toggle('on', b.dataset.src === st.source); b.setAttribute('aria-selected', b.dataset.src === st.source ? 'true' : 'false'); });
+    const soon = $('#cf-soon'); soon.hidden = st.avail.curseforge !== false; soon.textContent = t('mb.soon');
+    const cat = $('#explore-cat');
+    cat.hidden = st.source !== 'modrinth';
+  }
+  function drawTarget() {
+    const pr = p(); const box = $('#mb-target'); box.innerHTML = '';
+    box.append(h('span', { class: 'mb-target-lbl' }, h('span', { class: 'dot', style: `background:${pr.color}` }), h('b', { text: pr.name }), h('small', { text: loaderLabel(loaderOf(pr.version)) })),
+      miniVersionSeg(pr.version, async (id) => { await setProfileVersion(id); }));
+  }
+  function drawCats() {
+    const sel = $('#explore-cat'); const cur = st.cat;
+    sel.innerHTML = '';
+    sel.append(h('option', { value: '', text: t('mb.cat.all') }), ...MB_CATS.map((c) => h('option', { value: c, text: catLabel(c) })));
+    sel.value = cur;
+  }
+  function cfUnavailable() {
+    results.innerHTML = '';
+    results.append(h('div', { class: 'mb-state' },
+      h('div', { class: 'mb-state-ico', html: ICON.cube }),
+      h('b', { text: t('mb.cfSoonTitle') }), h('p', { text: t('mb.cfSoonText') }),
+      h('button', { class: 'btn primary small', text: t('mb.useModrinth'), onclick: () => setSource('modrinth') })));
+    $('#explore-more-wrap').hidden = true;
+  }
+  function actionBtn(hit) {
+    const inst = installedMap().get(hit.id); const up = inst && updateFor(hit.id);
+    if (up) return h('button', { class: 'btn small primary', text: t('mb.update'), onclick: (e) => { e.stopPropagation(); install(hit, e.currentTarget, true); } });
+    if (inst) {
+      const b = h('button', { class: 'btn small ghost mb-installed', title: t('mods.uninstall') }, h('span', { class: 'when-idle' }, icon('check'), t('mods.installed')), h('span', { class: 'when-hover', text: t('mods.uninstall') }));
+      b.onclick = (e) => { e.stopPropagation(); uninstall(hit); };
+      return b;
+    }
+    return h('button', { class: 'btn small primary', text: t('mods.install'), onclick: (e) => { e.stopPropagation(); install(hit, e.currentTarget); } });
+  }
+  function card(hit) {
+    const inst = installedMap().get(hit.id);
+    const el = h('div', { class: 'result mb-card' + (inst ? ' is-installed' : ''), tabindex: '0', role: 'button', 'aria-label': hit.title },
+      modIcon(hit.icon, hit.title),
+      h('div', { class: 'body' },
+        h('div', { class: 'mb-title' }, h('b', { text: hit.title }), updateFor(hit.id) ? h('span', { class: 'tag latest', text: t('mb.updateTag') }) : null),
+        h('span', { class: 'by', text: hit.author ? t('mods.by', { a: hit.author }) : SRC_NAME[hit.source] }),
+        h('p', { text: hit.description }),
+        h('div', { class: 'mb-chips' }, (hit.categories || []).slice(0, 2).map((c) => h('span', { class: 'mb-chip', text: catLabel(c) }))),
+        h('div', { class: 'foot' },
+          h('div', { class: 'mb-meta' }, h('small', { class: 'dl', title: t('mb.downloads') }, icon('download'), fmtNum(hit.downloads)),
+            hit.updated ? h('small', { class: 'dl', title: t('mb.updated') }, icon('refresh'), relTime(hit.updated)) : null),
+          actionBtn(hit))));
+    el.onclick = () => openDetail(hit);
+    el.onkeydown = (e) => { if (e.key === 'Enter' && e.target === el) openDetail(hit); };
+    return el;
+  }
+  async function run(force = false, append = false) {
+    if (!settings) return;
+    const pr = p();
+    drawSourceSeg(); drawTarget();
+    if (!$('#explore-cat').options.length) drawCats();
+    const key = `${pr.id}|${pr.version}|${st.source}|${st.sort}|${st.cat}|${input.value.trim()}|${window.i18n.lang}`;
+    if (!force && !append && key === st.key && results.childElementCount) return;
+    st.key = key;
+    if (!pr.useFabric) { results.innerHTML = ''; results.append(h('div', { class: 'empty', text: t('mods.vanillaNote') })); return; }
+    if (st.source === 'curseforge' && st.avail.curseforge === null) await checkSources();
+    if (st.source === 'curseforge' && st.avail.curseforge === false) return cfUnavailable();
+    const my = ++st.seq;
+    if (!append) { st.offset = 0; st.hits = []; results.innerHTML = ''; results.append(skeletons(6)); }
+    const more = $('#explore-more'); more.disabled = true;
+    const r = await A.modSearch({ profileId: pr.id, source: st.source, query: input.value.trim(), type: 'mod', sort: st.sort === 'relevance' && !input.value.trim() ? 'downloads' : st.sort, category: st.cat, offset: st.offset });
+    if (my !== st.seq) return;
+    more.disabled = false;
+    if (!append) results.innerHTML = '';
+    if (!r.ok) {
+      if (st.source === 'curseforge' && /cf_unavailable/.test(r.error || '')) { st.avail.curseforge = false; drawSourceSeg(); return cfUnavailable(); }
+      results.append(h('div', { class: 'empty', text: t(st.source === 'curseforge' ? 'mb.cfError' : 'mods.searchError') })); return;
+    }
+    if (st.source === 'curseforge') { st.avail.curseforge = true; drawSourceSeg(); }
+    if (!r.hits.length && !append) { results.append(h('div', { class: 'empty', text: t('common.noResults') })); $('#explore-more-wrap').hidden = true; return; }
+    st.total = r.total; st.offset += r.hits.length; st.hits.push(...r.hits);
+    for (const hit of r.hits) results.append(card(hit));
+    $('#explore-more-wrap').hidden = !(st.offset < st.total && r.hits.length > 0);
+  }
+  function redraw() { results.innerHTML = ''; for (const hit of st.hits) results.append(card(hit)); }
+  function setSource(src) {
+    if (src === st.source) return;
+    st.source = src; st.cat = src === 'modrinth' ? st.cat : '';
+    drawSourceSeg(); run(true);
+  }
+  // Aggiornamenti delle mod installate dal browser (per il profilo/versione attivi)
+  async function checkUpdates() {
+    const pr = p();
+    if (!(pr.extraMods || []).some((m) => !m.dependency && m.filename)) { st.updates = []; drawUpdates(); return; }
+    const r = await A.modUpdates({ profileId: pr.id });
+    st.updates = r && r.ok && r.version === profile().version ? r.updates : [];
+    drawUpdates();
+    if (modTab === 'explore') redraw();
+    if (modTab === 'installed') renderInstalled();
+  }
+  function drawUpdates() {
+    const box = $('#mb-updates'); box.innerHTML = '';
+    box.hidden = !st.updates.length;
+    if (!st.updates.length) return;
+    box.append(h('span', { class: 'mb-up-ico', html: ICON.refresh }), h('div', { class: 'mb-up-txt' }, h('b', { text: t('mb.updatesTitle', { n: st.updates.length }) }),
+      h('small', { text: st.updates.slice(0, 3).map((u) => (installedMap().get(u.projectId) || {}).title || u.to).join(', ') })),
+    h('button', { class: 'btn small primary', text: t('mb.updateAll'), onclick: (e) => updateAll(e.currentTarget) }));
+  }
+  async function updateAll(btn) {
+    btn.disabled = true; btn.textContent = t('mods.installing');
+    let n = 0;
+    for (const u of [...st.updates]) {
+      const m = installedMap().get(u.projectId);
+      const r = await A.modInstall({ profileId: p().id, source: u.source, projectId: u.projectId, type: 'mod' });
+      if (r.ok) { n++; if (r.settings) settings = r.settings; st.updates = st.updates.filter((x) => x.projectId !== u.projectId); }
+      else toast(`${m ? m.title : u.to}: ${errorText(r.error)}`, true);
+    }
+    drawUpdates(); redraw(); if (modTab === 'installed') renderInstalled();
+    if (n) toast(t('mb.updatedToast', { n }));
+  }
+  async function uninstall(hit) {
+    const r = await A.modUninstall({ profileId: p().id, projectId: hit.id });
+    if (!r.ok) return toast(errorText(r.error), true);
+    settings = r.settings; st.updates = st.updates.filter((u) => u.projectId !== hit.id);
+    redraw(); drawUpdates(); renderProfiles(); toast(t('mods.removed', { name: hit.title }));
+  }
+  function planList(items, src) {
+    return h('div', { class: 'dep-list' }, items.map((i) => h('div', { class: 'dep' },
+      h('span', { class: 'tag ' + (i.dependency ? 'legacy' : 'latest'), text: i.provided ? t('mb.provided') : i.dependency ? t('mods.dep') : 'Mod' }),
+      h('span', { class: 'lbl', text: i.title }), h('small', { text: i.provided ? t('mb.providedHint') : (i.filename || '') }),
+      i.source && i.source !== src ? srcBadge(i.source) : null)));
+  }
+  async function install(hit, btn, isUpdate = false) {
+    const pr = p();
+    const old = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.textContent = '…'; }
+    const plan = await A.modPlan({ profileId: pr.id, source: hit.source, projectId: hit.id, type: 'mod' });
+    if (btn) { btn.disabled = false; btn.innerHTML = old; }
+    if (!plan.ok) return toast(errorText(plan.error), true);
+    const deps = plan.items.filter((i) => i.dependency && !i.provided);
+    const doInstall = async () => {
+      if (btn) { btn.disabled = true; btn.textContent = t('mods.installing'); }
+      const r = await A.modInstall({ profileId: pr.id, source: hit.source, projectId: hit.id, type: 'mod' });
+      if (!r.ok) { if (btn) { btn.disabled = false; btn.innerHTML = old; } return toast(errorText(r.error), true); }
+      if (r.settings) settings = r.settings;
+      st.updates = st.updates.filter((u) => u.projectId !== hit.id);
+      redraw(); drawUpdates(); renderProfiles(); if (modTab === 'installed') renderInstalled();
+      toast(isUpdate ? t('mb.updatedOne', { name: hit.title }) : t('mods.installedToast', { name: hit.title, n: r.items.filter((i) => !i.provided).length - 1 }));
+    };
+    if (isUpdate && !deps.length) return doInstall();
+    openModal({
+      title: t(isUpdate ? 'mb.updateTitle' : 'mods.confirmTitle', { name: hit.title }),
+      text: deps.length ? t('mods.depsText', { n: deps.length, v: plan.version }) : t('mods.noDepsText', { v: plan.version, p: pr.name }),
+      body: [planList(plan.items, hit.source)],
+      actions: [{ label: t('common.cancel') }, { label: deps.length ? t('mods.installAll', { n: deps.length + 1 }) : (isUpdate ? t('mb.update') : t('mods.install')), cls: 'primary', run: doInstall }]
+    });
+  }
+  async function openDetail(hit) {
+    const pr = p();
+    const actions = h('div', { class: 'mb-d-actions' });
+    const depsBox = h('div', { class: 'mb-d-deps' }, h('div', { class: 'skel skel-l2', style: 'width:60%' }));
+    const drawActions = () => {
+      actions.innerHTML = '';
+      if (hit.url) actions.append(h('button', { class: 'btn ghost', onclick: () => A.openExternal(hit.url) }, icon('open'), h('span', { text: t('mb.openPage', { s: SRC_NAME[hit.source] }) })));
+      const inst = installedMap().get(hit.id); const up = inst && updateFor(hit.id);
+      if (inst) actions.append(h('button', { class: 'btn ghost danger-text', text: t('mods.uninstall'), onclick: async () => { closeModal(); await uninstall(hit); } }));
+      if (up || !inst) actions.append(h('button', { class: 'btn primary', text: up ? t('mb.update') : t('mods.install'), onclick: () => { closeModal(); install(hit, null, !!up); } }));
+    };
+    drawActions();
+    const inst = installedMap().get(hit.id);
+    const head = h('div', { class: 'mb-d-head' }, modIcon(hit.icon, hit.title, 'mb-d-ico'),
+      h('div', { class: 'mb-d-meta' }, h('div', { class: 'mb-d-titlerow' }, h('h2', { text: hit.title }), srcBadge(hit.source)),
+        h('span', { class: 'by', text: hit.author ? t('mods.by', { a: hit.author }) : '' }),
+        h('div', { class: 'mb-d-stats' },
+          h('span', {}, icon('download'), h('b', { text: fmtNum(hit.downloads) }), ' ', t('mb.downloadsShort')),
+          hit.updated ? h('span', {}, icon('refresh'), relTime(hit.updated)) : null,
+          inst ? h('span', { class: 'ok' }, icon('check'), t('mods.installed')) : null)));
+    const compat = h('div', { class: 'mb-d-compat' }, icon('check'), h('span', { text: t('mb.compat', { v: pr.version, l: loaderLabel(loaderOf(pr.version)), p: pr.name }) }));
+    openModal({ wide: true, head,
+      body: [h('p', { class: 'mb-d-desc', text: hit.description || '' }),
+        (hit.categories || []).length ? h('div', { class: 'mb-chips' }, hit.categories.map((c) => h('span', { class: 'mb-chip', text: catLabel(c) }))) : null,
+        compat, h('h3', { class: 'mb-d-h', text: t('mb.filesTitle') }), depsBox, actions].filter(Boolean),
+      actions: [] });
+    $('#modal-box .m-actions').remove();
+    const plan = await A.modPlan({ profileId: pr.id, source: hit.source, projectId: hit.id, type: 'mod' });
+    depsBox.innerHTML = '';
+    if (!plan.ok) depsBox.append(h('div', { class: 'mb-d-err' }, icon('alert'), h('span', { text: errorText(plan.error) })));
+    else {
+      const main = plan.items.find((i) => !i.dependency);
+      if (main && main.versionNumber) compat.append(h('small', { text: main.versionNumber }));
+      depsBox.append(planList(plan.items, hit.source));
+      if (!plan.items.some((i) => i.dependency)) depsBox.append(h('small', { class: 'muted small', text: t('mb.noDeps') }));
+    }
+  }
+  // eventi
+  $$('#src-seg button').forEach((b) => b.addEventListener('click', () => setSource(b.dataset.src)));
+  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => run(true), 350); });
+  $('#explore-sort').onchange = (e) => { st.sort = e.target.value; run(true); };
+  $('#explore-cat').onchange = (e) => { st.cat = e.target.value; run(true); };
+  $('#explore-more').onclick = () => run(false, true);
+  window.i18n.onChange(() => { drawCats(); drawSourceSeg(); drawUpdates(); });
+  return { run: (force) => { run(force); checkUpdates(); if (st.avail.curseforge === null) checkSources(); }, checkUpdates, updateFor, get updates() { return st.updates; }, install, srcBadge };
+})();
+const explore = ModBrowser;
+
+// ---------- FPS Boost: mod di performance (perf-mods.json) per la versione del profilo ----------
+const FpsBoost = (() => {
+  let data = null; let seq = 0;
+  async function load() {
+    const my = ++seq;
+    const r = await A.fpsBoost.get({ profileId: profile().id });
+    if (my !== seq) return data;
+    data = r && r.ok ? r : null;
+    drawChip();
+    return data;
+  }
+  function drawChip() {
+    const chip = $('#fps-chip'); if (!chip) return;
+    const on = !!(data && data.on && data.available);
+    chip.classList.toggle('on', on); chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+    chip.disabled = !!(data && !data.available) || !profile().useFabric;
+    $('#fps-chip-state').textContent = data && !data.available ? t('fps.na') : on ? t('bundles.on') : t('bundles.off');
+    chip.title = data && !data.available ? t('fps.naHint', { v: profile().version }) : t('fps.chipHint');
+  }
+  async function set(patch) {
+    const r = await A.fpsBoost.set({ profileId: profile().id, ...patch });
+    if (!r.ok) { toast(errorText(r.error), true); return; }
+    settings = r.settings; data = { ...data, ...r }; drawChip();
+    if (modTab === 'fps' && currentView === 'mods') draw();
+    if (typeof patch.on === 'boolean') toast(t(patch.on ? 'fps.onToast' : 'fps.offToast', { v: profile().version }));
+  }
+  async function render() {
+    const box = $('#fps-body');
+    box.innerHTML = ''; box.append(skeletons(2));
+    await load(); draw();
+  }
+  function draw() {
+    const box = $('#fps-body'); box.innerHTML = '';
+    const pr = profile();
+    if (!pr.useFabric) { box.append(h('div', { class: 'empty', text: t('mods.vanillaNote') })); return; }
+    const d = data || { available: false, mods: [], on: false };
+    const on = d.on && d.available;
+    const sw = h('label', { class: 'switch big' }, Object.assign(h('input', { type: 'checkbox', 'aria-label': t('fps.title') }), { checked: on, disabled: !d.available,
+      onchange: (e) => set({ on: e.target.checked }) }), h('span'));
+    const req = d.mods.filter((m) => !m.optional); const opt = d.mods.filter((m) => m.optional);
+    box.append(h('div', { class: 'fps-hero' + (on ? ' on' : '') },
+      h('div', { class: 'fps-hero-ico', html: '<svg viewBox="0 0 24 24"><path d="M13 3.5 5.5 13.5H12l-1 7 7.5-10H12z"/></svg>' }),
+      h('div', { class: 'fps-hero-txt' }, h('div', { class: 'fps-hero-title' }, h('h3', { text: t('fps.title') }), h('span', { class: 'tag ' + (on ? 'latest' : 'legacy'), text: on ? t('fps.active') : t('fps.inactive') })),
+        h('p', { text: d.available ? t('fps.text', { v: pr.version, l: loaderLabel(d.loader || loaderOf(pr.version)) }) : t('fps.naHint', { v: pr.version }) }),
+        h('div', { class: 'fps-facts' },
+          h('span', {}, icon('cube'), t('fps.countMods', { n: d.mods.filter((m) => m.enabled).length })),
+          h('span', {}, icon('check'), t('fps.verified')),
+          h('span', {}, icon('download'), 'Modrinth'))),
+      h('div', { class: 'fps-hero-side' }, miniVersionSeg(pr.version, async (id) => { await setProfileVersion(id); render(); }), sw)));
+    if (d.vulkan && on) box.append(h('div', { class: 'fps-note' }, icon('alert'), h('span', { text: t('fps.vulkanNote') })));
+    if (d.available) {
+      const row = (m) => {
+        const cb = h('input', { type: 'checkbox', 'aria-label': m.name }); cb.checked = m.enabled; cb.disabled = !m.optional || !on;
+        cb.onchange = () => set({ mod: m.modrinthId, value: cb.checked });
+        return h('div', { class: 'mod-item fps-mod' + (on ? '' : ' dim') }, modIcon(m.icon, m.name, 'ex-ico'),
+          h('div', { class: 'txt' }, h('b', {}, m.name, m.optional ? null : h('span', { class: 'tag legacy', text: t('fps.core') })),
+            h('small', { text: modDescFor(m) })),
+          m.optional ? h('label', { class: 'switch' }, cb, h('span')) : h('span', { class: 'fps-lock', title: t('fps.coreHint'), html: ICON.lock }));
+      };
+      const rec = opt.filter((m) => m.defaultOn); const other = opt.filter((m) => !m.defaultOn);
+      if (req.length) { box.append(h('h3', { text: t('fps.coreTitle') })); box.append(h('div', { class: 'mod-cols' }, req.map(row))); }
+      if (rec.length) { box.append(h('h3', { text: t('fps.recTitle') })); box.append(h('div', { class: 'mod-cols' }, rec.map(row))); }
+      if (other.length) { box.append(h('h3', { text: t('fps.optTitle') })); box.append(h('div', { class: 'mod-cols' }, other.map(row))); }
+    }
+    // impostazioni grafiche consigliate (la vecchia "FPS Boost Mode", chiave profilo fps-boost-mode)
+    const gcb = h('input', { type: 'checkbox' }); gcb.checked = !!pr.mods['fps-boost-mode'];
+    gcb.onchange = async () => { await saveProfile({ mods: { 'fps-boost-mode': gcb.checked } }); };
+    box.append(h('h3', { text: t('fps.settingsTitle') }),
+      h('div', { class: 'mod-item' }, h('div', { class: 'txt' }, h('b', { text: modName('fps-boost-mode') }), h('small', { text: modDesc('fps-boost-mode') })), h('label', { class: 'switch' }, gcb, h('span'))));
+    box.append(h('p', { class: 'muted small fps-foot', text: t('fps.foot') }));
+  }
+  // descrizione: quella di perf-mods.json nella lingua dell'interfaccia, poi il testo del launcher, poi quella vera di Modrinth
+  const modDescFor = (m) => {
+    const lang = window.i18n.lang === 'it' ? 'it' : 'en';
+    if (m.description && typeof m.description === 'object' && (m.description[lang] || m.description.en)) return m.description[lang] || m.description.en;
+    const k = `fps.mod.${m.modrinthId}`; if (t(k) !== k) return t(k);
+    return m.liveDescription || (m.optional ? t('fps.optionalDesc') : t('fps.coreDesc'));
+  };
+  $('#fps-chip').onclick = async () => { if (!data) await load(); if (data && data.available) set({ on: !data.on }); };
+  return { load, render, drawChip };
+})();
+
+// ---------- Game Boost (Windows): dialogo all'avvio del gioco ----------
+const GameBoost = (() => {
+  const supported = A.platform === 'win32' && !!A.gameBoost;
+  const catIco = { browser: 'link', media: 'play', launcher: 'cube', chat: 'users', voice: 'users', office: 'page', dev: 'gear', creative: 'brush', download: 'download', sync: 'refresh', other: 'grid' };
+  const fmtMem = (b) => (b >= 1e9 ? `${(b / 1024 ** 3).toFixed(1)} GB` : `${Math.max(1, Math.round(b / 1024 ** 2))} MB`);
+  function drawChip() {
+    const chip = $('#gb-chip'); if (!chip) return;
+    chip.hidden = !supported;
+    const on = !!(settings && settings.gameBoost);
+    chip.classList.toggle('on', on); chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+    $('#gb-chip-state').textContent = on ? t('bundles.on') : t('bundles.off');
+    chip.title = t('gameboost.chipHint');
+  }
+  // Prima di lanciare: se attivo, mostra le app da chiudere. Ritorna sempre (anche se l'utente salta o chiude).
+  function beforeLaunch() {
+    return new Promise(async (resolve) => {
+      if (!supported || !settings.gameBoost) return resolve();
+      let r; try { r = await A.gameBoost.scan(); } catch { r = null; }
+      if (!r || !r.ok || !r.apps || !r.apps.length) return resolve();
+      const picked = new Set();
+      const total = h('b', { class: 'gb-total' });
+      const go = h('button', { class: 'btn primary', type: 'button' });
+      const refresh = () => {
+        const mem = r.apps.filter((a) => picked.has(a.key)).reduce((s, a) => s + a.memBytes, 0);
+        total.textContent = picked.size ? t('gameboost.freed', { m: fmtMem(mem) }) : t('gameboost.none');
+        go.textContent = picked.size ? t('gameboost.closeAndPlay', { n: picked.size }) : t('gameboost.playOnly');
+        $$('.gb-app', list).forEach((el) => el.classList.toggle('on', picked.has(el.dataset.key)));
+      };
+      const list = h('div', { class: 'gb-list' }, r.apps.map((a) => {
+        const cb = h('input', { type: 'checkbox', 'aria-label': a.label });
+        cb.onchange = () => { cb.checked ? picked.add(a.key) : picked.delete(a.key); refresh(); };
+        return h('label', { class: 'gb-app', 'data-key': a.key }, cb,
+          h('span', { class: 'gb-ico', html: ICON[catIco[a.category]] || ICON.grid }),
+          h('span', { class: 'gb-txt' }, h('b', { text: a.label }), h('small', { text: [t(`gameboost.cat.${a.category}`), a.title && a.title !== a.label ? a.title : ''].filter(Boolean).join(' · ') })),
+          h('span', { class: 'gb-mem', text: fmtMem(a.memBytes) }));
+      }));
+      let done = false;
+      const finish = () => { if (!done) { done = true; resolve(); } };
+      const box = $('#modal-box');
+      openModal({ wide: true,
+        head: h('div', { class: 'gb-head' }, h('div', { class: 'gb-head-ico', html: '<svg viewBox="0 0 24 24"><path d="M4.5 18.5a8 8 0 1 1 15 0"/><path d="m12 13.5 3.5-4"/><circle cx="12" cy="14" r="1.25"/></svg>' }),
+          h('div', {}, h('h2', { text: t('gameboost.title') }), h('p', { class: 'muted small', text: t('gameboost.sub') }))),
+        body: [list, h('div', { class: 'gb-foot' }, h('span', { class: 'gb-shield', html: '<svg viewBox="0 0 24 24"><path d="M12 3.5 5 6.5v5c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9v-5z"/><path d="m9 12 2 2 4-4"/></svg>' }),
+          h('small', { text: t('gameboost.safe') }), total)],
+        actions: [{ label: t('gameboost.skip'), run: finish }] });
+      const acts = $('.m-actions', box);
+      go.onclick = async () => {
+        if (!picked.size) { closeModal(); return finish(); }
+        go.disabled = true; go.textContent = t('gameboost.closing');
+        const c = await A.gameBoost.close({ keys: [...picked] });
+        if (c && c.ok && c.still && c.still.length) return askForce(c, finish);
+        closeModal();
+        if (c && c.ok && c.closed.length) toast(t('gameboost.closedToast', { n: c.closed.length }));
+        finish();
+      };
+      acts.append(go);
+      // chiudere il dialogo (Esc / clic fuori) = lancia senza chiudere nulla
+      const obs = new MutationObserver(() => { if ($('#modal').hidden) { obs.disconnect(); finish(); } });
+      obs.observe($('#modal'), { attributes: true, attributeFilter: ['hidden'] });
+      refresh();
+    });
+  }
+  // App che non si sono chiuse (es. restano nell'area di notifica): seconda conferma esplicita per forzare
+  function askForce(c, finish) {
+    const names = c.still.map((k) => k).join(', ');
+    openModal({ title: t('gameboost.stillTitle'), text: t('gameboost.stillText', { names }),
+      actions: [{ label: t('gameboost.leaveOpen'), run: finish },
+        { label: t('gameboost.force'), cls: 'danger', run: async () => { const f = await A.gameBoost.close({ keys: c.still, force: true }); if (f && f.ok) toast(t('gameboost.closedToast', { n: c.closed.length + f.closed.length })); finish(); } }] });
+    const obs = new MutationObserver(() => { if ($('#modal').hidden) { obs.disconnect(); finish(); } });
+    obs.observe($('#modal'), { attributes: true, attributeFilter: ['hidden'] });
+  }
+  if (A.gameBoost && A.gameBoost.onNotice) A.gameBoost.onNotice(({ key }) => toast(t(key)));
+  $('#gb-chip').onclick = async () => { await save({ gameBoost: !settings.gameBoost }); drawChip(); bindSettings(); toast(t(settings.gameBoost ? 'gameboost.onToast' : 'gameboost.offToast')); };
+  return { supported, beforeLaunch, drawChip };
+})();
+
+// ---------- Discord ----------
+const openDiscord = () => A.openExternal(DISCORD_URL);
+['#discord-side', '#discord-join', '#discord-about'].forEach((s) => { const el = $(s); if (el) el.onclick = openDiscord; });
 
 async function askInstall(hit, type, btn) {
   const p = profile();
@@ -1063,6 +1477,15 @@ function bindSettings() {
     };
   }
   $('#row-shortcut').hidden = A.platform !== 'win32';
+  // Game Boost: solo Windows (nascosto altrove)
+  $('#set-gameboost').hidden = !GameBoost.supported;
+  const gbMap = { '#set-gameboost-on': 'gameBoost', '#set-gameboost-power': 'gameBoostPowerPlan', '#set-gameboost-discord': 'gameBoostDiscord' };
+  for (const [sel, key] of Object.entries(gbMap)) {
+    $(sel).checked = !!settings[key];
+    $(sel).onchange = async (e) => { await save({ [key]: e.target.checked }); bindSettings(); GameBoost.drawChip(); };
+  }
+  $$('#set-gameboost .gb-sub').forEach((r) => r.classList.toggle('off', !settings.gameBoost));
+  $('#set-gameboost-power').disabled = !settings.gameBoost; $('#set-gameboost-discord').disabled = !settings.gameBoost;
   $('#set-after').value = settings.afterLaunch;
   $('#set-after').onchange = (e) => save({ afterLaunch: e.target.value });
   $('#set-jvm-args').value = settings.customJvmArgs || '';
@@ -1144,6 +1567,9 @@ const Palette = (() => {
     out.push({ group: t('palette.actions'), label: t('profiles.new'), ico: 'plus', run: () => openProfileEditor(null) });
     out.push({ group: t('palette.actions'), label: t('mods.tab.explore'), ico: 'cube', run: () => { modTab = 'explore'; showView('mods'); setTimeout(() => $('#explore-q').focus(), 50); } });
     out.push({ group: t('palette.actions'), label: t('mods.tab.packs'), ico: 'cube', run: () => { modTab = 'packs'; showView('mods'); } });
+    out.push({ group: t('palette.actions'), label: t('mods.tab.fps'), hint: profile().version, ico: 'cube', run: () => { modTab = 'fps'; showView('mods'); } });
+    out.push({ group: t('palette.actions'), label: t('discord.join'), hint: 'discord.gg', ico: 'users', run: () => openDiscord() });
+    if (GameBoost.supported) out.push({ group: t('nav.settings'), label: t('settings.group.gameboost'), ico: 'gear', run: () => { showView('settings'); $('#set-gameboost').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
     out.push({ group: t('palette.actions'), label: t('mods.tab.bundles'), ico: 'cube', run: () => { modTab = 'bundles'; showView('mods'); } });
     out.push({ group: t('palette.actions'), label: t('screens.openFolder'), ico: 'open', run: () => A.openScreensFolder(profile().id) });
     settings.profiles.forEach((p) => out.push({ group: t('nav.profiles'), label: p.name, hint: p.version, ico: 'grid', run: () => selectProfile(p.id) }));
