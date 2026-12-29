@@ -95,6 +95,20 @@ contextBridge.exposeInMainWorld('astral', {
   friends: {
     list: inv('friends:list'), request: inv('friends:request'), accept: inv('friends:accept'),
     decline: inv('friends:decline'), remove: inv('friends:remove'), invite: inv('friends:invite'),
-    dismiss: inv('friends:dismiss'), join: inv('friends:join')
-  }
+    dismiss: inv('friends:dismiss'), join: inv('friends:join'),
+    // v1.6: accesso agli amici con l'account Minecraft (handshake Mojang), privacy
+    status: inv('friends:status'), signIn: inv('friends:signin'), signOut: inv('friends:signout'), applyPrivacy: inv('privacy:apply')
+  },
+  // v1.6: chat 1:1 con gli amici (polling)
+  chat: { messages: inv('chat:messages'), send: inv('chat:send'), read: inv('chat:read') },
+  // v1.6: crash report (consenso, redazione, invio)
+  crash: { send: inv('crash:send'), copy: inv('crash:copy'), openFolder: inv('crash:openFolder'), onSent: on('crash:sent') },
+  // v1.6: benchmark FPS
+  bench: { history: inv('bench:history'), run: inv('bench:run'), remove: inv('bench:remove'), savePng: inv('bench:savePng'), copyPng: inv('bench:copyPng'), onProgress: on('bench:progress') },
+  // v1.6: Discord Rich Presence e stato del gioco (status.json)
+  rpc: { state: inv('rpc:state'), apply: inv('rpc:apply'), onState: on('rpc:state') },
+  gameStatus: inv('game:status'),
+  onGameStatus: on('game:status'),
+  // v1.6: stato Hypixel delle mod (elenco curato con fonti)
+  hypixel: { list: inv('hypixel:list') }
 });

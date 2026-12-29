@@ -42,6 +42,12 @@ const DEFAULTS = {
   gameBoost: false,          // v1.5: Game Boost (solo Windows, opt-in): propone di chiudere app non essenziali all'avvio
   gameBoostPowerPlan: false, // v1.5: piano energetico "Prestazioni elevate" durante la sessione (ripristinato dopo)
   gameBoostDiscord: false,   // v1.5: includere Discord tra le app che Game Boost può proporre di chiudere
+  crashAutoSend: false,      // v1.6: crash report inviati senza chiedere (spento = chiede ogni volta)
+  discordRpc: true,          // v1.6: Discord Rich Presence ("Astral Client" + stato del gioco)
+  discordRpcShowServer: true,// v1.6: mostrare su Discord il server in cui si gioca
+  friendsShowOnline: true,   // v1.6: gli amici vedono quando sono online
+  friendsShowServer: true,   // v1.6: gli amici vedono in quale server gioco
+  friendsAllowInvites: true, // v1.6: ricevere inviti nei server dagli amici
   background: null           // immagine di sfondo personalizzata (copiata in userData/backgrounds)
 };
 
@@ -108,7 +114,7 @@ function write(app, data) {
 }
 
 // Chiavi che il renderer può modificare direttamente (i profili passano da funzioni dedicate)
-const ALLOWED = ['showBadges', 'gameBoost', 'gameBoostPowerPlan', 'gameBoostDiscord', 'language', 'theme', 'ramMaxGB', 'width', 'height', 'fullscreen', 'startMaximized', 'optimizedJvm',
+const ALLOWED = ['crashAutoSend', 'discordRpc', 'discordRpcShowServer', 'friendsShowOnline', 'friendsShowServer', 'friendsAllowInvites', 'showBadges', 'gameBoost', 'gameBoostPowerPlan', 'gameBoostDiscord', 'language', 'theme', 'ramMaxGB', 'width', 'height', 'fullscreen', 'startMaximized', 'optimizedJvm',
   'customJvmArgs', 'afterLaunch', 'disableLauncherGpu', 'showLogs', 'desktopShortcut', 'server', 'servers', 'favorites',
   'recentServers', 'selectedProfile'];
 
@@ -132,7 +138,8 @@ function save(app, patch = {}) {
   next.servers = (Array.isArray(next.servers) ? next.servers : []).map(cleanServer).filter(Boolean).slice(0, 100);
   next.recentServers = (Array.isArray(next.recentServers) ? next.recentServers : []).map(cleanServer).filter(Boolean).slice(0, 8);
   next.favorites = (Array.isArray(next.favorites) ? next.favorites : []).filter((h) => typeof h === 'string' && HOST.test(h)).slice(0, 100);
-  for (const k of ['gameBoost', 'gameBoostPowerPlan', 'gameBoostDiscord']) next[k] = next[k] === true;
+  for (const k of ['gameBoost', 'gameBoostPowerPlan', 'gameBoostDiscord', 'crashAutoSend']) next[k] = next[k] === true;
+  for (const k of ['discordRpc', 'discordRpcShowServer', 'friendsShowOnline', 'friendsShowServer', 'friendsAllowInvites']) next[k] = next[k] !== false;
   if (!next.profiles.some((p) => p.id === next.selectedProfile)) next.selectedProfile = next.profiles[0].id;
   write(app, next);
   return next;

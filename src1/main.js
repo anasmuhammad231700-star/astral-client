@@ -2,7 +2,7 @@
 // Login Microsoft ufficiale (msmc) + download legale da Mojang (minecraft-launcher-core)
 // + Fabric + mod di performance scaricate da Modrinth al momento del lancio.
 // Tutto l'accesso al disco passa da qui (il renderer è isolato: contextIsolation + niente Node).
-const { app, BrowserWindow, ipcMain, shell, safeStorage, Menu, dialog, clipboard, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, safeStorage, Menu, dialog, clipboard, screen, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { Auth } = require('msmc');
@@ -27,6 +27,13 @@ const inst = require('./src/lib/instance');
 const { download } = require('./src/lib/net');
 const { ensureShortcuts } = require('./src/lib/shortcuts');
 const updaterLib = require('./src/lib/updater');
+// v1.6
+const crashLib = require('./src/lib/crash');
+const benchmarkLib = require('./src/lib/benchmark');
+const presenceLib = require('./src/lib/presence');
+const discordRpcLib = require('./src/lib/discordRpc');
+const hypixelLib = require('./src/lib/hypixel');
+const astralApiLib = require('./src/lib/astralApi');
 
 // Versione che sta girando davvero (quella inclusa o quella aggiornata da bootstrap.js)
 const PKG = require('./package.json');
@@ -66,6 +73,7 @@ const toJavaMem = (gb) => `${Math.max(512, Math.round(gb * 2) * 512)}M`;
 let mainWindow = null;
 let gameState = 'idle';          // idle | launching | running
 let lastLaunch = null;           // { profileId, mcVersion, customId, root, logPath }
+const closeWaiters = [];         // v1.6: chi aspetta la chiusura del gioco (benchmark)
 
 function createWindow() {
   Menu.setApplicationMenu(null);
@@ -446,11 +454,14 @@ function recordRecent(settings, server) {
 }
 
 // ---------------- GIOCA ----------------
-async function launchGame({ profileId, repairFirst = false, autoFixed = false } = {}) {
+// v1.6: opzioni extra per il benchmark FPS -> { seconds, versionOverride, fpsBoostOverride } (solo in memoria, nulla viene salvato)
+async function launchGame({ profileId, repairFirst = false, autoFixed = false, bench = null } = {}) {
   if (gameState !== 'idle') return { ok: false, error: 'already_running' };
   gameState = 'launching';
   const settings = settingsStore.load(app);
-  const profile = profileById(settings, profileId);
+  const baseProfile = profileById(settings, profileId);
+  const profile = bench ? { ...baseProfile, ...(bench.versionOverride ? { version: bench.versionOverride } : {}), ...(bench.fpsBoostOverride ? { fpsBoost: bench.fpsBoostOverride } : {}) } : baseProfile;
+  const launchStartedAt = Date.now();
   // "Gioca sempre questo profilo con questo account" (come Lunar)
   const all = accounts.publicList(app);
   const acc = (profile.accountUuid && all.list.find((a) => a.uuid === profile.accountUuid)) || accounts.current(app);
@@ -569,11 +580,14 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false } 
       version: { number: mcVersion, type: 'release', ...(customId ? { custom: customId } : {}) },
       memory: { max: xmx, min: xms },
       window: win,
-      customArgs: [...(settings.optimizedJvm ? optimizedJvmArgs(autoJavaMajor) : []), ...parseJvmArgs(settings.customJvmArgs)],
+      customArgs: [...(settings.optimizedJvm ? optimizedJvmArgs(autoJavaMajor) : []), ...parseJvmArgs(settings.customJvmArgs),
+        ...(bench ? [benchmarkLib.jvmFlag(bench.seconds)] : [])],
       overrides: { detached: false, gameDirectory: gameDir, ...(nativesDir ? { natives: nativesDir } : {}) },
-      ...(settings.server && !offline ? { quickPlay: quickPlayFor(mcVersion, settings.server) } : {})
+      // benchmark: niente ingresso diretto nel server (la misura la fa la mod, nel menu/mondo di prova)
+      ...(settings.server && !offline && !bench ? { quickPlay: quickPlayFor(mcVersion, settings.server) } : {})
     };
-    if (settings.server && !offline) recordRecent(settings, settings.server);
+    if (settings.server && !offline && !bench) recordRecent(settings, settings.server);
+    if (bench) pushLog(`[Astral] Benchmark: ${benchmarkLib.jvmFlag(bench.seconds)} (FPS Boost ${profile.fpsBoost && profile.fpsBoost.on ? 'on' : 'off'})\n`);
 
     launcher.on('progress', (e) => {
       if (!e.total) return;
@@ -585,7 +599,7 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false } 
       if (gameState !== 'running') {
         gameState = 'running';
         progress('running', 100);
-        try { presenceInfo = { state: 'game', version: mcVersion, server: settings.server && !offline ? serverString(settings.server) : '' }; sendPresence(); } catch {}
+        try { GameStatus.start({ gameDir, mcVersion, startedAt: launchStartedAt, plannedServer: settings.server && !offline && !bench ? serverString(settings.server) : '' }); } catch (e) { console.warn('status', e.message); }
         if (settings.afterLaunch === 'hide') mainWindow?.hide();
         if (settings.afterLaunch === 'minimize') mainWindow?.minimize();
       }
@@ -593,15 +607,20 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false } 
     launcher.on('close', (code) => {
       gameState = 'idle';
       gameboost.restorePowerPlan().catch(() => {});
-      presenceInfo = { state: 'launcher', version: '', server: '' }; sendPresence();
+      try { GameStatus.stop(); } catch {}
       try { sharedCfg.persist(root, gameDir, mcVersion); } catch (e) { console.warn('shared persist', e.message); }
       pushLog(`\n[Astral] exit code ${code}\n`);
       logStream.end();
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.show();
       else return app.quit();
-      send('launch:closed', { code });
-      // Crash: se il log dice quale mod è colpevole, la togliamo e riavviamo una volta da soli
-      if (code !== 0 && code !== null && !autoFixed && profile.useFabric) {
+      send('launch:closed', { code, bench: !!bench });
+      for (const w of closeWaiters.splice(0)) { try { w({ code, gameDir, startedAt: launchStartedAt, mcVersion }); } catch {} }
+      // v1.6: crash = exit code != 0 oppure crash-reports/*.txt o hs_err_pid*.log nuovi
+      let artifacts = { crashReport: null, hsErr: null };
+      try { artifacts = crashLib.findArtifacts({ gameDir, root, sinceMs: launchStartedAt }); } catch {}
+      const crashed = crashLib.isCrash(code, artifacts);
+      // Crash: se il log dice quale mod è colpevole, la togliamo e riavviamo una volta da soli (mai durante un benchmark)
+      if (code !== 0 && code !== null && !autoFixed && !bench && profile.useFabric) {
         let blamed = [];
         try { blamed = modcheck.blameFromLog({ gameDir, logText: tail.join('\n') }); } catch (e) { console.warn('blame', e.message); }
         if (blamed.length) {
@@ -610,9 +629,13 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false } 
           return;
         }
       }
-      // Crash: exit code diverso da 0 -> finestra con le ultime righe del log
-      if (code !== 0 && code !== null) {
-        send('launch:crash', { code, tail: tail.slice(-40).join('\n'), logPath });
+      // Crash: finestra con le ultime righe del log + report redatto (inviato solo con il consenso)
+      if (crashed) {
+        let report = null;
+        try { report = CrashReports.prepare({ code, gameDir, root, sinceMs: launchStartedAt, logTail: tail, mcVersion, javaPath, artifacts }); }
+        catch (e) { console.warn('crash report', e.message); }
+        send('launch:crash', { code, tail: tail.slice(-40).join('\n'), logPath, report, bench: !!bench });
+        if (report && settingsStore.load(app).crashAutoSend === true) CrashReports.send(report.id).then((r) => send('crash:sent', r)).catch(() => {});
       }
     });
 
@@ -936,22 +959,7 @@ ipcMain.handle('packs:openFolder', wrap((_e, profileId) => {
 }));
 
 
-// ---- Amici / stato online / party ----
-const social = require('./src/lib/social').create({
-  getAccount: () => accounts.current(app),
-  resolveAuthorization
-});
-let presenceInfo = { state: 'launcher', version: '', server: '' };
-function serverString(sv) { return sv && sv.host ? `${sv.host}${sv.port && sv.port !== 25565 ? ':' + sv.port : ''}` : ''; }
-async function sendPresence() {
-  try {
-    const acc = accounts.current(app);
-    if (!acc || acc.type === 'offline') return;
-    await social.presence(presenceInfo);
-  } catch (e) { /* offline o senza account premium: niente stato */ }
-}
-setTimeout(sendPresence, 8000);
-setInterval(sendPresence, 60000);
+// ---- Amici / stato online / party: v1.6 in src/lib/astralApi.js (sezione in fondo al file) ----
 const fwrap = (fn) => async (...a) => { try { return { ok: true, data: await fn(...a) }; } catch (e) { return { ok: false, error: e.message }; } };
 // Badge di grado Astral (v1.4): il proprio account Microsoft e' verificato; gli altri solo se il Worker li conferma
 const badges = require('./src/lib/badges').create(app);
@@ -965,22 +973,320 @@ ipcMain.handle('badges:resolve', fwrap((_e, items) => {
   });
   return badges.resolve(list);
 }));
-ipcMain.handle('friends:list', fwrap(() => social.list()));
-ipcMain.handle('friends:request', fwrap((_e, name) => social.request(name)));
-ipcMain.handle('friends:accept', fwrap((_e, uuid) => social.accept(uuid)));
-ipcMain.handle('friends:decline', fwrap((_e, uuid) => social.decline(uuid)));
-ipcMain.handle('friends:remove', fwrap((_e, uuid) => social.remove(uuid)));
-ipcMain.handle('friends:dismiss', fwrap((_e, uuid) => social.dismiss(uuid)));
-ipcMain.handle('friends:invite', fwrap((_e, uuid) => {
+
+// =====================================================================================================
+// v1.6: crash report, benchmark FPS, Discord Rich Presence, amici & chat (Worker Astral), stato Hypixel
+// =====================================================================================================
+
+// Traduzioni anche nel processo principale (Discord RPC): stessi file del renderer, una lingua alla volta
+const I18N = (() => {
+  const out = {};
+  try { for (const f of fs.readdirSync(path.join(__dirname, 'src', 'i18n'))) if (f.endsWith('.json')) out[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(__dirname, 'src', 'i18n', f), 'utf8')); } catch {}
+  return out;
+})();
+function mainT() {
   const s = settingsStore.load(app);
-  const server = presenceInfo.server || serverString(s.server);
-  if (!server) throw new Error('no_server');
+  const lang = I18N[s.language] ? s.language : (I18N[(app.getLocale() || 'en').slice(0, 2)] ? (app.getLocale() || 'en').slice(0, 2) : 'en');
+  const dict = I18N[lang] || {};
+  return (key, params = {}) => String(dict[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => (params[k] ?? ''));
+}
+const knownIdentities = () => {
+  const list = accounts.publicList(app).list;
+  return { names: list.map((a) => a.name).filter(Boolean), uuids: list.map((a) => a.uuid).filter(Boolean) };
+};
+
+// ---------------- Token Astral (sessione amici/chat), cifrato con il portachiavi del sistema ----------------
+const sessionFile = () => path.join(app.getPath('userData'), 'astral-session.json');
+let sessionMem = null;
+const sessionStore = {
+  get() {
+    if (sessionMem) return sessionMem;
+    try {
+      const d = JSON.parse(fs.readFileSync(sessionFile(), 'utf8'));
+      if (!d || !d.enc || !safeStorage.isEncryptionAvailable()) return null;
+      sessionMem = JSON.parse(safeStorage.decryptString(Buffer.from(d.enc, 'base64')));
+      return sessionMem;
+    } catch { return null; }
+  },
+  set(v) {
+    sessionMem = v;
+    try {   // senza cifratura del sistema il token resta solo in memoria (si rifà l'accesso al prossimo avvio)
+      if (safeStorage.isEncryptionAvailable()) fs.writeFileSync(sessionFile(), JSON.stringify({ enc: safeStorage.encryptString(JSON.stringify(v)).toString('base64') }));
+    } catch {}
+  },
+  clear() { sessionMem = null; try { fs.unlinkSync(sessionFile()); } catch {} }
+};
+
+// Token Minecraft dell'account (stesso rinnovo msmc del gioco e delle skin); il token resta sul PC, va solo a Mojang
+const astralApi = astralApiLib.create({
+  getAccount: () => accounts.current(app),
+  getMinecraftToken: async (acc) => {
+    if (acc.type === 'offline') throw new Error('premium_required');
+    try { return await mcTokenFor(acc.uuid); }
+    catch (e) { throw new Error(e.message === 'skin_network' ? 'offline' : (e.message === 'skin_offline' ? 'premium_required' : e.message)); }
+  },
+  store: sessionStore
+});
+
+// ---------------- Crash report ----------------
+const CrashReports = (() => {
+  const pending = new Map();   // id locale -> { payload, preview, files, sent }
+  function prepare(opts) {
+    const r = crashLib.buildReport({ ...opts, launcherVersion: RUNNING_VERSION, platform: process.platform, arch: process.arch, known: knownIdentities() });
+    const id = `c${Date.now().toString(36)}`;
+    pending.set(id, { ...r, sent: null, gameDir: opts.gameDir, root: opts.root });
+    for (const k of [...pending.keys()].slice(0, -5)) pending.delete(k);
+    return { id, summary: r.summary, preview: r.preview, bytes: Buffer.byteLength(r.preview), hasCrashReport: !!r.payload.crashReport, hasHsErr: !!r.payload.hsErr };
+  }
+  async function send(id) {
+    const p = pending.get(id);
+    if (!p) throw new Error('crash_unknown');
+    if (p.sent) return { id, reportId: p.sent };
+    // il payload inviato è esattamente quello mostrato all'utente (già redatto quando è stato creato)
+    const res = await astralApi.sendCrash(p.payload);
+    p.sent = res.id;
+    return { id, reportId: res.id };
+  }
+  return { prepare, send, get: (id) => pending.get(id) };
+})();
+ipcMain.handle('crash:send', fwrap(async (_e, q) => {
+  if (q && q.always === true) settingsStore.save(app, { crashAutoSend: true });
+  return CrashReports.send(String(q && q.id));
+}));
+ipcMain.handle('crash:copy', fwrap((_e, id) => {
+  const p = CrashReports.get(String(id));
+  if (!p) throw new Error('crash_unknown');
+  clipboard.writeText(p.preview.slice(0, 400000));
+  return true;
+}));
+ipcMain.handle('crash:openFolder', fwrap((_e, id) => {
+  const p = CrashReports.get(String(id));
+  const root = gameRoot();
+  let target = p && p.files && (p.files.crashReport || p.files.hsErr);
+  if (target && inst.isInside(root, target)) { shell.showItemInFolder(target); return true; }
+  const dir = inst.logsDir(root);
+  fs.mkdirSync(dir, { recursive: true }); shell.openPath(dir); return true;
+}));
+
+// ---------------- Stato del gioco (status.json della mod) -> Discord + amici ----------------
+const GameStatus = (() => {
+  let cur = null;      // { gameDir, mcVersion, startedAt, plannedServer, status }
+  let timer = null;
+  function read() {
+    if (!cur) return;
+    let st = null;
+    try { st = presenceLib.parseStatus(fs.readFileSync(path.join(cur.gameDir, 'astral', 'status.json'), 'utf8')); } catch { st = null; }
+    // file di una sessione precedente: ignorato
+    if (st && st.updatedAt && st.updatedAt < cur.startedAt - 5000) st = null;
+    const key = JSON.stringify(st && { s: st.state, v: st.server, f: st.fresh });
+    if (key !== cur.key) { cur.key = key; cur.status = st; onChange(); }
+  }
+  function onChange() { Rpc.update(); Social.heartbeat(); send('game:status', snapshot()); }
+  function snapshot() { return { running: !!cur, mcVersion: cur ? cur.mcVersion : '', status: cur ? cur.status : null }; }
+  return {
+    start(o) { cur = { ...o, status: null, key: '' }; clearInterval(timer); timer = setInterval(read, 5000); read(); onChange(); },
+    stop() { clearInterval(timer); timer = null; cur = null; onChange(); },
+    snapshot,
+    get: () => cur
+  };
+})();
+
+// ---------------- Discord Rich Presence ----------------
+const DISCORD_APP_ID = '1586071862822047918';
+const DISCORD_INVITE = 'https://discord.gg/xtnah3SAXJ';
+const Rpc = (() => {
+  let client = null; let state = 'off'; let retry = null; let lastAct = '';
+  const enabled = () => settingsStore.load(app).discordRpc !== false;
+  async function ensure() {
+    if (!enabled()) return false;
+    if (client && client.isConnected()) return true;
+    if (state === 'connecting') return false;
+    state = 'connecting';
+    client = discordRpcLib.create({ clientId: DISCORD_APP_ID });
+    client.on('close', () => { state = 'disconnected'; lastAct = ''; send('rpc:state', { state }); });
+    const ok = await client.connect().catch(() => false);
+    state = ok ? 'connected' : 'unavailable';
+    send('rpc:state', { state });
+    return ok;
+  }
+  async function update() {
+    if (!enabled()) return;
+    if (!(await ensure())) return;
+    const s = settingsStore.load(app);
+    const g = GameStatus.get();
+    const act = presenceLib.activityFor({
+      status: g && g.status, gameRunning: !!g, launcherVersion: RUNNING_VERSION, mcVersion: g && g.mcVersion,
+      showServer: s.discordRpcShowServer !== false, startedAt: g && g.startedAt, joinUrl: DISCORD_INVITE
+    }, mainT());
+    const key = JSON.stringify(act);
+    if (key === lastAct) return;
+    try { await client.setActivity(act); lastAct = key; } catch (e) { console.warn('rpc', e.message); }
+  }
+  async function disable() {
+    lastAct = '';
+    if (client) { try { await client.clearActivity(); } catch {} client.close(); }
+    client = null; state = 'off'; send('rpc:state', { state });
+  }
+  function startLoop() {
+    clearInterval(retry);
+    // Discord aperto dopo il launcher: nuovo tentativo ogni 30 s (connessione locale, nessuna rete)
+    retry = setInterval(() => { if (enabled() && !(client && client.isConnected())) { state = 'off'; update(); } }, 30000);
+    update();
+  }
+  return { update, disable, startLoop, state: () => state };
+})();
+app.whenReady().then(() => setTimeout(() => Rpc.startLoop(), 3000));
+app.on('before-quit', () => { Rpc.disable().catch(() => {}); });
+ipcMain.handle('rpc:state', () => ({ state: Rpc.state(), enabled: settingsStore.load(app).discordRpc !== false }));
+ipcMain.handle('rpc:apply', async () => {
+  const s = settingsStore.load(app);
+  if (s.discordRpc === false) await Rpc.disable(); else await Rpc.update();
+  return { state: Rpc.state(), enabled: s.discordRpc !== false };
+});
+
+// ---------------- Amici, presenza, inviti, chat ----------------
+const Social = (() => {
+  let lastBeat = 0; let beating = false;
+  const privacy = () => { const s = settingsStore.load(app); return { showOnline: s.friendsShowOnline !== false, showServer: s.friendsShowServer !== false }; };
+  async function heartbeat(force = false) {
+    if (beating || (!force && Date.now() - lastBeat < 15000 && !GameStatus.get())) return;
+    if (!astralApi.isSignedIn()) return;   // l'accesso agli amici lo decide l'utente (pagina Amici)
+    beating = true;
+    try {
+      const g = GameStatus.get();
+      const p = presenceLib.friendPresence({ status: g && g.status, gameRunning: !!g, mcVersion: g && g.mcVersion }, privacy());
+      await astralApi.presence(p);
+      lastBeat = Date.now();
+    } catch (e) { /* Worker offline: riprova al prossimo giro */ }
+    finally { beating = false; }
+  }
+  return { heartbeat };
+})();
+// heartbeat ogni 60 s (la presenza scade dopo 90 s sul Worker)
+setInterval(() => Social.heartbeat(true), 60000);
+app.whenReady().then(() => setTimeout(() => Social.heartbeat(true), 8000));
+
+// Errori: codice stabile per il renderer (worker_offline / worker_unavailable / premium_required / ...)
+const awrap = (fn) => async (...a) => {
+  try { return { ok: true, data: await fn(...a) }; }
+  catch (e) { return { ok: false, error: (e && (e.code || e.message)) || 'error', ...(e && e.detail ? e.detail : {}) }; }
+};
+ipcMain.handle('friends:status', awrap(async () => {
+  const acc = accounts.current(app);
+  return { signedIn: astralApi.isSignedIn(), account: acc ? { uuid: acc.uuid, name: acc.name, type: acc.type } : null };
+}));
+ipcMain.handle('friends:signin', awrap(async () => { const r = await astralApi.signIn(); Social.heartbeat(true); return r; }));
+ipcMain.handle('friends:signout', awrap(() => astralApi.signOut()));
+ipcMain.handle('friends:list', awrap(async () => {
+  const d = await astralApi.friends();
+  // inviti: senza "Accetta inviti" non si mostrano (l'invito resta sul Worker e scade da solo)
+  if (settingsStore.load(app).friendsAllowInvites === false) d.invites = [];
+  else if (!d.invites.length) { try { d.invites = await astralApi.invites(); } catch { /* elenco inviti nel /v1/friends o non disponibile */ } }
+  try { const un = await astralApi.unread(); for (const f of d.friends) f.unread = un[f.uuid] || f.unread || 0; } catch {}
+  return d;
+}));
+ipcMain.handle('friends:request', awrap((_e, name) => astralApi.request(name)));
+ipcMain.handle('friends:accept', awrap((_e, uuid) => astralApi.accept(uuid)));
+ipcMain.handle('friends:decline', awrap((_e, uuid) => astralApi.decline(uuid)));
+ipcMain.handle('friends:remove', awrap((_e, uuid) => astralApi.remove(uuid)));
+ipcMain.handle('friends:dismiss', awrap((_e, id) => astralApi.dismissInvite(id)));
+// Invita al MIO server: quello in cui sono adesso (status.json) oppure la destinazione scelta in Home
+ipcMain.handle('friends:invite', awrap((_e, uuid) => {
+  const s = settingsStore.load(app);
+  const g = GameStatus.get();
+  const live = g && g.status && g.status.fresh && g.status.state === 'multiplayer' ? g.status.server : '';
+  const server = live || serverString(s.server);
+  if (!server) throw Object.assign(new Error('no_server'), { code: 'no_server' });
   const prof = settingsStore.currentProfile(s);
-  return social.invite(uuid, server, presenceInfo.version || (prof && prof.version) || '');
+  return astralApi.invite(uuid, server, (g && g.mcVersion) || (prof && prof.version) || '');
 }));
-// Entra nel server dell'invito: lo imposta come destinazione (poi il renderer avvia il gioco)
-ipcMain.handle('friends:join', fwrap((_e, server) => {
+// Entra nel server dell'invito: lo imposta come destinazione; il renderer avvia il gioco.
+// 1.21.11 / 26.4 -> --quickPlayMultiplayer, 1.8.9 -> --server/--port (quickPlayFor)
+ipcMain.handle('friends:join', awrap((_e, server, version) => {
   const m = /^([a-z0-9.\-]{1,70})(?::(\d{1,5}))?$/i.exec(String(server || ''));
-  if (!m) throw new Error('bad_server');
-  return settingsStore.save(app, { server: { name: m[1], host: m[1], port: Number(m[2]) || 25565 } });
+  if (!m) throw Object.assign(new Error('bad_server'), { code: 'bad_server' });
+  const settings = settingsStore.save(app, { server: { name: presenceLib.serverName(m[1]) || m[1], host: m[1], port: Number(m[2]) || 25565 } });
+  const prof = settingsStore.currentProfile(settings);
+  const v = typeof version === 'string' && ['1.8.9', '1.21.11', '26.4'].includes(version) ? version : null;
+  return { settings, versionMismatch: v && prof && prof.version !== v ? v : null, mode: quickPlayFor((prof && prof.version) || '1.21.11', { host: m[1], port: Number(m[2]) || 25565 }).type };
 }));
+ipcMain.handle('chat:messages', awrap((_e, uuid, after) => astralApi.messages(uuid, after)));
+ipcMain.handle('chat:send', awrap((_e, uuid, body) => astralApi.send(uuid, body)));
+ipcMain.handle('chat:read', awrap((_e, uuid, lastId) => astralApi.markRead(uuid, lastId)));
+ipcMain.handle('game:status', () => GameStatus.snapshot());
+ipcMain.handle('privacy:apply', () => { Social.heartbeat(true); return true; });
+
+// ---------------- Benchmark FPS ----------------
+const benchDir = () => app.getPath('userData');
+let benchRunning = false;
+function waitForClose() {
+  let fn; const promise = new Promise((resolve) => { fn = resolve; closeWaiters.push(fn); });
+  return { promise, cancel: () => { const i = closeWaiters.indexOf(fn); if (i >= 0) closeWaiters.splice(i, 1); } };
+}
+async function runOneBenchmark({ profileId, version, fpsOn, seconds, step, steps }) {
+  const s = settingsStore.load(app);
+  const profile = profileById(s, profileId);
+  const prefs = perfmods.cleanPrefs(profile.fpsBoost);
+  const bench = { seconds, versionOverride: version, ...(fpsOn === null ? {} : { fpsBoostOverride: { ...prefs, on: fpsOn } }) };
+  send('bench:progress', { phase: 'launch', step, steps, fpsOn, version });
+  const closed = waitForClose();
+  const r = await launchGame({ profileId: profile.id, bench });
+  if (!r.ok) { closed.cancel(); throw Object.assign(new Error(r.error || 'launch_failed'), { code: r.error || 'launch_failed' }); }
+  send('bench:progress', { phase: 'measuring', step, steps, fpsOn, version, seconds });
+  const c = await closed.promise;
+  const res = benchmarkLib.findResult(c.gameDir, c.startedAt);
+  if (!res) throw Object.assign(new Error('bench_no_result'), { code: 'bench_no_result', exitCode: c.code });
+  return res;
+}
+ipcMain.handle('bench:history', awrap(() => ({ items: benchmarkLib.readHistory(benchDir()), seconds: benchmarkLib.DEFAULT_SECONDS })));
+ipcMain.handle('bench:remove', awrap((_e, id) => ({ items: benchmarkLib.removeHistory(benchDir(), String(id)) })));
+ipcMain.handle('bench:run', awrap(async (_e, q) => {
+  if (benchRunning || gameState !== 'idle') throw Object.assign(new Error('already_running'), { code: 'already_running' });
+  const s = settingsStore.load(app);
+  const profile = profileById(s, q && q.profileId);
+  const version = ['1.8.9', '1.21.11', '26.4'].includes(q && q.version) ? q.version : profile.version;
+  if (!profile.useFabric) throw Object.assign(new Error('bench_needs_fabric'), { code: 'bench_needs_fabric' });
+  const mode = q && q.mode === 'compare' ? 'compare' : 'single';
+  const seconds = benchmarkLib.DEFAULT_SECONDS;
+  benchRunning = true;
+  try {
+    if (mode === 'compare') {
+      // due avvii: prima senza FPS Boost, poi con; lo stato salvato del profilo non viene mai toccato
+      const off = await runOneBenchmark({ profileId: profile.id, version, fpsOn: false, seconds, step: 1, steps: 2 });
+      const on = await runOneBenchmark({ profileId: profile.id, version, fpsOn: true, seconds, step: 2, steps: 2 });
+      const item = benchmarkLib.addHistory(benchDir(), { mode, mcVersion: version, profileName: profile.name, off, on, compare: benchmarkLib.compare(off, on) });
+      return { item };
+    }
+    const fpsOn = !!(profile.fpsBoost && profile.fpsBoost.on);
+    const result = await runOneBenchmark({ profileId: profile.id, version, fpsOn: null, seconds, step: 1, steps: 1 });
+    const item = benchmarkLib.addHistory(benchDir(), { mode, mcVersion: version, profileName: profile.name, fpsBoost: fpsOn, result });
+    return { item };
+  } finally {
+    benchRunning = false;
+    send('bench:progress', { phase: 'done' });
+  }
+}));
+// Immagine condivisibile (PNG disegnato dal renderer su canvas): salva su file o copia negli appunti
+function pngFromDataUrl(dataUrl) {
+  const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
+  if (!m) throw Object.assign(new Error('bad_image'), { code: 'bad_image' });
+  const buf = Buffer.from(m[1], 'base64');
+  if (buf.length > 8 * 1024 * 1024 || buf.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') throw Object.assign(new Error('bad_image'), { code: 'bad_image' });
+  return buf;
+}
+ipcMain.handle('bench:savePng', awrap(async (_e, dataUrl, name) => {
+  const buf = pngFromDataUrl(dataUrl);
+  const safe = String(name || 'astral-benchmark').replace(/[^\w.\-]+/g, '-').slice(0, 60) + '.png';
+  const r = await dialog.showSaveDialog(mainWindow, { defaultPath: path.join(app.getPath('pictures'), safe), filters: [{ name: 'PNG', extensions: ['png'] }] });
+  if (r.canceled || !r.filePath) return { saved: false };
+  fs.writeFileSync(r.filePath, buf);
+  return { saved: true, file: path.basename(r.filePath) };
+}));
+ipcMain.handle('bench:copyPng', awrap((_e, dataUrl) => {
+  const img = nativeImage.createFromBuffer(pngFromDataUrl(dataUrl));
+  if (img.isEmpty()) throw Object.assign(new Error('bad_image'), { code: 'bad_image' });
+  clipboard.writeImage(img); return true;
+}));
+
+// ---------------- Hypixel: stato delle mod (elenco curato con fonti) ----------------
+ipcMain.handle('hypixel:list', () => hypixelLib.forUi());

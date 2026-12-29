@@ -44,7 +44,8 @@ const ICON_NAV = {
   home: '<svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg>',
   grid: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>',
   image: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.75"/><path d="m20.5 15.5-4.5-4.5-8.5 8"/></svg>',
-  users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.25"/><path d="M3.5 19.5c.7-3.1 2.9-4.75 5.5-4.75s4.8 1.65 5.5 4.75"/><circle cx="16.75" cy="9.25" r="2.5"/><path d="M16.5 14.75c2 .2 3.5 1.5 4 4.25"/></svg>'
+  users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.25"/><path d="M3.5 19.5c.7-3.1 2.9-4.75 5.5-4.75s4.8 1.65 5.5 4.75"/><circle cx="16.75" cy="9.25" r="2.5"/><path d="M16.5 14.75c2 .2 3.5 1.5 4 4.25"/></svg>',
+  gauge: '<svg viewBox="0 0 24 24"><path d="M4.5 18.5a8 8 0 1 1 15 0"/><path d="m12 13.5 3.5-4"/><circle cx="12" cy="14" r="1.25"/></svg>'
 };
 Object.assign(ICON, ICON_NAV);
 const icon = (name) => { const s = h('span', { html: ICON[name] }); return s.firstChild; };
@@ -74,7 +75,7 @@ const DEFAULT_VERSION = '1.21.11';
 const HUD_VERSIONS = SUPPORTED_VERSIONS.map((v) => v.id);
 const NEWS = [1, 2, 3, 4];
 const COLORS = ['#7c5cff', '#22d3ee', '#5b8cff', '#f472b6', '#34d399', '#fbbf24'];
-const VIEWS = ['home', 'profiles', 'mods', 'servers', 'screens', 'friends', 'settings'];
+const VIEWS = ['home', 'profiles', 'mods', 'servers', 'screens', 'bench', 'friends', 'settings'];
 
 // ---------- Stato ----------
 let settings = null;
@@ -166,6 +167,7 @@ function showView(name) {
   if (name === 'mods') renderMods();
   if (name === 'profiles') renderProfiles();
   if (name === 'friends') renderFriends(true);
+  if (name === 'bench') Bench.render();
   if (name === 'settings') RamMeter.start();
   Stars.toggle(name === 'home');
 }
@@ -546,23 +548,7 @@ if (A.onModsFixed) A.onModsFixed(({ removed = [], relaunch } = {}) => {
   toast(t(relaunch ? 'modfix.relaunch' : 'modfix.removed', { n: removed.length, names }));
 });
 
-// ---------- Crash ----------
-A.onCrash(({ code, tail }) => {
-  playing = false; updatePlay(); setStatus('status.crashed', { code }, 0);
-  const pre = h('pre', { class: 'crash-log', text: tail || t('crash.noLog') });
-  openModal({
-    wide: true,
-    head: h('div', { class: 'crash-head' }, h('div', { class: 'crash-ico', html: ICON.alert }),
-      h('div', {}, h('h2', { text: t('crash.title') }), h('p', { class: 'muted small', text: t('crash.code', { code }) }))),
-    body: [h('p', { class: 'muted small', text: t('crash.hint') }), pre],
-    actions: [
-      { label: t('crash.copy'), keep: true, run: async () => { await A.copy(tail || ''); toast(t('crash.copied')); } },
-      { label: t('crash.openLog'), keep: true, run: () => A.openLog() },
-      { label: t('common.close') },
-      { label: t('crash.repair'), cls: 'primary', run: repair }
-    ]
-  });
-});
+// ---------- Crash: finestra con consenso e report redatto in v16.js (Crash) ----------
 async function repair() {
   if (playing) return;
   playing = true; updatePlay(); showView('home');
@@ -784,7 +770,7 @@ function renderInstalled() {
       const cb = h('input', { type: 'checkbox' }); cb.checked = !!p.mods[slug]; cb.disabled = !p.useFabric;
       cb.onchange = () => saveProfile({ mods: { [slug]: cb.checked } });
       cols.append(h('div', { class: 'mod-item' + (available ? '' : ' na') },
-        h('div', { class: 'txt' }, h('b', { text: modName(slug) }), h('small', { text: available ? modDesc(slug) : t('mods.notForVersion', { v: p.version }) })),
+        h('div', { class: 'txt' }, h('b', {}, modName(slug), slug === 'fps-boost-mode' ? null : hypixelBadge({ source: 'modrinth', slug, title: modName(slug) }, { compact: true })), h('small', { text: available ? modDesc(slug) : t('mods.notForVersion', { v: p.version }) })),
         h('label', { class: 'switch' }, cb, h('span'))));
     }
     box.append(cols);
@@ -800,7 +786,7 @@ function renderInstalled() {
     const sub = pinnedElsewhere ? t('mb.pinnedOther', { v: m.mcVersion }) : m.dependency ? t('mods.isDependency') : (m.filename || m.slug);
     cols.append(h('div', { class: 'mod-item extra-item' + (pinnedElsewhere ? ' na' : '') },
       modIcon(m.icon, m.title || m.slug, 'ex-ico'),
-      h('div', { class: 'txt' }, h('b', {}, m.title || m.slug, up ? h('span', { class: 'tag latest', text: t('mb.updateTag') }) : null), h('small', { text: sub })),
+      h('div', { class: 'txt' }, h('b', {}, m.title || m.slug, up ? h('span', { class: 'tag latest', text: t('mb.updateTag') }) : null, hypixelBadge({ source: src, id: m.projectId, slug: m.slug, title: m.title }, { compact: true })), h('small', { text: sub })),
       ModBrowser.srcBadge(src),
       up ? h('button', { class: 'btn small primary', text: t('mb.update'), onclick: (e) => ModBrowser.install({ id: m.projectId, source: src, title: m.title || m.slug }, e.currentTarget, true) }) : null,
       h('button', { class: 'icon-btn', title: t('mods.uninstall'), html: ICON.trash, onclick: async () => {
@@ -926,7 +912,7 @@ const ModBrowser = (() => {
         h('div', { class: 'mb-title' }, h('b', { text: hit.title }), updateFor(hit.id) ? h('span', { class: 'tag latest', text: t('mb.updateTag') }) : null),
         h('span', { class: 'by', text: hit.author ? t('mods.by', { a: hit.author }) : SRC_NAME[hit.source] }),
         h('p', { text: hit.description }),
-        h('div', { class: 'mb-chips' }, (hit.categories || []).slice(0, 2).map((c) => h('span', { class: 'mb-chip', text: catLabel(c) }))),
+        h('div', { class: 'mb-chips' }, hypixelBadge({ source: hit.source, id: hit.id, slug: hit.slug, title: hit.title }, { compact: true }), (hit.categories || []).slice(0, 2).map((c) => h('span', { class: 'mb-chip', text: catLabel(c) }))),
         h('div', { class: 'foot' },
           h('div', { class: 'mb-meta' }, h('small', { class: 'dl', title: t('mb.downloads') }, icon('download'), fmtNum(hit.downloads)),
             hit.updated ? h('small', { class: 'dl', title: t('mb.updated') }, icon('refresh'), relTime(hit.updated)) : null),
@@ -1496,6 +1482,7 @@ function bindSettings() {
   $('#bg-state').textContent = settings.background ? t('settings.backgroundCustom') : t('settings.backgroundDefault');
   $('#bg-reset').disabled = !settings.background;
   applyBackground();
+  V16Settings.bind();   // v1.6: crash report, Discord, privacy amici, stato CurseForge
 }
 // ---------- Sfondo personalizzato ----------
 // Percorso locale -> URL file:// (consentito dalla CSP img-src)
@@ -1560,7 +1547,7 @@ const Palette = (() => {
   const input = $('#palette-q'); const list = $('#palette-list');
   function build() {
     const out = [];
-    const navIco = { home: 'home', profiles: 'grid', mods: 'cube', servers: 'server', screens: 'image', friends: 'users', settings: 'gear' };
+    const navIco = { home: 'home', profiles: 'grid', mods: 'cube', servers: 'server', screens: 'image', bench: 'gauge', friends: 'users', settings: 'gear' };
     VIEWS.forEach((v) => out.push({ group: t('palette.pages'), label: t(`nav.${v}`), ico: navIco[v], run: () => showView(v) }));
     out.push({ group: t('palette.actions'), label: t('home.play'), hint: profile().name, ico: 'play', run: () => launch() });
     out.push({ group: t('palette.actions'), label: t('account.addAnother'), ico: 'user', run: () => login() });
@@ -1681,6 +1668,8 @@ function renderAll() {
   renderAccounts(); renderHome(); renderServers(); renderProfiles(); bindSettings();
   if (currentView === 'mods') renderMods();
   if (currentView === 'screens') renderScreens();
+  if (currentView === 'bench') Bench.draw();
+  if (currentView === 'friends') renderFriends(false);
 }
 
 // ---------- Avvio ----------
@@ -1726,107 +1715,13 @@ function renderAll() {
 })();
 
 
-// ---------- Amici, stato online e party ----------
-const Friends = { data: null, seenInvites: new Set(), timer: null };
-function friendErr(code) {
-  const k = `friends.err.${code}`;
-  const v = t(k);
-  return v && v !== k ? v : (code === 'premium_required' || code === 'offline' ? t('friends.premiumOnly') : t('friends.err.generic'));
-}
-async function friendsCall(fn, ...a) {
-  const r = await fn(...a);
-  if (!r || !r.ok) { toast(friendErr(r && r.error), true); return null; }
-  return r.data;
-}
-function friendStatus(f) {
-  if (!f.online) return h('span', { class: 'f-status off', text: t('friends.offline') });
-  const where = f.state === 'game' ? `${t('friends.inGame')}${f.version ? ' · ' + f.version : ''}${f.server ? ' · ' + f.server : ''}` : t('friends.inLauncher');
-  return h('span', { class: `f-status ${f.state === 'game' ? 'game' : 'on'}`, text: where });
-}
-// rank dal Worker (v1.4) oppure, con il Worker precedente, dal launcher per gli amici online (presenza verificata)
+// ---------- Amici, stato online e party: v1.6 in v16.js (Social: accesso Mojang, elenco, inviti, chat) ----------
+// rank dal Worker (v1.4) oppure, per gli amici online, dal launcher (presenza verificata)
 function friendBadge(f) {
   const rank = f.rank || Badges.ranks[uuidKey(f.uuid)] || (f.online ? 'user' : null);
   const b = rankBadge(rank);
   return b ? [b] : [];
 }
-function friendRow(f, ...actions) {
-  return h('div', { class: 'f-row' },
-    h('img', { class: 'f-head', src: `https://mc-heads.net/avatar/${f.uuid}/40`, alt: '', loading: 'lazy' }),
-    h('div', { class: 'f-main' }, h('div', { class: 'f-name' }, h('b', { text: f.name }), ...friendBadge(f)), friendStatus(f)),
-    h('div', { class: 'f-actions' }, ...actions));
-}
-function fBtn(label, cls, fn) {
-  return h('button', { class: `btn small ${cls}`, text: t(label), onclick: async (e) => { e.currentTarget.disabled = true; await fn(); renderFriends(false); } });
-}
-async function renderFriends(showSkeleton) {
-  const body = $('#friends-body');
-  if (!body) return;
-  if (showSkeleton && !Friends.data) { body.replaceChildren(skeletons(3)); }
-  const r = await A.friends.list();
-  if (!r || !r.ok) {
-    body.replaceChildren(h('div', { class: 'empty-state', text: friendErr(r && r.error) }));
-    return;
-  }
-  const d = Friends.data = r.data;
-  askBadges((d.friends || []).filter((f) => !f.rank && f.online).map((f) => ({ uuid: f.uuid, online: true })), () => renderFriends(false));
-  updateFriendsBadge();
-  const sections = [];
-  if (d.invites && d.invites.length) {
-    sections.push(h('h3', { text: t('friends.invites') }),
-      ...d.invites.map((inv) => h('div', { class: 'f-row invite' },
-        h('img', { class: 'f-head', src: `https://mc-heads.net/avatar/${inv.from}/40`, alt: '' }),
-        h('div', { class: 'f-main' }, h('b', { text: t('friends.inviteFrom', { name: inv.name, server: inv.server }) }), h('span', { class: 'f-status game', text: inv.version || '' })),
-        h('div', { class: 'f-actions' },
-          fBtn('friends.join', 'primary', async () => {
-            const ok = await friendsCall(A.friends.join, inv.server);
-            if (!ok) return;
-            await A.friends.dismiss(inv.from);
-            settings = await A.getSettings(); renderHome(); showView('home'); launch();
-          }),
-          fBtn('friends.decline', 'ghost', () => A.friends.dismiss(inv.from))))));
-  }
-  if (d.incoming.length) {
-    sections.push(h('h3', { text: t('friends.requests') }),
-      ...d.incoming.map((f) => friendRow(f,
-        fBtn('friends.accept', 'primary', async () => { if (await friendsCall(A.friends.accept, f.uuid)) toast(t('friends.nowFriends')); }),
-        fBtn('friends.decline', 'ghost', () => friendsCall(A.friends.decline, f.uuid)))));
-  }
-  const sorted = [...d.friends].sort((a, b) => (b.online - a.online) || ((b.state === 'game') - (a.state === 'game')) || a.name.localeCompare(b.name));
-  sections.push(h('h3', { text: `${t('friends.list')} · ${sorted.filter((f) => f.online).length}/${sorted.length}` }));
-  if (!sorted.length) sections.push(h('div', { class: 'empty-state', text: t('friends.empty') }));
-  sections.push(...sorted.map((f) => friendRow(f,
-    ...(f.online && f.state === 'game' && f.server ? [fBtn('friends.join', 'primary', async () => {
-      if (!(await friendsCall(A.friends.join, f.server))) return;
-      settings = await A.getSettings(); renderHome(); showView('home'); launch();
-    })] : []),
-    fBtn('friends.invite', 'ghost', async () => { if (await friendsCall(A.friends.invite, f.uuid)) toast(t('friends.inviteSent')); }),
-    fBtn('friends.remove', 'danger', () => friendsCall(A.friends.remove, f.uuid)))));
-  if (d.outgoing.length) {
-    sections.push(h('h3', { text: t('friends.sent') }),
-      ...d.outgoing.map((f) => friendRow(f, fBtn('friends.cancel', 'ghost', () => friendsCall(A.friends.remove, f.uuid)))));
-  }
-  body.replaceChildren(...sections);
-}
-function updateFriendsBadge() {
-  const d = Friends.data; const b = $('#friends-badge');
-  if (!d || !b) return;
-  const n = (d.incoming || []).length + (d.invites || []).length;
-  b.hidden = !n; b.textContent = n;
-  for (const inv of d.invites || []) {
-    const key = inv.from + inv.t;
-    if (!Friends.seenInvites.has(key)) { Friends.seenInvites.add(key); if (currentView !== 'friends') toast(t('friends.inviteFrom', { name: inv.name, server: inv.server })); }
-  }
-}
-$('#friend-add')?.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const inp = $('#friend-name'); const name = inp.value.trim();
-  if (!/^[A-Za-z0-9_]{2,16}$/.test(name)) { toast(t('friends.err.player_not_found'), true); return; }
-  const r = await friendsCall(A.friends.request, name);
-  if (r) { inp.value = ''; toast(t(r.friend ? 'friends.nowFriends' : 'friends.requestSent')); renderFriends(false); }
-});
-// controllo leggero in background: inviti e richieste nuove (ogni 30 s, 10 s se la pagina è aperta)
-setInterval(() => { if (currentView === 'friends' || document.visibilityState === 'visible') renderFriends(false).catch(() => {}); }, 30000);
-setTimeout(() => renderFriends(false).catch(() => {}), 5000);
 
 
 // ---------- Tema del launcher ----------

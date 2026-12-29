@@ -39,6 +39,9 @@
         <button class="nav-item" data-view="screens">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.75"/><path d="m20.5 15.5-4.5-4.5-8.5 8"/></svg>
           <span data-i18n="nav.screens"></span></button>
+        <button class="nav-item" data-view="bench">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 18.5a8 8 0 1 1 15 0"/><path d="m12 13.5 3.5-4"/><circle cx="12" cy="14" r="1.25"/></svg>
+          <span data-i18n="nav.bench"></span></button>
         <button class="nav-item" data-view="friends">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.25"/><path d="M3.5 19.5c.7-3.1 2.9-4.75 5.5-4.75s4.8 1.65 5.5 4.75"/><circle cx="16.75" cy="9.25" r="2.5"/><path d="M16.5 14.75c2 .2 3.5 1.5 4 4.25"/></svg>
           <span data-i18n="nav.friends"></span><b class="nav-badge" id="friends-badge" hidden></b></button>
@@ -256,6 +259,14 @@
           <div class="shot-grid" id="shot-grid"></div>
         </section>
 
+        <!-- ===== BENCHMARK FPS (v1.6) ===== -->
+        <section class="view" id="view-bench">
+          <div class="view-head">
+            <div><h2 data-i18n="bench.title"></h2><p class="muted" data-i18n="bench.sub"></p></div>
+          </div>
+          <div id="bench-body"></div>
+        </section>
+
         <!-- ===== AMICI ===== -->
         <section class="view" id="view-friends">
           <div class="view-head">
@@ -340,6 +351,32 @@
             <div class="set-row gb-safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 5 6.5v5c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9v-5z"/><path d="m9 12 2 2 4-4"/></svg><small data-i18n="settings.gameBoostSafe"></small></div>
           </div>
 
+          <div class="set-group" id="set-social">
+            <h3 data-i18n="settings.group.social"></h3>
+            <div class="set-row"><div><b data-i18n="social.account"></b><small data-i18n="social.accountHint"></small></div>
+              <div class="row-gap" id="social-account"></div></div>
+            <div class="set-row"><div><b data-i18n="social.showOnline"></b><small data-i18n="social.showOnlineHint"></small></div>
+              <label class="switch"><input type="checkbox" id="set-fr-online" /><span></span></label></div>
+            <div class="set-row gb-sub"><div><b data-i18n="social.showServer"></b><small data-i18n="social.showServerHint"></small></div>
+              <label class="switch"><input type="checkbox" id="set-fr-server" /><span></span></label></div>
+            <div class="set-row"><div><b data-i18n="social.allowInvites"></b><small data-i18n="social.allowInvitesHint"></small></div>
+              <label class="switch"><input type="checkbox" id="set-fr-invites" /><span></span></label></div>
+          </div>
+
+          <div class="set-group" id="set-discord">
+            <h3 data-i18n="settings.group.discord"></h3>
+            <div class="set-row"><div><b data-i18n="rpc.setting"></b><small data-i18n="rpc.settingHint"></small><small class="st-line" id="rpc-state"></small></div>
+              <label class="switch"><input type="checkbox" id="set-rpc" /><span></span></label></div>
+            <div class="set-row gb-sub"><div><b data-i18n="rpc.showServer"></b><small data-i18n="rpc.showServerHint"></small></div>
+              <label class="switch"><input type="checkbox" id="set-rpc-server" /><span></span></label></div>
+          </div>
+
+          <div class="set-group" id="set-crash">
+            <h3 data-i18n="settings.group.crash"></h3>
+            <div class="set-row"><div><b data-i18n="crash.setting"></b><small data-i18n="crash.settingHint"></small></div>
+              <label class="switch"><input type="checkbox" id="set-crash-auto" /><span></span></label></div>
+          </div>
+
           <div class="set-group" id="set-java">
             <h3 data-i18n="settings.group.java"></h3>
             <div class="set-row"><div><b data-i18n="settings.jvm"></b><small data-i18n="settings.jvmHint"></small></div>
@@ -366,6 +403,7 @@
               <b>Astral Client <span id="about-version" class="muted"></span></b>
               <p class="muted small" data-i18n="about.legal"></p>
               <p class="muted small" data-i18n="about.privacy"></p>
+              <p class="small about-cf"><span class="muted">CurseForge</span> <span class="st-line" id="cf-status"></span></p>
               <p class="note small" data-i18n="about.smartscreen"></p>
               <button class="btn ghost small about-discord" id="discord-about" type="button"><span data-i18n="discord.join"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5h5.5V10M19.5 4.5 11 13"/></svg></button>
             </div>
@@ -398,5 +436,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="i18n.js"></script>
   <script src="renderer.js"></script>
+  <script src="v16.js"></script>
 </body>
 </html>
