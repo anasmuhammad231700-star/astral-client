@@ -1185,8 +1185,10 @@ const Social = (() => {
     beating = true;
     try {
       const g = GameStatus.get();
-      const p = presenceLib.friendPresence({ status: g && g.status, gameRunning: !!g, mcVersion: g && g.mcVersion }, privacy());
-      await astralApi.presence(p);
+      const pv = privacy();
+      const p = presenceLib.friendPresence({ status: g && g.status, gameRunning: !!g, mcVersion: g && g.mcVersion }, pv);
+      // impostazione "nascondi server": anche il Worker la riceve (hideServer=true -> il server non viene mai condiviso)
+      await astralApi.presence(p, { hideServer: pv.showServer === false });
       lastBeat = Date.now();
     } catch (e) { /* Worker offline: riprova al prossimo giro */ }
     finally { beating = false; }
@@ -1213,7 +1215,7 @@ ipcMain.handle('friends:list', awrap(async () => {
   // inviti: senza "Accetta inviti" non si mostrano (l'invito resta sul Worker e scade da solo)
   if (settingsStore.load(app).friendsAllowInvites === false) d.invites = [];
   else if (!d.invites.length) { try { d.invites = await astralApi.invites(); } catch { /* elenco inviti nel /v1/friends o non disponibile */ } }
-  try { const un = await astralApi.unread(); for (const f of d.friends) f.unread = un[f.uuid] || f.unread || 0; } catch {}
+  // i messaggi non letti arrivano già in /v1/social/friends (campo unread di ogni amico)
   return d;
 }));
 ipcMain.handle('friends:request', awrap((_e, name) => astralApi.request(name)));
