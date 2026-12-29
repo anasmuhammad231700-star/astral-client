@@ -78,6 +78,11 @@ const BLOCKED_IDS = new Set([
   'pWXJaKrX', // vanillahud (Polyfrost)
   'SIRG6coC', // vignettetweaks (requires OneConfig/Polyfrost)
 ]);
+// File (sha1) che richiedono OneConfig nel fabric.mod.json anche se i metadati Modrinth non lo dicono
+// (verificato aprendo i jar del catalogo il 2026-12-29)
+const BLOCKED_FILE_SHA1 = new Set([
+  '54784110a28d29189e03514a8558e628800621b3', // BetterHurtCam 1.15.3+mc1.8.9-ornithe: depends oneconfig >=1.1.12
+]);
 const NAME_RE = /polyfrost|one-?config|one-?client|onelauncher|polyui/i;
 const URL_RE = /^https:\/\/(github\.com|objects\.githubusercontent\.com)\/polyfrost\//i;
 // id mod in fabric.mod.json che indicano OneConfig/Polyfrost (o una dipendenza obbligatoria da loro)
@@ -101,7 +106,7 @@ function requiresBlocked(version) {
 function isBlockedBundleFile(f) {
   if (!f) return false;
   const name = String(f.path || f.filename || '').split('/').pop();
-  return isBlockedProject({ id: f.project, name: f.name, title: f.title, url: f.url }) || NAME_RE.test(name);
+  return isBlockedProject({ id: f.project, name: f.name, title: f.title, url: f.url }) || NAME_RE.test(name) || BLOCKED_FILE_SHA1.has(String(f.sha1 || ''));
 }
 
 // Legge fabric.mod.json da un jar (Fabric / Legacy Fabric / Ornithe usano lo stesso file)

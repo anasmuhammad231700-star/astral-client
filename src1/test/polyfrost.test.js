@@ -26,6 +26,7 @@ const res = (code, body) => ({ ok: code === 200, status: code, json: async () =>
     { path: 'mods/autotext-0.1.2.jar', url: 'https://github.com/Polyfrost/AutoText/releases/download/0.1.2/autotext.jar' },
     { project: 'NNAgCjsB', path: 'mods/entityculling.jar', url: 'https://cdn.modrinth.com/data/NNAgCjsB/x.jar' }] },
   { id: 2, name: 'OneClient [OneConfig]', category: 'Polyfrost', files: [{ project: 'AibBIVmj', path: 'mods/OneConfig.jar' }] }] } } };
+  dirty.versions['1.21.11'].bundles[0].files.push({ id: 'betterhurtcam', project: 'DQKdq5re', path: 'mods/BetterHurtCam-1.15.3+mc1.8.9-ornithe.jar', url: 'https://cdn.modrinth.com/data/DQKdq5re/versions/LkOyvGps/BetterHurtCam-1.15.3%2Bmc1.8.9-ornithe.jar', sha1: '54784110a28d29189e03514a8558e628800621b3' });   // fabric.mod.json requires oneconfig
   const clean = bundles.sanitize(dirty);
   assert.deepStrictEqual(clean.versions['1.21.11'].bundles.map((b) => [b.name, b.files.map((f) => f.project)]), [['Astral HUD', ['NNAgCjsB']]]);
   console.log('ok  sanitize: OneConfig, OneConfig dependents and Polyfrost GitHub jars dropped, empty packs removed, renamed "Astral <cat>"');

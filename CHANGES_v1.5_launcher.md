@@ -34,6 +34,11 @@ Right Shift e mostra OneClient). Ora OneConfig, le mod Polyfrost e quelle che le
 browser, FPS Boost, dipendenze), a ogni avvio i loro jar vengono spostati in `mods-disabled-polyfrost/` (mai cancellati, le mod
 dell'utente restano), i pacchetti si chiamano "Pacchetti Astral" e non resta nessuna scritta OneClient. Test: `test/polyfrost.test.js`.
 
+**Follow-up (29 Dec 2026).** Opening every jar of the pack catalog (all versions) found one more file that requires OneConfig in its
+`fabric.mod.json` while Modrinth's metadata does not say so: BetterHurtCam 1.15.3+mc1.8.9-ornithe (QoL 1.8.9, now 8 mods). Removed
+from the data and blocked by sha1 in `polyfrost.js` (`BLOCKED_FILE_SHA1`). / Aprendo tutti i jar del catalogo è emerso un altro file
+che richiede OneConfig (BetterHurtCam 1.8.9 Ornithe): tolto dai dati e bloccato per sha1.
+
 ---------------------------------------------------------------------------------------------------
 ## 1. Mod browser (Mod > Esplora / Explore)
 
