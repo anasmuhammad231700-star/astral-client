@@ -1063,11 +1063,14 @@ const astralApi = astralApiLib.create({
 const CrashReports = (() => {
   const pending = new Map();   // id locale -> { payload, preview, files, sent }
   function prepare(opts) {
-    const r = crashLib.buildReport({ ...opts, launcherVersion: RUNNING_VERSION, platform: process.platform, arch: process.arch, known: knownIdentities() });
+    // versione della mod Astral: dal jar nella cartella mods dell'istanza (senza jar: session.json, dentro buildReport)
+    let modVersion = null;
+    try { const j = fs.readdirSync(path.join(opts.gameDir, 'mods')).find((f) => /^astral-hud-[\d.]+-mc/.test(f)); if (j) modVersion = /^astral-hud-([\d.]+)-mc/.exec(j)[1]; } catch {}
+    const r = crashLib.buildReport({ modVersion, ...opts, launcherVersion: RUNNING_VERSION, platform: process.platform, arch: process.arch, known: knownIdentities() });
     const id = `c${Date.now().toString(36)}`;
     pending.set(id, { ...r, sent: null, gameDir: opts.gameDir, root: opts.root });
     for (const k of [...pending.keys()].slice(0, -5)) pending.delete(k);
-    return { id, summary: r.summary, preview: r.preview, bytes: Buffer.byteLength(r.preview), hasCrashReport: !!r.payload.crashReport, hasHsErr: !!r.payload.hsErr };
+    return { id, summary: r.summary, preview: r.preview, bytes: Buffer.byteLength(r.preview), hasCrashReport: r.hasCrashReport, hasHsErr: r.hasHsErr };
   }
   async function send(id) {
     const p = pending.get(id);

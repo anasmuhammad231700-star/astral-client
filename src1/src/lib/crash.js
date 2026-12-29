@@ -58,41 +58,61 @@ function summarize(crashText, hsErrText, logTail) {
  * Report pronto per l'invio, già redatto. `known` = nomi/uuid degli account del launcher.
  * @returns {{ payload: object, preview: string, summary: object }}
  */
-function buildReport({ code, gameDir, root, sinceMs, logTail = [], mcVersion, launcherVersion, platform, arch, javaPath, known = {}, artifacts }) {
+const MAX_LOG_BYTES = 204800;     // limite del Worker per "log" (byte UTF-8, non caratteri)
+
+// Coda del testo entro maxBytes UTF-8 (il Worker vuole la fine del log se è più lungo), senza spezzare un carattere
+function tailBytes(text, maxBytes = MAX_LOG_BYTES) {
+  const buf = Buffer.from(String(text || ''), 'utf8');
+  if (buf.length <= maxBytes) return String(text || '');
+  let start = buf.length - maxBytes;
+  while (start < buf.length && (buf[start] & 0xc0) === 0x80) start++;   // salta i byte di continuazione
+  return buf.subarray(start).toString('utf8');
+}
+
+// Versione di Java: data dal chiamante, oppure letta da crash report / hs_err / percorso
+function guessJava(javaVersion, crashText, hsText, javaPath) {
+  if (javaVersion) return String(javaVersion);
+  const m = /^\s*Java Version:\s*([0-9][\w.+-]*)/m.exec(crashText || '') || /JRE version:[^(]*\(([0-9][\w.+-]*)/.exec(hsText || '')
+    || /(?:jdk|jre|java|zulu|temurin)[-_]?(\d{1,2}(?:\.\d+)*(?:\+\d+)?)/i.exec(String(javaPath || ''));
+  return m ? m[1] : 'unknown';
+}
+
+function buildReport({ code, gameDir, root, sinceMs, logTail = [], mcVersion, launcherVersion, platform, arch, osRelease, javaPath, javaVersion, modVersion, known = {}, artifacts }) {
   const a = artifacts || findArtifacts({ gameDir, root, sinceMs });
   const crashRaw = a.crashReport ? readHead(a.crashReport.path, MAX_CRASH) : '';
   const hsRaw = a.hsErr ? readHead(a.hsErr.path, MAX_HSERR) : '';
   const tailRaw = (Array.isArray(logTail) ? logTail : String(logTail || '').split(/\r?\n/)).slice(-MAX_TAIL_LINES).join('\n');
   const session = readJson(path.join(gameDir, 'astral', 'session.json'));
   const r = (s) => redact(s, known);
+  const sess = session ? redactObject(session, known) : null;
+  const crashText = crashRaw ? r(crashRaw) : ''; const hsText = hsRaw ? r(hsRaw) : ''; const tailText = r(tailRaw);
+  const summary = summarize(crashText, hsText, tailText);
+  // "log" = un unico testo: intestazione, session.json, crash report, hs_err, coda del log di avvio (tagliato dalla fine a 200 KB)
+  const log = tailBytes([
+    `exitCode: ${typeof code === 'number' ? code : null}`,
+    sess ? `session.json: ${JSON.stringify(sess)}` : 'session.json: -',
+    crashText ? `\n===== ${a.crashReport.name} =====\n${crashText}` : null,
+    hsText ? `\n===== ${a.hsErr.name} =====\n${hsText}` : null,
+    `\n===== latest log (tail) =====\n${tailText}`
+  ].filter((x) => x !== null).join('\n'));
+  const mv = modVersion || (sess && typeof sess.modVersion === 'string' ? sess.modVersion : null);
+  // payload esattamente nel formato del Worker (POST /v1/crash, work/ASTRAL_API_v1.6.md §3); consent lo aggiunge l'invio
   const payload = {
-    schema: 1,
-    exitCode: typeof code === 'number' ? code : null,
-    mcVersion: String(mcVersion || '').slice(0, 16),
-    launcherVersion: String(launcherVersion || '').slice(0, 16),
-    os: { platform: String(platform || process.platform).slice(0, 16), arch: String(arch || process.arch).slice(0, 16) },
-    java: javaPath ? r(String(javaPath)).slice(0, 300) : null,
-    session: session ? redactObject(session, known) : null,
-    crashReport: crashRaw ? { name: a.crashReport.name, text: r(crashRaw) } : null,
-    hsErr: hsRaw ? { name: a.hsErr.name, text: r(hsRaw) } : null,
-    logTail: r(tailRaw),
-    createdAt: new Date().toISOString()
+    launcherVersion: String(launcherVersion || 'unknown').slice(0, 32),
+    mcVersion: String(mcVersion || 'unknown').slice(0, 32),
+    modVersion: mv ? String(mv).slice(0, 64) : null,
+    os: r(`${platform || process.platform} ${osRelease || require('os').release()} ${arch || process.arch}`).slice(0, 64),
+    javaVersion: r(guessJava(javaVersion, crashText, hsText, javaPath)).slice(0, 64),
+    log
   };
-  payload.summary = summarize(payload.crashReport && payload.crashReport.text, payload.hsErr && payload.hsErr.text, payload.logTail);
-  return { payload, preview: previewText(payload), summary: payload.summary, files: { crashReport: a.crashReport && a.crashReport.path, hsErr: a.hsErr && a.hsErr.path } };
+  return { payload, preview: previewText(payload), summary, hasCrashReport: !!crashText, hasHsErr: !!hsText,
+    files: { crashReport: a.crashReport && a.crashReport.path, hsErr: a.hsErr && a.hsErr.path } };
 }
 
 // Testo mostrato all'utente in "Cosa viene inviato": esattamente i campi del payload
 function previewText(p) {
-  const parts = [
-    `exitCode: ${p.exitCode}`, `mcVersion: ${p.mcVersion}`, `launcherVersion: ${p.launcherVersion}`,
-    `os: ${p.os.platform} ${p.os.arch}`, p.java ? `java: ${p.java}` : null,
-    p.session ? `session.json: ${JSON.stringify(p.session)}` : 'session.json: -',
-    p.crashReport ? `\n===== ${p.crashReport.name} =====\n${p.crashReport.text}` : null,
-    p.hsErr ? `\n===== ${p.hsErr.name} =====\n${p.hsErr.text}` : null,
-    `\n===== latest log (tail) =====\n${p.logTail}`
-  ];
-  return parts.filter((x) => x !== null).join('\n');
+  return [`launcherVersion: ${p.launcherVersion}`, `mcVersion: ${p.mcVersion}`, `modVersion: ${p.modVersion || '-'}`,
+    `os: ${p.os}`, `javaVersion: ${p.javaVersion}`, '', p.log].join('\n');
 }
 
-module.exports = { findArtifacts, isCrash, buildReport, previewText, summarize, MAX_CRASH, MAX_HSERR };
+module.exports = { findArtifacts, isCrash, buildReport, previewText, summarize, tailBytes, MAX_CRASH, MAX_HSERR, MAX_LOG_BYTES };

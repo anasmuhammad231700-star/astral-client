@@ -21,6 +21,13 @@ assert.ok(crash.isCrash(0, a)); ok('crash file with exit 0 still counts as a cra
 const r = crash.buildReport({ code: 1, gameDir, root, sinceMs: start, logTail: ['[Astral] user Steve_123 at 10.0.0.2', 'Exception in thread "main" java.lang.RuntimeException: x'], mcVersion: '1.21.11', launcherVersion: '1.6.0', platform: 'win32', arch: 'x64', javaPath: 'C:\\Users\\Mario\\java.exe', known: { names: ['Steve_123'], uuids: ['069a79f444e94726a5befca90e38aaf5'] } });
 const all = JSON.stringify(r.payload);
 assert.ok(!/Steve_123|Mario|mario|10\.0\.0\.2|abcdefghijklmnop|069a79f4/i.test(all)); ok('payload fully redacted (name, user folders, IP, session token, uuid)');
-assert.strictEqual(r.payload.session.modVersion, '1.6.0'); assert.ok(!('username' in r.payload.session)); ok('session.json attached without identity keys');
+assert.deepStrictEqual(Object.keys(r.payload).sort(), ['javaVersion', 'launcherVersion', 'log', 'mcVersion', 'modVersion', 'os']); ok('payload has exactly the Worker fields (consent added on send)');
+assert.strictEqual(r.payload.modVersion, '1.6.0'); assert.ok(r.payload.log.includes('session.json:') && !r.payload.log.includes('"username"')); ok('modVersion from session.json; session.json in log without identity keys');
+assert.strictEqual(r.payload.mcVersion, '1.21.11'); assert.ok(/^win32 .+ x64$/.test(r.payload.os) && r.payload.os.length <= 64); assert.ok(r.payload.javaVersion && r.payload.javaVersion.length <= 64); ok('os / javaVersion strings within limits');
 assert.strictEqual(r.summary.description, 'Rendering overlay'); assert.ok(/IllegalStateException/.test(r.summary.exception)); ok('summary: description + first exception');
-assert.ok(r.preview.includes(r.payload.crashReport.text) && r.preview.includes(r.payload.hsErr.text) && r.preview.includes('exitCode: 1')); ok('preview shows exactly what is sent');
+assert.ok(r.payload.log.includes('Rendering overlay') && r.payload.log.includes('EXCEPTION_ACCESS_VIOLATION') && r.payload.log.includes('exitCode: 1')); ok('log combines crash report, hs_err, exit code');
+assert.ok(r.preview.endsWith(r.payload.log) && r.preview.includes('os: ' + r.payload.os)); ok('preview shows exactly what is sent');
+const big = 'é'.repeat(150000) + 'END';
+const tb = crash.tailBytes(big); assert.ok(Buffer.byteLength(tb) <= 204800 && tb.endsWith('END') && !tb.includes('\uFFFD')); ok('log tail cut to <= 204800 UTF-8 bytes without broken chars');
+const r2 = crash.buildReport({ code: 1, gameDir, root, sinceMs: start, logTail: Array.from({ length: 300 }, () => 'x'.repeat(1000)), mcVersion: '1.21.11', launcherVersion: '1.6.0', javaVersion: '21.0.5+11', modVersion: '0.7.0' });
+assert.ok(Buffer.byteLength(r2.payload.log) <= 204800); assert.strictEqual(r2.payload.javaVersion, '21.0.5+11'); assert.strictEqual(r2.payload.modVersion, '0.7.0'); ok('big log within limit; explicit javaVersion/modVersion');
