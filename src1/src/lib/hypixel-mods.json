@@ -1,0 +1,271 @@
+{
+ "_comment": "Astral Client - Hypixel status of mods. ONLY mods with a source are listed; every other mod is 'unverified' (Non verificata). 'named' = the mod is named in Hypixel's official policy; 'category' = the mod's only purpose matches an allowed/disallowed category described in that policy (quote included). Hypixel: all use of modifications is at your own risk and staff do not approve mods on request. Modrinth ids checked against api.modrinth.com on 2026-12-29.",
+ "schema": 1,
+ "checkedAt": "2026-12-29",
+ "policy": {
+  "title": "Hypixel Allowed Modifications",
+  "url": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+  "updated": "2023-02-03"
+ },
+ "sources": [
+  {
+   "title": "Hypixel Allowed Modifications",
+   "url": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications"
+  },
+  {
+   "title": "About the Hypixel Watchdog System",
+   "url": "https://support.hypixel.net/hc/en-us/articles/360019613300-About-the-Hypixel-Watchdog-System"
+  }
+ ],
+ "mods": [
+  {
+   "name": "ReplayMod",
+   "status": "allowed",
+   "basis": "named",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Gameplay Recorders - Replay Mod: Client modifications that allow for the recording and playback of gameplay, while also allowing for the changing of perspective during playback (but not in live gameplay).",
+   "modrinthId": "Nv2fQJo5",
+   "slug": "replaymod",
+   "titles": [
+    "ReplayMod",
+    "Replay Mod"
+   ]
+  },
+  {
+   "name": "OptiFine",
+   "status": "allowed",
+   "basis": "named",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Client Optimisation Mods - Optifine: Client modifications with the main goal of improving client FPS (Frames Per Second).",
+   "slug": "optifine",
+   "titles": [
+    "OptiFine"
+   ],
+   "note": "Also stated in the Watchdog FAQ: \"OptiFine is allowed as it's main purpose is to provide an FPS (Frames-Per-Second) boost to players.\" (https://support.hypixel.net/hc/en-us/articles/360019613300-About-the-Hypixel-Watchdog-System)"
+  },
+  {
+   "name": "Iris Shaders",
+   "status": "allowed",
+   "basis": "category",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Shaders - Shaders Mod, Sonic Ether's Unbelievable Shaders, etc.: Client modifications that change the visual appearance of the game to make it more aesthetically pleasing. [...] permitted provided they do not make changes to the game which affect the player's perspective of the game.",
+   "modrinthId": "YL57xq9U",
+   "slug": "iris",
+   "titles": [
+    "Iris Shaders",
+    "Iris"
+   ],
+   "note": "Shader loader: allowed only with standard shader packs that do not let you see through or around blocks."
+  },
+  {
+   "name": "Sodium",
+   "status": "allowed",
+   "basis": "category",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Client Performance Improvement Modifications: Modifications that simply seek to improve the performance of the Minecraft client without making changes to the game itself, such as those which improve the FPS of the Minecraft client.",
+   "modrinthId": "AANobbMI",
+   "slug": "sodium",
+   "titles": [
+    "Sodium"
+   ]
+  },
+  {
+   "name": "Entity Culling",
+   "status": "allowed",
+   "basis": "category",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Client Performance Improvement Modifications: Modifications that simply seek to improve the performance of the Minecraft client without making changes to the game itself, such as those which improve the FPS of the Minecraft client.",
+   "modrinthId": "NNAgCjsB",
+   "slug": "entityculling",
+   "titles": [
+    "Entity Culling",
+    "EntityCulling"
+   ]
+  },
+  {
+   "name": "ImmediatelyFast",
+   "status": "allowed",
+   "basis": "category",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Client Performance Improvement Modifications: Modifications that simply seek to improve the performance of the Minecraft client without making changes to the game itself, such as those which improve the FPS of the Minecraft client.",
+   "modrinthId": "5ZwdcRci",
+   "slug": "immediatelyfast",
+   "titles": [
+    "ImmediatelyFast"
+   ]
+  },
+  {
+   "name": "FerriteCore",
+   "status": "allowed",
+   "basis": "category",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Client Performance Improvement Modifications: Modifications that simply seek to improve the performance of the Minecraft client without making changes to the game itself, such as those which improve the FPS of the Minecraft client.",
+   "modrinthId": "uXXizFIs",
+   "slug": "ferrite-core",
+   "titles": [
+    "FerriteCore"
+   ]
+  },
+  {
+   "name": "Dynamic FPS",
+   "status": "allowed",
+   "basis": "category",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Client Performance Improvement Modifications: Modifications that simply seek to improve the performance of the Minecraft client without making changes to the game itself, such as those which improve the FPS of the Minecraft client.",
+   "modrinthId": "LQ3K71Q1",
+   "slug": "dynamic-fps",
+   "titles": [
+    "Dynamic FPS"
+   ]
+  },
+  {
+   "name": "More Culling",
+   "status": "allowed",
+   "basis": "category",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Client Performance Improvement Modifications: Modifications that simply seek to improve the performance of the Minecraft client without making changes to the game itself, such as those which improve the FPS of the Minecraft client.",
+   "modrinthId": "51shyZVL",
+   "slug": "moreculling",
+   "titles": [
+    "More Culling"
+   ]
+  },
+  {
+   "name": "Cull Leaves",
+   "status": "allowed",
+   "basis": "category",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Client Performance Improvement Modifications: Modifications that simply seek to improve the performance of the Minecraft client without making changes to the game itself, such as those which improve the FPS of the Minecraft client.",
+   "modrinthId": "GNxdLCoP",
+   "slug": "cull-leaves",
+   "titles": [
+    "Cull Leaves"
+   ]
+  },
+  {
+   "name": "VulkanMod",
+   "status": "allowed",
+   "basis": "category",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Client Performance Improvement Modifications: Modifications that simply seek to improve the performance of the Minecraft client without making changes to the game itself, such as those which improve the FPS of the Minecraft client.",
+   "modrinthId": "JYQhtZtO",
+   "slug": "vulkanmod",
+   "titles": [
+    "VulkanMod"
+   ]
+  },
+  {
+   "name": "Phosphor-Legacy",
+   "status": "allowed",
+   "basis": "category",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Client Performance Improvement Modifications: Modifications that simply seek to improve the performance of the Minecraft client without making changes to the game itself, such as those which improve the FPS of the Minecraft client.",
+   "modrinthId": "fLCmgUPa",
+   "slug": "phosphor-legacy",
+   "titles": [
+    "Phosphor-Legacy",
+    "Phosphor Legacy"
+   ]
+  },
+  {
+   "name": "ModernFix",
+   "status": "allowed",
+   "basis": "category",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Client Performance Improvement Modifications: Modifications that simply seek to improve the performance of the Minecraft client without making changes to the game itself, such as those which improve the FPS of the Minecraft client.",
+   "modrinthId": "nmDcB62a",
+   "slug": "modernfix",
+   "titles": [
+    "ModernFix"
+   ]
+  },
+  {
+   "name": "MenuFPSUnlocker",
+   "status": "allowed",
+   "basis": "category",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Client Performance Improvement Modifications: Modifications that simply seek to improve the performance of the Minecraft client without making changes to the game itself, such as those which improve the FPS of the Minecraft client.",
+   "modrinthId": "eACKl8af",
+   "slug": "menufpsunlocker",
+   "titles": [
+    "MenuFPSUnlocker"
+   ]
+  },
+  {
+   "name": "Exordium",
+   "status": "allowed",
+   "basis": "category",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Client Performance Improvement Modifications: Modifications that simply seek to improve the performance of the Minecraft client without making changes to the game itself, such as those which improve the FPS of the Minecraft client.",
+   "modrinthId": "DynYZEae",
+   "slug": "exordium",
+   "titles": [
+    "Exordium"
+   ]
+  },
+  {
+   "name": "BadOptimizations",
+   "status": "allowed",
+   "basis": "category",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Client Performance Improvement Modifications: Modifications that simply seek to improve the performance of the Minecraft client without making changes to the game itself, such as those which improve the FPS of the Minecraft client.",
+   "modrinthId": "g96Z4WVZ",
+   "slug": "badoptimizations",
+   "titles": [
+    "BadOptimizations"
+   ]
+  },
+  {
+   "name": "Nvidium",
+   "status": "allowed",
+   "basis": "category",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Client Performance Improvement Modifications: Modifications that simply seek to improve the performance of the Minecraft client without making changes to the game itself, such as those which improve the FPS of the Minecraft client.",
+   "modrinthId": "SfMw2IZN",
+   "slug": "nvidium",
+   "titles": [
+    "Nvidium"
+   ]
+  },
+  {
+   "name": "Xaero's Minimap",
+   "status": "disallowed",
+   "basis": "category",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Cosmetic HUD (Head-Up Display) Modifications: [...] HUDs adding armor and status effects, which are available to the player in their inventory screen, are permitted, while mini-maps, other player health/armor indicators, player distance/range, etc. are not.",
+   "modrinthId": "1bokaNcj",
+   "slug": "xaeros-minimap",
+   "titles": [
+    "Xaero's Minimap"
+   ],
+   "note": "Mini-map mod."
+  },
+  {
+   "name": "VoxelMap-Updated",
+   "status": "disallowed",
+   "basis": "category",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Cosmetic HUD (Head-Up Display) Modifications: [...] HUDs adding armor and status effects, which are available to the player in their inventory screen, are permitted, while mini-maps, other player health/armor indicators, player distance/range, etc. are not.",
+   "modrinthId": "wkzK5379",
+   "slug": "voxelmap-updated",
+   "titles": [
+    "VoxelMap-Updated",
+    "VoxelMap"
+   ],
+   "note": "Mini-map mod."
+  },
+  {
+   "name": "JourneyMap",
+   "status": "disallowed",
+   "basis": "category",
+   "source": "https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications",
+   "quote": "Cosmetic HUD (Head-Up Display) Modifications: [...] HUDs adding armor and status effects, which are available to the player in their inventory screen, are permitted, while mini-maps, other player health/armor indicators, player distance/range, etc. are not.",
+   "modrinthId": "lfHFW1mp",
+   "slug": "journeymap",
+   "titles": [
+    "JourneyMap"
+   ],
+   "note": "Mini-map mod."
+  }
+ ]
+}
