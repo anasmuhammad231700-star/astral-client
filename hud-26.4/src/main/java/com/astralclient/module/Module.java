@@ -84,7 +84,7 @@ public abstract class Module {
 
       // not registered with the vanilla options (keeps Controls clean); polled in AstralClient.tick
       this.toggleKey = new com.astralclient.setting.KeySetting("toggleKey", new net.minecraft.client.KeyMapping(
-         "key.astralclient.toggle." + this.id, com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD, -1, com.astralclient.util.Keys.CATEGORY));
+         "key.astralclient.toggle." + this.id, com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD, com.astralclient.util.Keys.UNBOUND, com.astralclient.util.Keys.CATEGORY));
       this.settings.add(this.toggleKey);
    }
 

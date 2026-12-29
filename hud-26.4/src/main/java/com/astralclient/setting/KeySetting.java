@@ -36,6 +36,10 @@ public class KeySetting extends Setting {
       if (this.pending != null) {
          try {
             Key k = InputConstants.getKey(this.pending);
+            // v1.5: astral.json from older builds can hold "key.keyboard.-1" (GLFW-style unbound); 26.x unbound is 0
+            if (k.getType() == Type.KEYBOARD && k.getValue() < 0) {
+               k = InputConstants.UNKNOWN;
+            }
             if (!k.getName().equals(this.binding.saveString())) {
                this.binding.setKey(k);
                KeyMapping.resetMapping();

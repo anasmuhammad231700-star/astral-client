@@ -17,7 +17,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 
 public class NametagModule extends Module {
-   public static final KeyMapping KEY = new KeyMapping("key.astralclient.nametags", Type.KEYBOARD, -1, com.astralclient.util.Keys.CATEGORY);
+   public static final KeyMapping KEY = new KeyMapping("key.astralclient.nametags", Type.KEYBOARD, com.astralclient.util.Keys.UNBOUND, com.astralclient.util.Keys.CATEGORY);
    public static final Identifier ICON_FONT = Identifier.fromNamespaceAndPath("astralclient", "icons");
    public static final Component STAR = Component.literal("\ue000").setStyle(Style.EMPTY.withFont(new net.minecraft.network.chat.FontDescription.Resource(ICON_FONT)));
    public static final Component CROWN = Component.literal("\ue001").setStyle(Style.EMPTY.withFont(new net.minecraft.network.chat.FontDescription.Resource(ICON_FONT)));
