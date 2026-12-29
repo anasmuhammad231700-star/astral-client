@@ -9,8 +9,8 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 
 public class StopwatchModule extends TextHudModule {
-   public static final KeyMapping TOGGLE = new KeyMapping("key.astralclient.stopwatch", Type.KEYBOARD, -1, com.astralclient.util.Keys.CATEGORY);
-   public static final KeyMapping RESET = new KeyMapping("key.astralclient.stopwatchReset", Type.KEYBOARD, -1, com.astralclient.util.Keys.CATEGORY);
+   public static final KeyMapping TOGGLE = new KeyMapping("key.astralclient.stopwatch", Type.KEYBOARD, com.astralclient.util.Keys.UNBOUND, com.astralclient.util.Keys.CATEGORY);
+   public static final KeyMapping RESET = new KeyMapping("key.astralclient.stopwatchReset", Type.KEYBOARD, com.astralclient.util.Keys.UNBOUND, com.astralclient.util.Keys.CATEGORY);
    private final KeySetting toggleKey = this.add(new KeySetting("toggleKey", TOGGLE));
    private final KeySetting resetKey = this.add(new KeySetting("resetKey", RESET));
    private long startNanos;

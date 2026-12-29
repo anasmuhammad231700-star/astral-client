@@ -16,6 +16,7 @@ import net.minecraft.client.gui.screen.TitleScreen;
  */
 public final class MenuKeyGuard {
    private static long lastPress;
+   private static boolean pendingOpen;
 
    private MenuKeyGuard() {
    }
@@ -27,10 +28,23 @@ public final class MenuKeyGuard {
       lastPress = System.currentTimeMillis();
       MinecraftClient mc = MinecraftClient.getInstance();
       if (mc.currentScreen == null) {
-         mc.setScreen(create(null));
+         // 1.8.9: MinecraftClient.tick hands this same key event to currentScreen.handleKeyboard() right after
+         // KeyBinding.onKeyPressed, so a menu opened here would see the menu key and close itself in the same tick.
+         // Open it at the end of the client tick instead (tickOpen), once the event has been fully processed.
+         pendingOpen = true;
          return true;
       }
       return false;
+   }
+
+   /** v1.5 (called from the END_CLIENT_TICK handler): opens the menu requested by the menu key press this tick. */
+   public static void tickOpen(MinecraftClient mc) {
+      if (pendingOpen) {
+         pendingOpen = false;
+         if (mc.currentScreen == null) {
+            mc.setScreen(create(null));
+         }
+      }
    }
 
    public static Screen create(Screen parent) {

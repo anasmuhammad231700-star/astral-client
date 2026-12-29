@@ -44,7 +44,7 @@ public class AutoTextModule extends Module {
 
    static {
       for (int i = 0; i < 4; i++) {
-         KEYS[i] = new KeyMapping("key.astralclient.autotext" + (i + 1), Type.KEYBOARD, -1, com.astralclient.util.Keys.CATEGORY);
+         KEYS[i] = new KeyMapping("key.astralclient.autotext" + (i + 1), Type.KEYBOARD, com.astralclient.util.Keys.UNBOUND, com.astralclient.util.Keys.CATEGORY);
       }
    }
 }

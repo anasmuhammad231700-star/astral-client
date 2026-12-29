@@ -6,7 +6,33 @@ import net.minecraft.resources.Identifier;
 public final class Keys {
    public static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("astralclient", "main"));
 
+   /**
+    * Unbound key value. 26.x uses SDL scancodes, where "unknown" is 0 (InputConstants.UNKNOWN), not GLFW's -1: a key
+    * mapping created with -1 makes vanilla KeyMapping.setAll() call InputConstants.isKeyDown(-1) when the mouse is grabbed
+    * (entering a world / closing a screen with the window focused) and crash with IndexOutOfBoundsException.
+    */
+   public static final int UNBOUND = 0;
+
    private Keys() {
+   }
+
+   /** Rebinds every keyboard mapping saved with a negative value (options.txt "key.keyboard.-1", older Astral builds) to unknown. */
+   public static void sanitizeUnbound(net.minecraft.client.Options options) {
+      if (options == null) {
+         return;
+      }
+      boolean changed = false;
+      for (KeyMapping km : options.keyMappings) {
+         com.mojang.blaze3d.platform.InputConstants.Key k = net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.getBoundKeyOf(km);
+         if (k != null && k.getType() == com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD && k.getValue() < 0) {
+            km.setKey(com.mojang.blaze3d.platform.InputConstants.UNKNOWN);
+            changed = true;
+         }
+      }
+      if (changed) {
+         KeyMapping.resetMapping();
+         options.save();
+      }
    }
 
    /** 26.x uses SDL3 scancodes: translate to the classic GLFW codes the screens were written against. */

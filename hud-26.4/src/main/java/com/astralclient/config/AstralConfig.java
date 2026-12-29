@@ -189,6 +189,7 @@ public final class AstralConfig {
             k.applyPending();
          }
       }
+      com.astralclient.util.Keys.sanitizeUnbound(net.minecraft.client.Minecraft.getInstance().options);
    }
 
    public static void save() {
