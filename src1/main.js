@@ -582,13 +582,13 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false, b
       memory: { max: xmx, min: xms },
       window: win,
       customArgs: [...(settings.optimizedJvm ? optimizedJvmArgs(autoJavaMajor) : []), ...parseJvmArgs(settings.customJvmArgs),
-        ...(bench ? [benchmarkLib.jvmFlag(bench.seconds)] : [])],
+        ...(bench ? benchmarkLib.jvmFlags(bench.seconds) : [])],
       overrides: { detached: false, gameDirectory: gameDir, ...(nativesDir ? { natives: nativesDir } : {}) },
       // benchmark: niente ingresso diretto nel server (la misura la fa la mod, nel menu/mondo di prova)
       ...(settings.server && !offline && !bench ? { quickPlay: quickPlayFor(mcVersion, settings.server) } : {})
     };
     if (settings.server && !offline && !bench) recordRecent(settings, settings.server);
-    if (bench) pushLog(`[Astral] Benchmark: ${benchmarkLib.jvmFlag(bench.seconds)} (FPS Boost ${profile.fpsBoost && profile.fpsBoost.on ? 'on' : 'off'})\n`);
+    if (bench) pushLog(`[Astral] Benchmark: ${benchmarkLib.jvmFlags(bench.seconds).join(' ')} (FPS Boost ${profile.fpsBoost && profile.fpsBoost.on ? 'on' : 'off'})\n`);
 
     launcher.on('progress', (e) => {
       if (!e.total) return;

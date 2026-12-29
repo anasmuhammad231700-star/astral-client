@@ -26,3 +26,12 @@ const it1 = b.addHistory(dir, { mode: 'single', mcVersion: '26.4', fpsBoost: fal
 const it2 = b.addHistory(dir, { mode: 'compare', mcVersion: '1.8.9', off, on, compare: c });
 let h = b.readHistory(dir); assert.deepStrictEqual(h.map((x) => x.id), [it2.id, it1.id]); ok('history: newest first, persisted');
 h = b.removeHistory(dir, it2.id); assert.deepStrictEqual(h.map((x) => x.id), [it1.id]); ok('history: delete');
+// real file written by Astral HUD 0.7.0 (1.21.11): frameTimeMs = avg number, frameTimes = samples
+{
+  const fx = require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'mod070-benchmark.json'), 'utf8');
+  const m = b.parseResult(fx);
+  assert.deepStrictEqual([m.avgFps, m.low1, m.low01, m.min, m.frameTimeMs, m.mcVersion, m.modVersion], [3.7, 1.8, 1.8, 1.8, 263.02, '1.21.11', '0.7.0']);
+  assert.ok(Array.isArray(m.frameTimes) && m.frameTimes.length === 37 && m.frameTimes[0] === 462.45); assert.strictEqual(m.settings.renderDistance, 16); assert.deepStrictEqual(m.perfMods, []);
+  ok('parse: real mod 0.7.0 file (avgFps, low1, low01, min, frameTimeMs, frameTimes, settings, perfMods)');
+  assert.deepStrictEqual(b.jvmFlags(30), ['-Dastral.benchmark=30', '-Dastral.benchmark.quit=true']); ok('launch flags: -Dastral.benchmark=30 -Dastral.benchmark.quit=true');
+}

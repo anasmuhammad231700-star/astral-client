@@ -1,5 +1,5 @@
 // v1.6 Stato di gioco dalla mod Astral (<gameDir>/astral/status.json) -> Discord Rich Presence e stato per gli amici.
-// status.json = { state: "menu" | "singleplayer" | "multiplayer", server, mcVersion, updatedAt }
+// status.json = { schema, state: "menu" | "singleplayer" | "multiplayer", server, showServer, mcVersion, modVersion, updatedAt }
 // updatedAt: millisecondi o ISO. Un file più vecchio di STALE_MS è considerato scaduto (gioco chiuso o bloccato).
 const STATE = ['menu', 'singleplayer', 'multiplayer'];
 const STALE_MS = 3 * 60 * 1000;
@@ -12,7 +12,8 @@ function parseStatus(data, now = Date.now()) {
   if (!state) return null;
   let server = typeof data.server === 'string' ? data.server.trim().toLowerCase() : '';
   if (server.endsWith(':25565')) server = server.slice(0, -6);
-  if (state !== 'multiplayer' || !HOST_RE.test(server)) server = '';
+  // showServer:false = l'utente ha nascosto il server nella mod: non si condivide (Discord e amici)
+  if (state !== 'multiplayer' || !HOST_RE.test(server) || data.showServer === false) server = '';
   const ts = typeof data.updatedAt === 'number' ? data.updatedAt : Date.parse(data.updatedAt);
   const updatedAt = Number.isFinite(ts) ? (ts < 1e12 ? ts * 1000 : ts) : null;   // accetta anche secondi
   const mcVersion = typeof data.mcVersion === 'string' && /^\d+(\.\d+){1,3}$/.test(data.mcVersion) ? data.mcVersion : null;

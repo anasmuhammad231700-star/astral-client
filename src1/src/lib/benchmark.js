@@ -11,19 +11,21 @@ const VERSION_RE = /^\d+(\.\d+){1,3}$/;
 const num = (v, d = 1) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 100000 ? Math.round(v * 10 ** d) / 10 ** d : null);
 const str = (v, n = 40) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n) : '');
 
-// Accetta il formato della mod: { avgFps, low1, low01, min, frameTimeMs, mcVersion, modVersion, settings, perfMods }.
-// frameTimeMs può essere un numero (media in ms) o un elenco di campioni in ms (per il grafico).
+// Formato della mod (0.7): { avgFps, low1, low01, min, max, frameTimeMs (media ms), frameTimes [ms], mcVersion, modVersion, settings, perfMods }.
 function parseResult(data) {
   if (typeof data === 'string') { try { data = JSON.parse(data); } catch { return null; } }
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
   const avgFps = num(data.avgFps);
   if (avgFps === null || avgFps <= 0) return null;
   let frameTimeMs = null; let frameTimes = null;
-  if (Array.isArray(data.frameTimeMs)) {
-    frameTimes = data.frameTimeMs.map((x) => num(x, 2)).filter((x) => x !== null && x > 0).slice(0, 20000);
-    if (frameTimes.length) frameTimeMs = Math.round((frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length) * 100) / 100;
+  // formato della mod 0.7: frameTimeMs = media (numero), frameTimes = campioni in ms; si accetta anche frameTimeMs come elenco
+  const samples = Array.isArray(data.frameTimes) ? data.frameTimes : (Array.isArray(data.frameTimeMs) ? data.frameTimeMs : null);
+  if (samples) {
+    frameTimes = samples.map((x) => num(x, 2)).filter((x) => x !== null && x > 0).slice(0, 20000);
     if (!frameTimes.length) frameTimes = null;
-  } else frameTimeMs = num(data.frameTimeMs, 2);
+  }
+  frameTimeMs = Array.isArray(data.frameTimeMs) ? null : num(data.frameTimeMs, 2);
+  if (frameTimeMs === null && frameTimes) frameTimeMs = Math.round((frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length) * 100) / 100;
   if (frameTimeMs === null) frameTimeMs = Math.round((1000 / avgFps) * 100) / 100;
   const low1 = num(data.low1); const low01 = num(data.low01); const min = num(data.min);
   const settings = data.settings && typeof data.settings === 'object' && !Array.isArray(data.settings)
@@ -35,6 +37,7 @@ function parseResult(data) {
     frameTimes: frameTimes ? downsample(frameTimes, 240) : null,
     mcVersion: VERSION_RE.test(str(data.mcVersion, 16)) ? str(data.mcVersion, 16) : null,
     modVersion: str(data.modVersion, 24) || null,
+    max: num(data.max), seconds: num(data.measuredSeconds, 2) ?? num(data.seconds, 0),
     settings, perfMods
   };
 }
@@ -98,5 +101,7 @@ function jvmFlag(seconds = DEFAULT_SECONDS) {
   const s = Math.max(10, Math.min(120, Math.round(Number(seconds) || DEFAULT_SECONDS)));
   return `-Dastral.benchmark=${s}`;
 }
+// Argomenti JVM del benchmark: durata + chiusura del gioco a fine misura (la mod legge astral.benchmark.quit)
+function jvmFlags(seconds = DEFAULT_SECONDS) { return [jvmFlag(seconds), '-Dastral.benchmark.quit=true']; }
 
-module.exports = { parseResult, findResult, compare, readHistory, addHistory, removeHistory, jvmFlag, downsample, DEFAULT_SECONDS };
+module.exports = { parseResult, findResult, compare, readHistory, addHistory, removeHistory, jvmFlag, jvmFlags, downsample, DEFAULT_SECONDS };

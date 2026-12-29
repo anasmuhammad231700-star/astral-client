@@ -25,3 +25,10 @@ assert.ok(p.activityFor({ gameRunning: false, launcherVersion: '1.6.0', joinUrl:
 assert.deepStrictEqual(p.friendPresence({ status: live, gameRunning: true }, { showOnline: true, showServer: false }), { state: 'multiplayer', mcVersion: '1.8.9', server: '' });
 assert.strictEqual(p.friendPresence({ status: live, gameRunning: true }, { showOnline: false }), null);
 assert.deepStrictEqual(p.friendPresence({ gameRunning: false }, {}), { state: 'launcher', mcVersion: '', server: '' }); ok('friend presence honours privacy (hide server / appear offline)');
+{ // real status.json from Astral HUD 0.7.0 + showServer:false
+  const fx = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'mod070-status.json'), 'utf8'));
+  const s = p.parseStatus(fx, fx.updatedAt + 1000);
+  assert.deepStrictEqual(s, { state: 'singleplayer', server: '', mcVersion: '1.21.11', updatedAt: fx.updatedAt, fresh: true });
+  assert.strictEqual(p.parseStatus({ schema: 1, state: 'multiplayer', server: 'play.hypixel.net', showServer: false, mcVersion: '1.8.9', updatedAt: now }, now).server, '');
+  ok('status.json from mod 0.7.0 parsed; showServer:false hides the server');
+}
