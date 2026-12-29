@@ -1,7 +1,7 @@
 {
   "name": "astral-client",
   "productName": "Astral Client",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Astral Client - launcher Minecraft Java leggero e premium (Fabric + mod di performance)",
   "main": "bootstrap.js",
   "author": "Astral Client Team",
