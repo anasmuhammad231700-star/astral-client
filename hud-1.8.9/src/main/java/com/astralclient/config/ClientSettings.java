@@ -39,13 +39,15 @@ public final class ClientSettings {
    public static final BoolSetting customMainMenu = C.customMainMenu;
    public static final ModeSetting menuBackground = C.menuBackground;
    public static final BoolSetting menuParallax = C.menuParallax;
+   public static final BoolSetting showServerStatus = C.showServerStatus;
+   public static final BoolSetting hypixelSafe = C.hypixelSafe;
    /** every client setting in its module order (the menu skips hidden ones) */
    public static final List<Setting> SETTINGS;
 
    static {
       // same order as 1.21.11 / 26.4, then the 1.8.9-only options
       List<Setting> l = new ArrayList<Setting>();
-      Collections.addAll(l, menuKey, menuHub, menuScale, blur, animations, smoothFont, titleBranding, cardDescriptions, accent, chromaAccent, chromaSpeed, hudShadow, customMainMenu, menuBackground, menuParallax);
+      Collections.addAll(l, menuKey, menuHub, menuScale, blur, animations, smoothFont, titleBranding, cardDescriptions, accent, chromaAccent, chromaSpeed, hudShadow, customMainMenu, menuBackground, menuParallax, showServerStatus, hypixelSafe);
       for (Setting s : C.settings) {
          if (s != C.enabled && !l.contains(s)) {
             l.add(s);

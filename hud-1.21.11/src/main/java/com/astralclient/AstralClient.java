@@ -91,6 +91,7 @@ public class AstralClient implements ClientModInitializer {
       }
 
       AstralConfig.load();
+      com.astralclient.bench.Benchmark.initFromFlag();
       ClientTickEvents.END_CLIENT_TICK.register(AstralClient::tick);
       ClientLifecycleEvents.CLIENT_STOPPING.register((ClientStopping)c -> AstralConfig.save());
       ClientPlayConnectionEvents.JOIN.register((Join)(h, s, c) -> PlaytimeModule.sessionStart = System.currentTimeMillis());
@@ -143,6 +144,7 @@ public class AstralClient implements ClientModInitializer {
             });
          }
       });
+      com.astralclient.data.SessionFile.writeStartup();
       LOGGER.info("Astral Client {} caricato: {} moduli", VERSION, Modules.ALL.size());
    }
 
@@ -182,9 +184,17 @@ public class AstralClient implements ClientModInitializer {
       Cosmetics.tick(mc);
       com.astralclient.cosmetics.Auras.tick(mc);
       com.astralclient.util.MenuKeyGuard.tickTitle(mc);
-      if (SmokeTest.ENABLED) {
+      if (V16Test.ENABLED) {
+         // the v1.6 test driver replaces the smoke test that runClient enables by default
+         V16Test.tick(mc);
+      } else if (SmokeTest.ENABLED) {
          SmokeTest.tick(mc);
       }
+      // v1.6: Hypixel safe first (pauses modules before they tick), then the launcher files and the benchmark
+      com.astralclient.hypixel.HypixelSafe.tick(mc);
+      com.astralclient.data.StatusFile.tick(mc);
+      com.astralclient.data.SessionFile.tick(mc);
+      com.astralclient.bench.Benchmark.tick(mc);
       for (Module m : Modules.ALL) {
          if (m.isEnabled() || m.tickAlways()) {
             m.onTick(mc);

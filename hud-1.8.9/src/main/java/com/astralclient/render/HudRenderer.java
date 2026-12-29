@@ -24,6 +24,8 @@ public final class HudRenderer {
                 Modules.CROSSHAIR.render(mc);
             }
 
+            com.astralclient.bench.BenchmarkHud.render(mc);
+            com.astralclient.util.HudToast.render(mc);
             if (!mc.options.debugEnabled && !(mc.currentScreen instanceof HudEditorScreen)) {
                 renderAll(mc, false);
                 GlStateManager.enableDepthTest();

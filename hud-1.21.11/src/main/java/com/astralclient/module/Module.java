@@ -18,6 +18,9 @@ public abstract class Module {
       this.category = category;
       this.enabled = new BoolSetting("enabled", enabledByDefault);
       this.enabled.onChange = () -> {
+         if (this.hypixelBlocked) {
+            return;
+         }
          if (this.enabled.get()) {
             this.onEnable();
          } else {
@@ -31,11 +34,18 @@ public abstract class Module {
       return s;
    }
 
+   /** Set by Hypixel safe while connected to Hypixel: the module is off without touching its saved switch. */
+   public boolean hypixelBlocked;
+
    public final boolean isEnabled() {
-      return this.enabled.get();
+      return this.enabled.get() && !this.hypixelBlocked;
    }
 
    public void toggle() {
+      if (this.hypixelBlocked) {
+         com.astralclient.hypixel.HypixelSafe.explainBlocked(this);
+         return;
+      }
       this.enabled.toggle();
    }
 

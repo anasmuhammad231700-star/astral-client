@@ -140,6 +140,9 @@ public final class HudRenderer {
          if (!mc.getDebugOverlay().showDebugScreen() && !(mc.screen instanceof HudEditorScreen)) {
             renderAll(ctx, mc, false);
          }
+
+         com.astralclient.bench.BenchmarkHud.render(ctx, mc);
+         com.astralclient.util.HudToast.render(ctx, mc);
       }
    }
 

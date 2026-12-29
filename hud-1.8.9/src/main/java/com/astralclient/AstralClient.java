@@ -78,6 +78,7 @@ public class AstralClient implements ClientModInitializer {
         }
 
         AstralConfig.load();
+        com.astralclient.bench.Benchmark.initFromFlag();
         ClientTickEvents.END_CLIENT_TICK.register(new EndTick() {
             public void onEndTick(MinecraftClient client) {
                 AstralClient.tick(client);
@@ -88,6 +89,7 @@ public class AstralClient implements ClientModInitializer {
                 AstralConfig.save();
             }
         });
+        com.astralclient.data.SessionFile.writeStartup();
         LOGGER.info("Astral Client {} (1.8.9) caricato: {} moduli", VERSION, Modules.ALL.size());
     }
 
@@ -155,6 +157,11 @@ public class AstralClient implements ClientModInitializer {
         com.astralclient.network.AstralNetwork.tick(mc);
         com.astralclient.cosmetics.AuraParticles.tick(mc);
 
+        // v1.6: Hypixel safe first (pauses modules before they tick), then the launcher files and the benchmark
+        com.astralclient.hypixel.HypixelSafe.tick(mc);
+        com.astralclient.data.StatusFile.tick(mc);
+        com.astralclient.data.SessionFile.tick(mc);
+        com.astralclient.bench.Benchmark.tick(mc);
         for (Module m : Modules.ALL) {
             if (m.isEnabled() || m.tickAlways()) {
                 m.onTick(mc);
@@ -163,7 +170,9 @@ public class AstralClient implements ClientModInitializer {
 
         com.astralclient.util.MenuKeyGuard.tickTitle(mc);
         com.astralclient.util.MenuKeyGuard.tickOpen(mc);
-        if (DevSmokeTest.ON) {
+        if (V16Test.ENABLED) {
+            V16Test.tick(mc);
+        } else if (DevSmokeTest.ON) {
             DevSmokeTest.tick(mc);
         }
     }

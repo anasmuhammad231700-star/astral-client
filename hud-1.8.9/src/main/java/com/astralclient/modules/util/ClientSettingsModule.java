@@ -34,6 +34,10 @@ public class ClientSettingsModule extends Module {
     public final BoolSetting customMainMenu = this.add(new BoolSetting("customMainMenu", true));
     public final ModeSetting menuBackground = this.add(new ModeSetting("menuBackground", 0, "bgNebula", "bgNight", "bgObsidian", "bgGradient", "bgVanilla"));
     public final BoolSetting menuParallax = this.add(new BoolSetting("menuParallax", true));
+    /** v1.6: write the multiplayer server host into astral/status.json (Discord Rich Presence / friends) */
+    public final BoolSetting showServerStatus = this.add(new BoolSetting("showServerStatus", true));
+    /** v1.6: pause modules that Hypixel's Allowed Modifications policy does not allow while connected to Hypixel */
+    public final BoolSetting hypixelSafe = this.add(new BoolSetting("hypixelSafe", true));
 
     public ClientSettingsModule() {
         super("client", Category.UTILITY, true);

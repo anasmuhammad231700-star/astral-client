@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "generated": "Tue 2026-12-29 8:55 PM CET (UTC+01:00)",
+  "source": "https://api.modrinth.com/v2 (checked live 2026-12-29)",
+  "doc": "Optional PvP companion mods the launcher can install from Modrinth (never bundled in the Astral jar). Astral HUD's Tools card opens ReplayMod's Replay Viewer when it is installed (com.astralclient.compat.ReplayCompat).",
+  "versions": {
+    "1.21.11": {
+      "loader": "fabric",
+      "mods": [
+        {
+          "slug": "replaymod",
+          "projectId": "Nv2fQJo5",
+          "title": "ReplayMod",
+          "versionId": "KJkQjrpd",
+          "versionNumber": "1.21.11-2.6.28",
+          "versionType": "release",
+          "published": "Sun 2026-10-18 5:39 PM CEST (UTC+02:00)",
+          "file": {
+            "name": "replaymod-1.21.11-2.6.28.jar",
+            "url": "https://cdn.modrinth.com/data/Nv2fQJo5/versions/KJkQjrpd/replaymod-1.21.11-2.6.28.jar",
+            "size": 15799987,
+            "sha1": "745cc0e46c36f11d377fd4a38ec268791462398a",
+            "sha512": "a11abf7ca1d98db6194ffdf203677bf061e236af5f6dff56c62da28ed1b822b9c2ecf81dcaef65fcff7444a10047c9c749b63edcaeca53c4abc1e185d35e1465"
+          },
+          "license": {
+            "id": "GPL-3.0-or-later",
+            "url": "https://www.gnu.org/licenses/gpl-3.0.html"
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "required",
+          "category": "pvp",
+          "defaultEnabled": false,
+          "dependencies": [],
+          "description": {
+            "en": "Record your games and watch them back in the Replay Viewer (opened from Astral's Tools card).",
+            "it": "Registra le partite e rivedile nel Replay Viewer (si apre dalla scheda Strumenti di Astral)."
+          }
+        }
+      ]
+    },
+    "26.4": {
+      "loader": "fabric",
+      "mods": [],
+      "unavailable": [
+        {
+          "slug": "replaymod",
+          "projectId": "Nv2fQJo5",
+          "reason": {
+            "en": "No ReplayMod build for 26.4 on Modrinth yet: the newest Fabric build is 26.3-2.6.28 (game version 26.3 only).",
+            "it": "Su Modrinth non c'e' ancora ReplayMod per la 26.4: la build Fabric piu' recente e' 26.3-2.6.28 (solo 26.3)."
+          }
+        }
+      ]
+    },
+    "1.8.9": {
+      "loader": "legacy-fabric",
+      "mods": [],
+      "unavailable": [
+        {
+          "slug": "replaymod",
+          "projectId": "Nv2fQJo5",
+          "reason": {
+            "en": "ReplayMod for 1.8.9 exists only for Forge (newest 1.8.9-2.6.24); Astral 1.8.9 runs on Legacy Fabric, so it cannot be installed.",
+            "it": "ReplayMod per la 1.8.9 esiste solo per Forge (ultima 1.8.9-2.6.24); Astral 1.8.9 usa Legacy Fabric, quindi non si puo' installare."
+          }
+        }
+      ]
+    }
+  }
+}

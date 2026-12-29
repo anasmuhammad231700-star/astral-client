@@ -46,7 +46,7 @@ public final class AstralNetwork {
     public static void tick(MinecraftClient mc) {
         try {
             if (mc.getSession() != null && mc.getSession().getProfile() != null) {
-                CosmeticsSync.tickPublish(mc.getSession().getAccessToken(), mc.getSession().getProfile().getId(), mc.getSession().getUsername(),
+                if (AccountState.verified(mc.getSession().getAccessToken())) CosmeticsSync.tickPublish(mc.getSession().getAccessToken(), mc.getSession().getProfile().getId(), mc.getSession().getUsername(),
                     Cosmetics.cape.get(), Cosmetics.wings.get(), Cosmetics.wingsColor.get(), Cosmetics.halo.get(), Cosmetics.haloColor.get(),
                     Cosmetics.hat.get(), Cosmetics.body.get(), Cosmetics.pet.get(), Cosmetics.aura.get());
             }

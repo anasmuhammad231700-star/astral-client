@@ -487,6 +487,27 @@ public class AstralMenuScreen extends AstralScreen {
       this.aboutS = new Ui.Spaced(this.font, I18n.get("astralclient.settings.about", new Object[0]).toUpperCase(Locale.ROOT), 1);
       this.wpS = new Ui.Spaced(this.font, I18n.get("astralclient.waypoints.title", new Object[0]).toUpperCase(Locale.ROOT), 1);
       this.systemS = new Ui.Spaced(this.font, I18n.get("astralclient.settings.system", new Object[0]).toUpperCase(Locale.ROOT), 1);
+      this.previewS = new Ui.Spaced(this.font, I18n.get("astralclient.menu.preview", new Object[0]).toUpperCase(Locale.ROOT), 1);
+      this.toolsS = new Ui.Spaced(this.font, I18n.get("astralclient.settings.tools", new Object[0]).toUpperCase(Locale.ROOT), 1);
+      String[] presetKeys = {"astralclient.crosshair.presetClassic", "astralclient.crosshair.presetPro", "astralclient.crosshair.presetDot", "astralclient.crosshair.presetCircle"};
+      for (int i = 0; i < 4; i++) {
+         this.presetLabels[i] = Component.translatable(presetKeys[i]);
+      }
+      this.previewHint = I18n.get("astralclient.crosshair.previewHint", new Object[0]);
+      this.previewHintDyn = I18n.get("astralclient.crosshair.previewHintDynamic", new Object[0]);
+      this.benchTitle = I18n.get("astralclient.bench.title", new Object[0]);
+      this.benchDesc = I18n.get("astralclient.bench.desc", new Object[]{com.astralclient.bench.Benchmark.DEFAULT_SECONDS, com.astralclient.bench.Benchmark.WARMUP_SECONDS});
+      this.benchWaiting = I18n.get("astralclient.bench.waiting", new Object[0]);
+      this.benchActive = I18n.get("astralclient.bench.inProgress", new Object[0]);
+      this.benchStartLabel = Component.translatable("astralclient.bench.start", new Object[]{com.astralclient.bench.Benchmark.DEFAULT_SECONDS});
+      this.benchLastLabel = Component.translatable("astralclient.bench.last");
+      this.replayTitle = I18n.get("astralclient.replay.title", new Object[0]);
+      this.replayState = com.astralclient.compat.ReplayCompat.installed()
+         ? I18n.get("astralclient.replay.installed", new Object[]{com.astralclient.compat.ReplayCompat.version()})
+         : (com.astralclient.compat.ReplayCompat.availableForThisVersion() ? I18n.get("astralclient.replay.notInstalled", new Object[0])
+            : com.astralclient.compat.ReplayCompat.unavailableText());
+      this.replayOpenLabel = Component.translatable("astralclient.replay.open");
+      this.hypixelBadge = I18n.get("astralclient.hypixel.badge", new Object[0]);
       this.resetClientLabel = Component.translatable("astralclient.settings.resetClient");
       this.resetConfirmLabel = Component.translatable("astralclient.settings.resetConfirm");
       this.memTitle = I18n.get("astralclient.home.memory", new Object[0]);
@@ -530,7 +551,7 @@ public class AstralMenuScreen extends AstralScreen {
          I18n.get("astralclient.cosmetics.petNote", new Object[0]),
          I18n.get("astralclient.cosmetics.auraNote", new Object[0]),
          I18n.get("astralclient.cosmetics.capeNote", new Object[0]),
-         I18n.get("astralclient.cosmetics.note", new Object[0]),
+         I18n.get(com.astralclient.network.AccountState.verified(net.minecraft.client.Minecraft.getInstance().getUser().getAccessToken()) ? "astralclient.cosmetics.note" : "astralclient.cosmetics.noteOffline", new Object[0]),
          I18n.get("astralclient.cosmetics.emoteHint", new Object[]{emoteKey}),
          this.shareDesc,
          I18n.get("astralclient.settings.version", new Object[]{AstralClient.VERSION, SharedConstants.getCurrentVersion().name(), Modules.ALL.size()}),
@@ -1345,6 +1366,11 @@ public class AstralMenuScreen extends AstralScreen {
       this.clipY2 = bottom;
       int y0 = top - Math.round(this.scroll);
       int y = y0;
+      if (m == Modules.CROSSHAIR) {
+         y = this.renderCrosshairEditor(ctx, cx, cw, y, mx, my);
+      } else if (m == Modules.KEYSTROKES || m == Modules.CPS) {
+         y = this.renderHudPreview(ctx, (HudModule)m, cx, cw, y);
+      }
       if (!this.settingRows.isEmpty()) {
          y = this.sectionLabel(ctx, this.optionsS, cx, y);
          y = this.renderRows(ctx, this.settingRows, cx, cw, y, top, bottom, mx, my);
@@ -2596,7 +2622,9 @@ public class AstralMenuScreen extends AstralScreen {
       boolean confirm = System.currentTimeMillis() < this.resetArmedUntil;
       this.pill(ctx, bx, yy, confirm ? this.resetConfirmLabel : this.resetClientLabel, confirm, mx, my, this.resetClientAction);
       // SYSTEM: Java heap in use / allocated, and allocated vs the machine's RAM
-      int sysY = this.sectionLabel(ctx, this.systemS, cx, yy + 30);
+      int toolsY = this.sectionLabel(ctx, this.toolsS, cx, yy + 30);
+      int toolsH = this.renderToolsCard(ctx, cx, toolsY, cw, mx, my);
+      int sysY = this.sectionLabel(ctx, this.systemS, cx, toolsY + toolsH + 16);
       int sysH = 44;
       Ui.card(ctx, cx, sysY, cx + cw, sysY + sysH, Ui.R_CARD, 0.0F);
       this.renderSystemCard(ctx, cx, sysY, cw);
@@ -2623,6 +2651,166 @@ public class AstralMenuScreen extends AstralScreen {
    }
 
    private Ui.Spaced systemS;
+   // v1.6: crosshair editor / HUD preview / tools
+   private Ui.Spaced previewS;
+   private Ui.Spaced toolsS;
+   private final Component[] presetLabels = new Component[4];
+   private final Runnable[] presetActions = new Runnable[]{() -> this.crosshairPreset(0), () -> this.crosshairPreset(1), () -> this.crosshairPreset(2), () -> this.crosshairPreset(3)};
+   private String previewHint = "";
+   private String previewHintDyn = "";
+   private String benchTitle = "";
+   private String benchDesc = "";
+   private String benchWaiting = "";
+   private String benchActive = "";
+   private String replayTitle = "";
+   private String replayState = "";
+   private String hypixelBadge = "";
+   private Component benchStartLabel;
+   private Component benchLastLabel;
+   private Component replayOpenLabel;
+   private final Runnable benchStartAction = this::startBenchmark;
+   private final Runnable benchLastAction = () -> {
+      com.astralclient.bench.Benchmark.Result r = com.astralclient.bench.Benchmark.last();
+      if (r != null) {
+         Minecraft.getInstance().gui.setScreen(new BenchmarkResultScreen(this, r));
+      }
+   };
+   private final Runnable replayOpenAction = () -> {
+      if (!com.astralclient.compat.ReplayCompat.openViewer()) {
+         Notice.show(I18n.get("astralclient.replay.openFailed"), false);
+      }
+   };
+
+   private void startBenchmark() {
+      Minecraft mc = Minecraft.getInstance();
+      com.astralclient.bench.Benchmark.request(com.astralclient.bench.Benchmark.DEFAULT_SECONDS);
+      if (mc.level != null) {
+         // the run starts as soon as the menu is closed
+         this.startClose();
+      } else {
+         Notice.show(I18n.get("astralclient.bench.whenInWorld"), true);
+      }
+   }
+
+   private void crosshairPreset(int i) {
+      com.astralclient.modules.pvp.CrosshairModule c = Modules.CROSSHAIR;
+      c.outline.set(true);
+      c.dynamic.set(false);
+      switch (i) {
+         case 1:
+            c.style.setIndex(0); c.size.set(4.0); c.gap.set(1.0); c.thickness.set(1.0); c.dot.set(true); c.outlineOpacity.set(90.0);
+            break;
+         case 2:
+            c.style.setIndex(2); c.thickness.set(2.0); c.dot.set(false);
+            break;
+         case 3:
+            c.style.setIndex(1); c.size.set(3.0); c.gap.set(2.0); c.thickness.set(1.0); c.dot.set(true);
+            break;
+         default:
+            c.style.setIndex(0); c.size.set(5.0); c.gap.set(2.0); c.thickness.set(1.0); c.dot.set(false); c.outlineOpacity.set(75.0);
+      }
+      AstralConfig.save();
+   }
+
+   /** Live crosshair preview on a dark and a light stage (exact HUD drawing, scaled), plus four presets. */
+   private int renderCrosshairEditor(GuiGraphicsExtractor ctx, int x, int w, int y, int mx, int my) {
+      com.astralclient.modules.pvp.CrosshairModule c = Modules.CROSSHAIR;
+      y = this.sectionLabel(ctx, this.previewS, x, y);
+      int h = 104;
+      Ui.card(ctx, x, y, x + w, y + h, Ui.R_CARD, 0.0F);
+      int stageW = Math.max(80, Math.min(150, (w - 40) * 3 / 10));
+      int sy1 = y + 10;
+      int sy2 = y + h - 10;
+      int s1 = x + 10;
+      int s2 = s1 + stageW + 8;
+      Ui.rrect(ctx, s1, sy1, s1 + stageW, sy2, Ui.R_SMALL, 0xFF0B0D12, 0xFF171A22);
+      Ui.rrect(ctx, s2, sy1, s2 + stageW, sy2, Ui.R_SMALL, 0xFFA9C4E6, 0xFF7393BE);
+      Ui.rborder(ctx, s1, sy1, s1 + stageW, sy2, Ui.R_SMALL, 1.0F, Ui.DS_BORDER);
+      Ui.rborder(ctx, s2, sy1, s2 + stageW, sy2, Ui.R_SMALL, 1.0F, Ui.DS_BORDER);
+      float spread = c.dynamic.get() ? c.dynamicAmount.getF() * (0.5F + 0.5F * (float)Math.sin(System.nanoTime() / 4.0E8)) : 0.0F;
+      float extent = c.size.getF() + c.gap.getF() + spread + (c.outline.get() ? c.outlineWidth.getF() : 0.0F) + 3.0F;
+      float k = Math.max(1.0F, Math.min(3.0F, ((sy2 - sy1) / 2.0F - 4.0F) / extent));
+      for (int i = 0; i < 2; i++) {
+         float pcx = (i == 0 ? s1 : s2) + stageW / 2.0F;
+         float pcy = (sy1 + sy2) / 2.0F;
+         Matrix3x2fStack ps = ctx.pose();
+         ps.pushMatrix();
+         ps.translate(pcx, pcy);
+         ps.scale(k, k);
+         c.draw(ctx, 0, 0, spread);
+         ps.popMatrix();
+      }
+      int rx = s2 + stageW + 14;
+      int rw = x + w - 10 - rx;
+      Ui.text(ctx, this.font, this.trim(c.dynamic.get() ? this.previewHintDyn : this.previewHint, rw), rx, y + 12, INK_MUTED, false);
+      int pwid = Math.max(40, (rw - 6) / 2);
+      for (int i = 0; i < 4; i++) {
+         int bx = rx + (i % 2) * (pwid + 6);
+         int by = y + 32 + (i / 2) * 22;
+         this.pillFixed(ctx, bx, by, pwid, this.presetLabels[i], false, mx, my, this.presetActions[i], this.presetLabels[i]);
+      }
+      return y + h + 12;
+   }
+
+   /** Live preview of a HUD module (Keystrokes, CPS) exactly as the HUD draws it, at its own scale. */
+   private int renderHudPreview(GuiGraphicsExtractor ctx, HudModule hm, int x, int w, int y) {
+      Minecraft mc = Minecraft.getInstance();
+      y = this.sectionLabel(ctx, this.previewS, x, y);
+      hm.update(System.currentTimeMillis(), mc);
+      float sc = hm.getScale();
+      int pw = Math.round(hm.getWidth() * sc);
+      int ph = Math.round(hm.getHeight() * sc);
+      int h = Math.max(52, ph + 28);
+      Ui.card(ctx, x, y, x + w, y + h, Ui.R_CARD, 0.0F);
+      Ui.rrect(ctx, x + 10, y + 10, x + w - 10, y + h - 10, Ui.R_SMALL, 0xFF0B0D12, 0xFF171A22);
+      int ox = x + (w - pw) / 2;
+      int oy = y + (h - ph) / 2;
+      Matrix3x2fStack ps = ctx.pose();
+      ps.pushMatrix();
+      ps.translate(ox, oy);
+      if (sc != 1.0F) {
+         ps.scale(sc, sc);
+      }
+      if (hm.background.get() && !hm.drawsOwnBackground()) {
+         ctx.fill(0, 0, hm.getWidth(), hm.getHeight(), hm.bgColor());
+      }
+      hm.render(ctx, mc.font, mc);
+      ps.popMatrix();
+      return y + h + 12;
+   }
+
+   /** Tools card: built-in benchmark and the Replay Viewer shortcut. Returns its height. */
+   private int renderToolsCard(GuiGraphicsExtractor ctx, int x, int y, int w, int mx, int my) {
+      int h = 104;
+      Ui.card(ctx, x, y, x + w, y + h, Ui.R_CARD, 0.0F);
+      // benchmark
+      Ui.icon(ctx, Ui.I_BOLT, x + 10, y + 13, 16.0F, INK_MUTED);
+      Ui.text(ctx, this.font, this.benchTitle, x + 34, y + 10, INK, false);
+      com.astralclient.bench.Benchmark.Phase ph = com.astralclient.bench.Benchmark.phase();
+      String bs = ph == com.astralclient.bench.Benchmark.Phase.WAITING ? this.benchWaiting
+         : (com.astralclient.bench.Benchmark.active() ? this.benchActive : this.benchDesc);
+      int btnW = this.font.width(this.benchStartLabel) + 20;
+      int lastW = this.font.width(this.benchLastLabel) + 20;
+      boolean hasLast = com.astralclient.bench.Benchmark.last() != null;
+      int textW = w - 54 - btnW - (hasLast ? lastW + 6 : 0);
+      Ui.text(ctx, this.font, this.trim(bs, textW), x + 34, y + 24, INK_DIM, false);
+      int bx = x + w - 10 - btnW;
+      this.pill(ctx, bx, y + 13, this.benchStartLabel, true, mx, my, this.benchStartAction);
+      if (hasLast) {
+         this.pill(ctx, bx - 6 - lastW, y + 13, this.benchLastLabel, false, mx, my, this.benchLastAction);
+      }
+      ctx.fill(x + 10, y + 50, x + w - 10, y + 51, Ui.a(Ui.DS_BORDER));
+      // replay
+      boolean installed = com.astralclient.compat.ReplayCompat.installed();
+      Ui.icon(ctx, Ui.I_EYE, x + 10, y + 65, 16.0F, INK_MUTED);
+      Ui.text(ctx, this.font, this.replayTitle, x + 34, y + 62, INK, false);
+      int ow = this.font.width(this.replayOpenLabel) + 20;
+      Ui.text(ctx, this.font, this.trim(this.replayState, w - 54 - (installed ? ow : 0)), x + 34, y + 76, installed ? Ui.DS_SUCCESS : INK_DIM, false);
+      if (installed) {
+         this.pill(ctx, x + w - 10 - ow, y + 65, this.replayOpenLabel, false, mx, my, this.replayOpenAction);
+      }
+      return h;
+   }
    private Component resetClientLabel;
    private Component resetConfirmLabel;
    private String memTitle = "";

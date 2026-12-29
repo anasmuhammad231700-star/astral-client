@@ -36,9 +36,13 @@ public final class ClientSettings {
    public static final BoolSetting customMainMenu = new BoolSetting("customMainMenu", true);
    public static final ModeSetting menuBackground = new ModeSetting("menuBackground", 0, "bgNebula", "bgNight", "bgObsidian", "bgGradient", "bgVanilla");
    public static final BoolSetting menuParallax = new BoolSetting("menuParallax", true);
+   /** v1.6: write the multiplayer server host into astral/status.json (Discord Rich Presence / friends) */
+   public static final BoolSetting showServerStatus = new BoolSetting("showServerStatus", true);
+   /** v1.6: pause modules that Hypixel's Allowed Modifications policy does not allow while connected to Hypixel */
+   public static final BoolSetting hypixelSafe = new BoolSetting("hypixelSafe", true);
    public static final List<Setting> SETTINGS = List.of(
       menuKey, menuHub, menuScale, blur, animations, smoothFont, titleBranding, cardDescriptions, accent, chromaAccent, chromaSpeed, hudShadow,
-      customMainMenu, menuBackground, menuParallax, favorites
+      customMainMenu, menuBackground, menuParallax, showServerStatus, hypixelSafe, favorites
    );
 
    public static float menuScaleFactor() {

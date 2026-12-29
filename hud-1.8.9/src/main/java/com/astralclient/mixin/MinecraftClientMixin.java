@@ -36,6 +36,12 @@ public class MinecraftClientMixin {
         }
     }
 
+    /** v1.6 benchmark: one call per game-loop frame (frame time = time between two calls). */
+    @org.spongepowered.asm.mixin.injection.Inject(method = "runGameLoop", at = @At("HEAD"), require = 0)
+    private void astral$frame(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        com.astralclient.bench.Benchmark.onFrame();
+    }
+
     /** v1.5: a third-party menu (OneConfig/OneClient...) opened by the Astral menu key is replaced by the Astral menu. */
     @ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true, require = 0)
     private net.minecraft.client.gui.screen.Screen astral$ownMenuKey(net.minecraft.client.gui.screen.Screen next) {
