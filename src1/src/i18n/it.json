@@ -631,6 +631,7 @@
   "friends.gate.signIn": "Accedi agli amici",
   "friends.gate.signingIn": "Accesso…",
   "friends.gate.ok": "Accesso effettuato come {name}",
+  "account.needsVerified": "Serve un account Microsoft verificato",
   "friends.gate.msTitle": "Serve un account Microsoft",
   "friends.gate.msText": "Amici e chat funzionano con un account Microsoft che possiede Minecraft Java.",
   "friends.gate.msBtn": "Accedi con Microsoft",

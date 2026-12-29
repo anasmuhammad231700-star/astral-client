@@ -8,7 +8,7 @@ const { normalizeVersion, DEFAULT_VERSION } = require('./versions');
 const DEFAULT_MODS = {
   'fabric-api': true, 'sodium': true, 'lithium': true, 'ferrite-core': true,
   'entityculling': true, 'immediatelyfast': true, 'dynamic-fps': true,
-  'zoomify': true, 'modmenu': true, 'appleskin': true, 'iris': false, 'moreculling': true, 'badoptimizations': true, 'krypton': true, 'modernfix': true, 'sodium-extra': true, 'reeses-sodium-options': true, 'cull-leaves': true, 'clumps': true, 'c2me-fabric': true, 'scalablelux': true, 'vulkanmod': true, 'fps-boost-mode': true,
+  'zoomify': true, 'modmenu': true, 'appleskin': true, 'iris': false, 'moreculling': true, 'badoptimizations': true, 'krypton': true, 'modernfix': true, 'sodium-extra': true, 'reeses-sodium-options': true, 'cull-leaves': true, 'clumps': true, 'c2me-fabric': false, 'scalablelux': true, 'vulkanmod': true, 'fps-boost-mode': true,
   'legacy-fabric-api': true, 'ksyxis': true, 'phosphor-legacy': true, 'menufpsunlocker': true, 'astral-hud': true
 };
 const COLORS = ['#7c5cff', '#22d3ee', '#5b8cff', '#f472b6', '#34d399', '#fbbf24'];
@@ -89,7 +89,12 @@ function migrate(s) {
   if ((s.schema || 0) < 3) {
     for (const p of s.profiles) { p.mods = { ...(p.mods || {}), vulkanmod: true, 'c2me-fabric': true }; }
   }
-  s.schema = 3;
+  // v4 (1.6.0): C2ME (1.21.11 richiede Java 25) non è più acceso di default: si toglie l'accensione automatica della v3.
+  // Resta attivabile a mano (opt-in); con Java 25 nel profilo entra comunque nel pacchetto (vedi c2meAllowed).
+  if ((s.schema || 0) < 4) {
+    for (const p of s.profiles) { p.mods = { ...(p.mods || {}), 'c2me-fabric': false }; }
+  }
+  s.schema = 4;
   return s;
 }
 
@@ -184,4 +189,16 @@ function deleteProfile(app, id) {
   write(app, s); return s;
 }
 
-module.exports = { load, save, setPaths, setBackground, upsertProfile, deleteProfile, currentProfile, DEFAULTS, DEFAULT_MODS, COLORS };
+// C2ME (id Modrinth VSNURh3q): nel pacchetto solo se il profilo usa Java 25+ oppure se l'utente l'ha acceso a mano.
+const C2ME_IDS = new Set(['c2me-fabric', 'VSNURh3q']);
+function c2meAllowed(profile, javaMajor) {
+  return !!(profile && profile.mods && profile.mods['c2me-fabric'] === true) || (Number(javaMajor) || 0) >= 25;
+}
+// Toglie C2ME da un piano di installazione dei pacchetti (exact = file fissati, roots = progetti Modrinth)
+function withoutC2me(plan) {
+  if (!plan) return plan;
+  const isC = (f) => C2ME_IDS.has(f && (f.project || f.id)) || /(^|\/)c2me-/i.test(String(f && (f.path || (f.file && f.file.filename)) || ''));
+  return { ...plan, exact: (plan.exact || []).filter((f) => !isC(f)), roots: (plan.roots || []).filter((r) => !C2ME_IDS.has(r)) };
+}
+
+module.exports = { c2meAllowed, withoutC2me, C2ME_IDS, load, save, setPaths, setBackground, upsertProfile, deleteProfile, currentProfile, DEFAULTS, DEFAULT_MODS, COLORS };

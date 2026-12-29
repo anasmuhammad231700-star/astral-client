@@ -13,7 +13,7 @@ const accounts = require('./src/lib/accounts');
 const { ensureJava } = require('./src/lib/java');
 const { installFabric } = require('./src/lib/fabric');
 const { prepareLegacyProfile } = require('./src/lib/legacy-natives');
-const { syncMods } = require('./src/lib/mods');
+const { syncMods, syncLocalAstral } = require('./src/lib/mods');
 const sharedCfg = require('./src/lib/shared');
 const modcheck = require('./src/lib/modcheck');
 const { listReleases } = require('./src/lib/versions');
@@ -340,9 +340,10 @@ async function mcTokenFor(uuid) {
   try {
     const xbox = await new Auth('select_account').refresh(refreshToken);
     mc = await xbox.getMinecraft();
-    accounts.upsert(app, safeStorage, { uuid: mc.profile.id, name: mc.profile.name, refreshToken: xbox.save() });
   } catch (e) { throw new Error((await hasInternet()) ? 'session_expired' : 'skin_network'); }
   if (!mc.profile || mc.isDemo()) throw new Error('not_owned');
+  // salvato solo dopo il controllo di proprietà (upsert sblocca anche gli account offline)
+  accounts.upsert(app, safeStorage, { uuid: mc.profile.id, name: mc.profile.name, refreshToken: xbox.save() });
   const token = mc.mclc().access_token;
   skinTokens.set(uuid, { token, at: Date.now() });
   return token;
@@ -399,13 +400,18 @@ function ipcMainSkin() {
 // Ricava le credenziali di gioco per l'account scelto.
 // Online: rinnova il token Microsoft. Offline (niente internet): consentito SOLO
 // per account Microsoft già verificati come proprietari del gioco -> giocatore singolo.
+// v1.6: due cose diverse, prima confuse in un solo flag "offline":
+//   offline        = nessuna sessione Microsoft (account offline, oppure Microsoft senza internet)
+//   offlineAccount = account offline (non premium)  -> le mod locali si installano come per gli altri profili
+//   network        = c'è internet -> download di Fabric e mod; senza internet solo file già presenti + jar Astral locale
 async function resolveAuthorization(acc) {
   if (acc.type === 'offline') {
     // Account offline: solo server non premium (offline-mode), LAN e giocatore singolo.
+    // Si sbloccano SOLO dopo aver aggiunto un account Microsoft che possiede Minecraft (accounts.hasPremium).
     if (!accounts.hasPremium(app)) throw Object.assign(new Error('offline_locked'), { fatal: true });
     const auth = await Authenticator.getAuth(acc.name);
     auth.uuid = acc.uuid;
-    return { authorization: auth, offline: true };
+    return { authorization: auth, offline: true, offlineAccount: true, network: await hasInternet() };
   }
   const refreshToken = accounts.getRefreshToken(app, safeStorage, acc.uuid);
   try {
@@ -416,7 +422,7 @@ async function resolveAuthorization(acc) {
     const keepSelected = accounts.publicList(app).selected;
     accounts.upsert(app, safeStorage, { uuid: mc.profile.id, name: mc.profile.name, refreshToken: xbox.save() });
     if (keepSelected && keepSelected !== mc.profile.id) accounts.select(app, keepSelected);
-    return { authorization: mc.mclc(), offline: false };
+    return { authorization: mc.mclc(), offline: false, offlineAccount: false, network: true };
   } catch (err) {
     if (err.fatal) throw err;
     const online = await hasInternet();
@@ -424,7 +430,7 @@ async function resolveAuthorization(acc) {
     // Modalità offline per account premium già verificato
     const auth = await Authenticator.getAuth(acc.name);
     auth.uuid = acc.uuid;
-    return { authorization: auth, offline: true };
+    return { authorization: auth, offline: true, offlineAccount: false, network: false };
   }
 }
 
@@ -467,6 +473,10 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false, b
   const all = accounts.publicList(app);
   const acc = (profile.accountUuid && all.list.find((a) => a.uuid === profile.accountUuid)) || accounts.current(app);
   if (!acc) { gameState = 'idle'; return { ok: false, error: 'no_account' }; }
+  // account offline con password: va sbloccata una volta per sessione (il renderer apre la richiesta e riprova)
+  if (acc.type === 'offline' && !offlineUnlockedSession.has(acc.uuid) && accounts.needsOfflinePassword(app, acc.uuid)) {
+    gameState = 'idle'; return { ok: false, error: 'offline_password', uuid: acc.uuid, name: acc.name };
+  }
 
   const root = gameRoot(settings);
   fs.mkdirSync(root, { recursive: true });
@@ -490,11 +500,14 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false, b
       await inst.repair(root, lastLaunch.mcVersion, lastLaunch.customId, (p) => progress('repair', p));
     }
     progress('auth', 0);
-    const { authorization, offline } = await resolveAuthorization(acc);
+    const { authorization, offline, offlineAccount, network } = await resolveAuthorization(acc);
 
     let customId = null;
     let javaPath = settings.javaPath && fs.existsSync(settings.javaPath) ? settings.javaPath : null;
-    if (!offline) {
+    const bundledDirs = [updater.modsDir, app.isPackaged ? path.join(process.resourcesPath, 'bundled-mods') : path.join(BOOT.bundledBase || __dirname, 'bundled-mods')];
+    // v1.6: la scelta dipende da internet, NON dal tipo di account: un profilo offline riceve mod Astral, Fabric API,
+    // FPS Boost e pacchetti esattamente come un profilo Microsoft (prima li saltava: il menu Astral non si caricava).
+    if (network) {
       if (!javaPath) {
         progress('java', 0);
         javaPath = await ensureJava(app, mcVersion, (p) => progress('java', p), false, profile.javaMajor);
@@ -503,26 +516,34 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false, b
         progress('fabric', 0);
         customId = await installFabric(root, mcVersion);
         progress('mods', 0);
+        // C2ME (1.21.11 vuole Java 25): solo con Java 25+ nel profilo, oppure se l'utente l'ha acceso a mano
+        let javaMajorNow = 0;
+        try { javaMajorNow = modcheck.javaMajor(javaPath) || profile.javaMajor || 0; } catch { javaMajorNow = profile.javaMajor || 0; }
+        const c2meOk = settingsStore.c2meAllowed(profile, javaMajorNow);
         await syncMods({
-          gameDir, mcVersion, enabled: profile.mods, extraMods: profile.extraMods,
+          gameDir, mcVersion, enabled: { ...(profile.mods || {}), 'c2me-fabric': c2meOk }, extraMods: profile.extraMods,
           // FPS Boost: mod di performance da perf-mods.json per questa versione (solo se l'utente l'ha acceso)
           perfRoots: perfmods.roots(perfmods.forVersion(perfList(), mcVersion, loaderFor(mcVersion)), profile.fpsBoost),
           bundlePlan: await (async () => {
             const keys = (profile.bundles || {})[mcVersion] || [];
             if (!keys.length) return null;
             bundles.setCacheDir(app.getPath('userData'));
-            try { return bundles.installPlan(await bundles.catalogFor(mcVersion), keys); }
+            try { const plan = bundles.installPlan(await bundles.catalogFor(mcVersion), keys); return c2meOk ? plan : settingsStore.withoutC2me(plan); }
             catch (e) { console.warn('pacchetti mod non disponibili', e.message); return null; }
           })(),
           // mod Astral HUD: quelle arrivate con gli aggiornamenti + quelle incluse nell'exe (vince la più nuova)
-          bundledDir: [updater.modsDir, app.isPackaged ? path.join(process.resourcesPath, 'bundled-mods') : path.join(BOOT.bundledBase || __dirname, 'bundled-mods')],
+          bundledDir: bundledDirs,
           onProgress: (p, name) => progress('mods', p, name),
           renderer: profile.renderer
         });
       }
     } else {
       if (!javaPath) javaPath = await ensureJava(app, mcVersion, null, true, profile.javaMajor);
-      if (profile.useFabric) customId = (await installFabric(root, mcVersion, true));
+      if (profile.useFabric) {
+        customId = (await installFabric(root, mcVersion, true));
+        // senza internet: nessun download, si copia solo il jar Astral HUD locale (le mod già scaricate restano)
+        if (customId) { try { syncLocalAstral({ gameDir, mcVersion, enabled: profile.mods || {}, bundledDir: bundledDirs }); } catch (e) { console.warn('astral local', e.message); } }
+      }
     }
 
     // v1.6 Controllo di compatibilità PRIMA dell'avvio: legge tutti i jar (anche annidati) e confronta breaks, Minecraft,
@@ -582,6 +603,8 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false, b
       memory: { max: xmx, min: xms },
       window: win,
       customArgs: [...(settings.optimizedJvm ? optimizedJvmArgs(autoJavaMajor) : []), ...parseJvmArgs(settings.customJvmArgs),
+        // la mod 0.7.0 legge astral.account: con un account offline spegne le funzioni online (amici, chat, presenza, cosmetici)
+        ...(offlineAccount ? ['-Dastral.account=offline'] : []),
         ...(bench ? benchmarkLib.jvmFlags(bench.seconds) : [])],
       overrides: { detached: false, gameDirectory: gameDir, ...(nativesDir ? { natives: nativesDir } : {}) },
       // benchmark: niente ingresso diretto nel server (la misura la fa la mod, nel menu/mondo di prova)

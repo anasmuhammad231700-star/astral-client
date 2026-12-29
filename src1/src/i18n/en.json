@@ -631,6 +631,7 @@
   "friends.gate.signIn": "Sign in to friends",
   "friends.gate.signingIn": "Signing in…",
   "friends.gate.ok": "Signed in as {name}",
+  "account.needsVerified": "Requires a verified Microsoft account",
   "friends.gate.msTitle": "A Microsoft account is needed",
   "friends.gate.msText": "Friends and chat work with a Microsoft account that owns Minecraft Java.",
   "friends.gate.msBtn": "Sign in with Microsoft",

@@ -131,6 +131,28 @@ async function resolveWithDeps(roots, mcVersion, { exclude = null } = {}) {
 const VK_CONFLICT_IDS = ['AANobbMI', 'YL57xq9U', 'PtjYWJkn', 'Bh37bMuy', '5ZwdcRci', '51shyZVL', 'GNxdLCoP', 'g96Z4WVZ', 'NNAgCjsB', 'ETlrkaYF', '7MoE34WK', 'RLzHAoZe'];
 
 // perfRoots: id Modrinth scelti con FPS Boost (perf-mods.json) per questa versione
+// Jar Astral HUD più recente per questa versione tra le cartelle locali (aggiornamenti + incluse nell'exe) -> { f, d } | null
+const verOf = (f) => (/-(\d+(?:\.\d+)*)-mc/.exec(f)?.[1] || '0').split('.').map(Number);
+const newer = (a, b) => { const x = verOf(a), y = verOf(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+function bestAstralJar(bundledDir, mcVersion) {
+  const dirs = (Array.isArray(bundledDir) ? bundledDir : [bundledDir]).filter((d) => d && fs.existsSync(d));
+  const found = dirs.flatMap((d) => fs.readdirSync(d).filter((f) => f.startsWith('astral-hud-') && f.endsWith(`-mc${mcVersion}.jar`)).map((f) => ({ f, d })));
+  return found.reduce((b, x) => (!b || newer(x.f, b.f) ? x : b), null);
+}
+
+// Senza internet: copia solo il jar Astral HUD locale (le altre mod già scaricate restano come sono, niente download).
+// Toglie le altre copie di Astral HUD (due copie = crash di Fabric). Ritorna il nome del jar o null.
+function syncLocalAstral({ gameDir, mcVersion, enabled = {}, bundledDir }) {
+  if (enabled['astral-hud'] === false) return null;
+  const best = bestAstralJar(bundledDir, mcVersion);
+  if (!best) return null;
+  const modsDir = path.join(gameDir, 'mods');
+  fs.mkdirSync(modsDir, { recursive: true });
+  for (const f of fs.readdirSync(modsDir)) if (f.startsWith('astral-hud-') && f.endsWith('.jar') && f !== best.f) fs.unlinkSync(path.join(modsDir, f));
+  fs.copyFileSync(path.join(best.d, best.f), path.join(modsDir, best.f));
+  return best.f;
+}
+
 async function syncMods({ gameDir, mcVersion, enabled, extraMods = [], perfRoots = [], bundlePlan = null, bundledDir, onProgress, renderer = 'sodium' }) {
   const loader = loaderFor(mcVersion);
   const modsDir = path.join(gameDir, 'mods');   // ogni versione ha la sua istanza: niente conflitti
@@ -139,12 +161,7 @@ async function syncMods({ gameDir, mcVersion, enabled, extraMods = [], perfRoots
   // Mod Astral per questa versione?
   // se nella cartella ci sono più versioni di Astral HUD per la stessa MC, solo la più recente
   // (due copie della stessa mod = crash di Fabric)
-  const verOf = (f) => (/-(\d+(?:\.\d+)*)-mc/.exec(f)?.[1] || '0').split('.').map(Number);
-  const newer = (a, b) => { const x = verOf(a), y = verOf(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
-  const dirs = (Array.isArray(bundledDir) ? bundledDir : [bundledDir]).filter((d) => d && fs.existsSync(d));
-  const found = enabled['astral-hud'] ? dirs.flatMap((d) => fs.readdirSync(d)
-    .filter((f) => f.startsWith('astral-hud-') && f.endsWith(`-mc${mcVersion}.jar`)).map((f) => ({ f, d }))) : [];
-  const best = found.reduce((b, x) => (!b || newer(x.f, b.f) ? x : b), null);
+  const best = enabled['astral-hud'] ? bestAstralJar(bundledDir, mcVersion) : null;
   const astralJars = best ? [best.f] : [];
   const astralSrc = best ? best.d : null;
 
@@ -240,4 +257,4 @@ async function syncMods({ gameDir, mcVersion, enabled, extraMods = [], perfRoots
   return modsDir;
 }
 
-module.exports = { syncMods, resolveWithDeps, CATALOG };
+module.exports = { syncMods, syncLocalAstral, bestAstralJar, resolveWithDeps, CATALOG };

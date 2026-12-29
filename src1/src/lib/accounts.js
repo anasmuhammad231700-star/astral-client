@@ -16,7 +16,8 @@ function write(app, data) {
 const crypto = require('crypto');
 const toPublic = (a) => ({ uuid: a.uuid, name: a.name, type: a.type === 'offline' ? 'offline' : 'microsoft', verifiedAt: a.verifiedAt });
 // Sbloccato quando su questo PC e' stato verificato almeno una volta un account Microsoft premium.
-const hasPremium = (d) => !!d.offlineUnlocked || d.list.some((a) => a.type !== 'offline');
+// Solo upsert() (chiamato dopo il controllo "possiede Minecraft Java", mai per account demo) scrive type 'microsoft' e offlineUnlocked.
+const hasPremium = (d) => d.offlineUnlocked === true || (Array.isArray(d.list) && d.list.some((a) => a && a.type !== 'offline' && typeof a.secret === 'string' && a.secret.length > 0));
 
 // UUID offline standard (come il server vanilla): md5("OfflinePlayer:" + nome), versione 3.
 function offlineUuid(name) {
@@ -26,6 +27,8 @@ function offlineUuid(name) {
   return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
 }
 
+// true se l'account offline ha una password (va chiesta una volta per sessione prima di giocare)
+function needsOfflinePassword(app, uuid) { const a = read(app).list.find((x) => x.uuid === uuid && x.type === 'offline'); return !!(a && a.pwHash); }
 // Account offline: si sblocca SOLO se sul PC c'e' almeno un account Microsoft che possiede Minecraft.
 // Password dell'account offline: salvata solo come hash scrypt con sale, mai in chiaro.
 function hashPw(pw, salt) { return crypto.scryptSync(String(pw), Buffer.from(salt, 'hex'), 32).toString('hex'); }
@@ -88,4 +91,4 @@ function current(app) {
   return a ? toPublic(a) : null;
 }
 
-module.exports = { addOffline, checkOfflinePassword, offlineUuid, hasPremium: (app) => hasPremium(read(app)), upsert, getRefreshToken, publicList, select, remove, current };
+module.exports = { needsOfflinePassword, addOffline, checkOfflinePassword, offlineUuid, hasPremium: (app) => hasPremium(read(app)), upsert, getRefreshToken, publicList, select, remove, current };

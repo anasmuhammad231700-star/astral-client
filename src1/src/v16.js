@@ -380,7 +380,8 @@ const Social = (() => {
     if (!acc || acc.type === 'offline') {
       parts.push(h('div', { class: 'fr-gate' },
         h('div', { class: 'fr-gate-ico', html: ICON.users }),
-        h('b', { text: t('friends.gate.msTitle') }), h('p', { text: t('friends.gate.msText') }),
+        // account offline: le funzioni online (amici, chat, presenza, cosmetici) restano spente
+        h('b', { text: t(acc && acc.type === 'offline' ? 'account.needsVerified' : 'friends.gate.msTitle') }), h('p', { text: t('friends.gate.msText') }),
         h('button', { class: 'btn primary', onclick: () => login() }, icon('user'), h('span', { text: t('friends.gate.msBtn') }))));
     } else {
       const btn = h('button', { class: 'btn primary' }, icon('lock'), h('span', { text: t('friends.gate.signIn') }));
