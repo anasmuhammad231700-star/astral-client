@@ -521,6 +521,8 @@ async function launch() {
   $('#log-lines').textContent = '';
   setStatus('status.preparing', {}, 0);
   const res = await A.launch({ profileId: profile().id });
+  // v1.6: mod incompatibili trovate prima dell'avvio -> dialogo con le scelte, poi si riparte
+  if (!res.ok && res.error === 'compat') { playing = false; updatePlay(); setStatus('compat.status', {}, 0); return Compat.open(res.compat, { onDone: () => launch() }); }
   if (!res.ok && res.error === 'offline_password') { playing = false; updatePlay(); setStatus('status.ready', {}, 0); return askOfflinePassword({ uuid: res.uuid, name: res.name }, launch); }
   if (!res.ok) { playing = false; updatePlay(); setStatus('status.ready', {}, 0); toast(errorText(res.error), true); }
   else if (res.offline) toast(t('status.offline'));
@@ -764,6 +766,7 @@ function renderInstalled() {
     box.append(h('h3', { text: t(`mods.cat.${cat}`) }));
     const cols = h('div', { class: 'mod-cols' });
     for (const slug of slugs) {
+      if (slug === 'vulkanmod') continue;   // v1.6: renderer scelto in FPS Boost (Sodium / VulkanMod)
       let available = legacy ? LEGACY_ONLY.includes(slug) : !LEGACY_ONLY.includes(slug);
       if (slug === 'astral-hud') available = HUD_VERSIONS.includes(p.version);
       if (slug === 'fps-boost-mode') available = true;   // vale per tutte le versioni (impostazioni di gioco)
@@ -795,6 +798,7 @@ function renderInstalled() {
       } })));
   }
   ex.append(cols);
+  Compat.renderDisabled($('#disabled-list'));   // v1.6: mod spostate in mods-disabled-conflicts/ con "Ripristina"
 }
 
 // Ricerca Modrinth riutilizzabile per mod e resource pack
@@ -1005,9 +1009,11 @@ const ModBrowser = (() => {
     if (btn) { btn.disabled = false; btn.innerHTML = old; }
     if (!plan.ok) return toast(errorText(plan.error), true);
     const deps = plan.items.filter((i) => i.dependency && !i.provided);
-    const doInstall = async () => {
+    const doInstall = async (extra = {}) => {
       if (btn) { btn.disabled = true; btn.textContent = t('mods.installing'); }
-      const r = await A.modInstall({ profileId: pr.id, source: hit.source, projectId: hit.id, type: 'mod' });
+      const r = await A.modInstall({ profileId: pr.id, source: hit.source, projectId: hit.id, type: 'mod', ...extra });
+      // v1.6: la mod non va con una già installata / vuole un altro Java: scelta dell'utente prima di installare
+      if (!r.ok && r.error === 'compat_install') { if (btn) { btn.disabled = false; btn.innerHTML = old; } return Compat.installChoice(r.compat, hit.title, (opts) => doInstall(opts)); }
       if (!r.ok) { if (btn) { btn.disabled = false; btn.innerHTML = old; } return toast(errorText(r.error), true); }
       if (r.settings) settings = r.settings;
       st.updates = st.updates.filter((u) => u.projectId !== hit.id);
@@ -1019,7 +1025,7 @@ const ModBrowser = (() => {
       title: t(isUpdate ? 'mb.updateTitle' : 'mods.confirmTitle', { name: hit.title }),
       text: deps.length ? t('mods.depsText', { n: deps.length, v: plan.version }) : t('mods.noDepsText', { v: plan.version, p: pr.name }),
       body: [planList(plan.items, hit.source)],
-      actions: [{ label: t('common.cancel') }, { label: deps.length ? t('mods.installAll', { n: deps.length + 1 }) : (isUpdate ? t('mb.update') : t('mods.install')), cls: 'primary', run: doInstall }]
+      actions: [{ label: t('common.cancel') }, { label: deps.length ? t('mods.installAll', { n: deps.length + 1 }) : (isUpdate ? t('mb.update') : t('mods.install')), cls: 'primary', run: () => doInstall() }]
     });
   }
   async function openDetail(hit) {
@@ -1119,9 +1125,13 @@ const FpsBoost = (() => {
           h('span', {}, icon('check'), t('fps.verified')),
           h('span', {}, icon('download'), 'Modrinth'))),
       h('div', { class: 'fps-hero-side' }, miniVersionSeg(pr.version, async (id) => { await setProfileVersion(id); render(); }), sw)));
-    if (d.vulkan && on) box.append(h('div', { class: 'fps-note' }, icon('alert'), h('span', { text: t('fps.vulkanNote') })));
+    if (loaderOf(pr.version) === 'fabric') box.append(Renderer.card());   // v1.6: Sodium (consigliato) / VulkanMod (sperimentale)
     if (d.available) {
+      const vkMode = pr.renderer === 'vulkanmod';
       const row = (m) => {
+        // con VulkanMod le mod di rendering OpenGL/Sodium non si installano (il launcher le salta)
+        if (vkMode && VK_SKIP.includes(m.modrinthId)) return h('div', { class: 'mod-item fps-mod dim' }, modIcon(m.icon, m.name, 'ex-ico'),
+          h('div', { class: 'txt' }, h('b', { text: m.name }), h('small', { text: t('renderer.skippedVk') })), h('span', { class: 'tag legacy', text: t('renderer.notUsed') }));
         const cb = h('input', { type: 'checkbox', 'aria-label': m.name }); cb.checked = m.enabled; cb.disabled = !m.optional || !on;
         cb.onchange = () => set({ mod: m.modrinthId, value: cb.checked });
         return h('div', { class: 'mod-item fps-mod' + (on ? '' : ' dim') }, modIcon(m.icon, m.name, 'ex-ico'),
@@ -1149,8 +1159,10 @@ const FpsBoost = (() => {
     return m.liveDescription || (m.optional ? t('fps.optionalDesc') : t('fps.coreDesc'));
   };
   $('#fps-chip').onclick = async () => { if (!data) await load(); if (data && data.available) set({ on: !data.on }); };
-  return { load, render, drawChip };
+  return { load, render, drawChip, draw };
 })();
+// Mod FPS Boost che con VulkanMod non vengono installate (Sodium, ImmediatelyFast, More Culling, BadOptimizations, Entity Culling)
+const VK_SKIP = ['AANobbMI', '5ZwdcRci', '51shyZVL', 'g96Z4WVZ', 'NNAgCjsB', 'YL57xq9U', 'PtjYWJkn', 'Bh37bMuy', 'GNxdLCoP'];
 
 // ---------- Game Boost (Windows): dialogo all'avvio del gioco ----------
 const GameBoost = (() => {

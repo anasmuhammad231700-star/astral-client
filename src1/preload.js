@@ -84,7 +84,7 @@ contextBridge.exposeInMainWorld('astral', {
   modUninstall: inv('mods:uninstall'),
   modUpdates: inv('mods:updates'),
   // v1.5: FPS Boost (mod di performance da perf-mods.json)
-  fpsBoost: { get: inv('fpsboost:get'), set: inv('fpsboost:set') },
+  fpsBoost: { get: inv('fpsboost:get'), set: inv('fpsboost:set'), renderers: inv('fpsboost:renderers'), setRenderer: inv('fpsboost:renderer') },
   // v1.5: Game Boost (solo Windows, opt-in)
   gameBoost: { scan: inv('gameboost:scan'), close: inv('gameboost:close'), onNotice: on('gameboost:notice') },
   // Pacchetti mod
@@ -110,5 +110,7 @@ contextBridge.exposeInMainWorld('astral', {
   gameStatus: inv('game:status'),
   onGameStatus: on('game:status'),
   // v1.6: stato Hypixel delle mod (elenco curato con fonti)
-  hypixel: { list: inv('hypixel:list') }
+  hypixel: { list: inv('hypixel:list') },
+  // v1.6: compatibilità delle mod (dialogo pre-avvio / dopo il crash, ripristino)
+  compat: { apply: inv('compat:apply'), disabled: inv('compat:disabled'), restore: inv('compat:restore'), onIssues: on('compat:issues') }
 });

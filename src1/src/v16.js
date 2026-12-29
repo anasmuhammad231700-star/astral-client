@@ -669,3 +669,189 @@ const V16Settings = (() => {
   A.rpc.onState(() => A.rpc.state().then(drawRpc).catch(() => {}));
   return { bind };
 })();
+
+// =====================================================================================
+// 6) COMPATIBILITÀ DELLE MOD: dialogo prima dell'avvio (e dopo un crash di Fabric), ripristino, scelta all'installazione
+// =====================================================================================
+const Compat = (() => {
+  const ICON_SHIELD = '<svg viewBox="0 0 24 24"><path d="M12 3.5 5 6.5v5c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9v-5z"/><path d="M12 9v3.5M12 15.5h.01"/></svg>';
+  const names = (items) => items.map((i) => i.name).join(', ');
+  const chip = (it) => h('span', { class: 'cp-chip' }, h('b', { text: it.name }), it.nested ? h('small', { text: it.nested.version }) : null);
+  function groupTitle(g) {
+    switch (g.kind) {
+      case 'renderer-sodium': return g.sodium ? t('compat.g.sodiumVulkan') : t('compat.g.vulkanWith', { list: names(g.items) });
+      case 'renderer-vulkan': return t('compat.g.vulkanChosen');
+      case 'hub': return t('compat.g.hub', { name: g.hub.name, list: names(g.items) });
+      case 'pair': return t('compat.g.pair', { a: g.items[0].name, b: g.items[1].name });
+      case 'java': return t('compat.g.java', { v: g.javaMajor || g.items[0].range.replace(/[^\d]/g, '') || '?' });
+      default: return t(`compat.g.${g.kind}`);
+    }
+  }
+  function itemDetail(g, it) {
+    if (g.kind === 'mc') return it.nested ? t('compat.d.mcNested', { v: it.nested.version, range: it.range, have: it.have }) : t('compat.d.mc', { range: it.range, have: it.have });
+    if (g.kind === 'java') return it.nested ? t('compat.d.javaNested', { part: it.nested.id, range: it.range, have: it.have }) : t('compat.d.java', { range: it.range, have: it.have });
+    if (g.kind === 'loader') return t('compat.d.loader', { range: it.range, have: it.have || '?' });
+    if (g.kind === 'missing') return it.found ? t('compat.d.depVersion', { dep: it.dep, range: it.range, found: it.found }) : t('compat.d.missing', { dep: it.dep });
+    if (g.kind === 'duplicate') return t('compat.d.duplicate', { v: it.version || '' });
+    if (g.kind === 'corrupt') return t('compat.d.corrupt');
+    if (g.kind === 'crash') return t('compat.d.crash');
+    return '';
+  }
+  function choiceText(g, c) {
+    if (g.kind === 'renderer-sodium' || g.kind === 'renderer-vulkan') {
+      if (c.id === 'keep-vulkanmod') return [t('compat.c.keepVulkan'), t('compat.c.keepVulkanSub', { list: names(g.items) })];
+      return [g.sodium || g.kind === 'renderer-vulkan' ? t('compat.c.keepSodium') : t('compat.c.dropVulkan'), t('compat.c.keepSodiumSub')];
+    }
+    if (c.id === 'use-java') return [t('compat.c.useJava', { v: c.javaMajor }), t('compat.c.useJavaSub')];
+    if (g.kind === 'java') return [t('compat.c.disableJava', { list: names(g.items) }), t('compat.c.disableSub')];
+    if (g.kind === 'pair') { const keep = c.id === 'keep-a' ? g.items[0] : g.items[1]; const drop = c.id === 'keep-a' ? g.items[1] : g.items[0]; return [t('compat.c.keep', { name: keep.name }), t('compat.c.disables', { list: drop.name })]; }
+    if (g.kind === 'hub') return c.id === 'disable-hub' ? [t('compat.c.keep', { name: names(g.items) }), t('compat.c.disables', { list: g.hub.name })] : [t('compat.c.keep', { name: g.hub.name }), t('compat.c.disables', { list: names(g.items) })];
+    return [t('compat.c.disableAll'), t('compat.c.disableSub')];
+  }
+  function groupCard(g, decisions) {
+    const single = g.choices.length === 1;
+    const card = h('div', { class: `cp-group ${g.kind}` });
+    card.append(h('div', { class: 'cp-g-head' }, h('span', { class: 'cp-g-ico', html: g.kind === 'java' ? ICON.gear : g.kind.startsWith('renderer') ? ICON_GAUGE().outerHTML : ICON.alert }),
+      h('b', { text: groupTitle(g) })));
+    if (g.kind === 'renderer-sodium' && !decisions.__seenVkNote) card.append(h('p', { class: 'cp-note', text: t('compat.vulkanNote') }));
+    if (!['pair', 'renderer-sodium', 'renderer-vulkan', 'hub'].includes(g.kind) || g.kind === 'renderer-vulkan') {
+      card.append(h('div', { class: 'cp-items' }, g.items.map((it) => h('div', { class: 'cp-item' }, h('b', { text: it.name }), h('small', { text: itemDetail(g, it) || '' })))));
+    } else if (g.kind !== 'pair') card.append(h('div', { class: 'cp-chips' }, g.items.map(chip)));
+    if (single) { card.append(h('div', { class: 'cp-single' }, icon('check'), h('span', { text: t('compat.willDisable') }))); return card; }
+    const opts = h('div', { class: 'cp-choices', role: 'radiogroup' });
+    for (const c of g.choices) {
+      const [title, sub] = choiceText(g, c);
+      const sel = (decisions[g.id] || (g.choices.find((x) => x.recommended) || g.choices[0]).id) === c.id;
+      const b = h('button', { type: 'button', class: 'cp-choice' + (sel ? ' on' : ''), role: 'radio', 'aria-checked': sel ? 'true' : 'false' },
+        h('i', { class: 'cp-radio' }), h('div', {}, h('b', {}, title, c.recommended ? h('span', { class: 'tag latest', text: t('compat.recommended') }) : null), h('small', { text: sub })));
+      b.onclick = () => { decisions[g.id] = c.id; $$('.cp-choice', opts).forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b ? 'true' : 'false'); }); };
+      opts.append(b);
+    }
+    card.append(opts);
+    return card;
+  }
+  // data = { profileId, mcVersion, java, renderer, groups, fromCrash }
+  function open(data, { onDone } = {}) {
+    if (!data || !data.groups || !data.groups.length) return;
+    const decisions = {};
+    const total = data.groups.reduce((a, g) => a + (g.kind === 'pair' ? 2 : g.items.length + (g.hub ? 1 : 0)), 0);
+    const run = async (auto) => {
+      const r = await A.compat.apply({ profileId: data.profileId, decisions, auto });
+      if (!r || !r.ok) return toast(apiErr(r && r.error), true);
+      settings = r.data.settings;
+      const parts = [];
+      if (r.data.moved.length) parts.push(t('compat.doneMoved', { n: r.data.moved.length }));
+      if (r.data.javaMajor) parts.push(t('compat.doneJava', { v: r.data.javaMajor }));
+      if (r.data.renderer) parts.push(t('compat.doneRenderer', { r: r.data.renderer === 'vulkanmod' ? 'VulkanMod' : 'Sodium' }));
+      toast(parts.join(' · ') || t('compat.doneNone'));
+      renderHome(); if (currentView === 'mods') renderMods();
+      if (onDone) onDone();
+      else if (data.fromCrash) setStatus('compat.fixedRelaunch', {}, 0);
+    };
+    openModal({
+      wide: true,
+      head: h('div', { class: 'crash-head cp-head' }, h('div', { class: 'crash-ico cp-ico', html: ICON_SHIELD }),
+        h('div', {}, h('h2', { text: t(data.fromCrash ? 'compat.titleCrash' : 'compat.title') }),
+          h('p', { class: 'muted small', text: t('compat.sub', { mc: data.mcVersion, java: data.java || '?', n: total }) }))),
+      body: [h('div', { class: 'cp-list' }, data.groups.map((g) => groupCard(g, decisions))),
+        h('p', { class: 'muted small cp-foot' }, icon('lock'), h('span', { text: t('compat.foot') }))],
+      actions: [
+        { label: t('common.cancel') },
+        { label: t(data.fromCrash ? 'compat.applyOnly' : 'compat.applyLaunch'), run: () => run(false) },
+        { label: t('compat.auto'), cls: 'primary', run: () => run(true) }
+      ]
+    });
+  }
+  A.compat.onIssues((d) => { playing = false; updatePlay(); setStatus('compat.crashStatus', {}, 0); open(d, { onDone: () => launch() }); });
+
+  // ---- Mod > Installate: mod disattivate con "Ripristina" ----
+  async function renderDisabled(box) {
+    if (!box) return;
+    const r = await A.compat.disabled({ profileId: profile().id });
+    box.innerHTML = '';
+    const items = r && r.ok ? r.data.items : [];
+    if (!items.length) return;
+    box.append(h('div', { class: 'view-head sub cp-dis-head' }, h('h3', { text: t('compat.disabledTitle', { n: items.length }) }),
+      h('button', { class: 'btn ghost small', onclick: () => restore(items.map((i) => i.file)) }, icon('refresh'), h('span', { text: t('compat.restoreAll') }))));
+    box.append(h('p', { class: 'muted small', text: t('compat.disabledHint') }));
+    box.append(h('div', { class: 'mod-cols' }, items.map((i) => h('div', { class: 'mod-item cp-dis' },
+      h('div', { class: 'txt' }, h('b', { text: i.name || i.file }), h('small', { text: `${t(`compat.reason.${String(i.reason).split('-')[0]}`) || ''} · ${fmtDate(i.at)}` })),
+      h('button', { class: 'btn ghost small', text: t('compat.restore'), onclick: () => restore([i.file]) })))));
+  }
+  async function restore(files) {
+    const r = await A.compat.restore({ profileId: profile().id, files });
+    if (!r || !r.ok) return toast(apiErr(r && r.error), true);
+    toast(t('compat.restored', { n: r.data.restored.length }));
+    renderInstalled();
+  }
+
+  // ---- Browser: la mod da installare non va con una già presente ----
+  function installChoice(c, title, retry) {
+    if (c.mc) return openModal({ title: t('compat.inst.mcTitle', { name: title }), text: t('compat.inst.mcText', { range: c.mc.range, v: profile().version }), actions: [{ label: t('common.close') }] });
+    const body = [];
+    if (c.conflicts.length) body.push(h('div', { class: 'cp-items' }, c.conflicts.map((x) => h('div', { class: 'cp-item' }, h('b', { text: x.name }), h('small', { text: t('compat.inst.breaks', { name: title }) })))));
+    if (c.rendererClash) body.push(h('p', { class: 'cp-note', text: t(c.renderer === 'vulkanmod' ? 'compat.inst.rendererToSodium' : 'compat.inst.rendererToVulkan') }));
+    if (c.java) body.push(h('p', { class: 'cp-note', text: c.java.fix ? t('compat.inst.java', { range: c.java.range, have: c.java.have, v: c.java.fix }) : t('compat.inst.javaNo', { range: c.java.range }) }));
+    const canJava = !c.java || c.java.fix;
+    openModal({
+      title: c.conflicts.length ? t('compat.inst.title', { name: title, list: c.conflicts.map((x) => x.name).join(', ') }) : t('compat.inst.titleOther', { name: title }),
+      text: t('compat.inst.text'),
+      body,
+      actions: [
+        { label: c.conflicts.length ? t('compat.inst.keepInstalled') : t('common.cancel') },
+        ...(canJava ? [{ label: c.conflicts.length ? t('compat.inst.keepNew', { name: title }) : t('compat.inst.go'), cls: 'primary', run: () => retry({ resolve: 'replace', useJava: !!(c.java && c.java.fix) }) }] : [])
+      ]
+    });
+  }
+  return { open, renderDisabled, installChoice };
+})();
+
+// =====================================================================================
+// 7) RENDERER (FPS Boost): Sodium (consigliato) o VulkanMod (sperimentale) — solo 1.21.11 / 26.4
+// =====================================================================================
+const Renderer = (() => {
+  let info = null; let busy = false; let loadingFor = null;
+  function card() {
+    const pr = profile();
+    const box = h('div', { class: 'rn-card' });
+    if (!info || info.version !== pr.version) { box.append(h('div', { class: 'rn-loading' }, h('span', { class: 'spin' }), t('renderer.checking'))); load(pr); return box; }
+    const cur = pr.renderer === 'vulkanmod' ? 'vulkanmod' : 'sodium';
+    const vk = info.vulkan || {};
+    const opt = (id, title, sub, notes, disabled, reason) => {
+      const on = cur === id;
+      const b = h('button', { type: 'button', class: 'rn-opt' + (on ? ' on' : '') + (disabled ? ' off' : ''), disabled: disabled || busy, role: 'radio', 'aria-checked': on ? 'true' : 'false' },
+        h('i', { class: 'cp-radio' }),
+        h('div', { class: 'rn-txt' }, h('b', {}, title), h('small', { text: sub }),
+          notes.length ? h('div', { class: 'rn-notes' }, notes.map((n) => h('span', { class: 'rn-note' }, icon('alert'), n))) : null,
+          disabled && reason ? h('div', { class: 'rn-reason', text: reason }) : null));
+      if (!disabled && !on) b.onclick = () => choose(id);
+      return b;
+    };
+    box.append(h('div', { class: 'rn-head' }, h('h3', { text: t('renderer.title') }), h('small', { class: 'muted', text: t('renderer.sub') })),
+      h('div', { class: 'rn-opts', role: 'radiogroup' },
+        opt('sodium', [t('renderer.sodium'), h('span', { class: 'tag latest', text: t('compat.recommended') })], t('renderer.sodiumSub'), [], false),
+        opt('vulkanmod', [t('renderer.vulkan'), h('span', { class: 'tag pvp', text: t('renderer.experimental') })], t('renderer.vulkanSub'),
+          [t('renderer.vkGpu'), t('renderer.vkIris')], !vk.available,
+          vk.reason === 'no_build' ? t('renderer.vkNoBuild', { v: pr.version }) : vk.reason === 'offline' ? t('renderer.vkOffline') : '')));
+    return box;
+  }
+  async function load(pr) {
+    if (loadingFor === pr.version) return;
+    loadingFor = pr.version;
+    const r = await A.fpsBoost.renderers({ profileId: pr.id });
+    loadingFor = null;
+    info = r && r.ok ? r.data : { version: pr.version, vulkan: { available: false, reason: 'offline' } };
+    if (currentView === 'mods' && modTab === 'fps') FpsBoost.draw();
+  }
+  async function choose(id) {
+    if (busy) return; busy = true;
+    const r = await A.fpsBoost.setRenderer({ profileId: profile().id, renderer: id });
+    busy = false;
+    if (!r || !r.ok) { toast(r && /^vulkan_/.test(r.error || '') ? t('renderer.vkNoBuild', { v: profile().version }) : apiErr(r && r.error), true); return; }
+    settings = r.data.settings;
+    const d = r.data;
+    toast([t(id === 'vulkanmod' ? 'renderer.nowVulkan' : 'renderer.nowSodium'), d.moved.length ? t('renderer.moved', { n: d.moved.length }) : null, d.restored.length ? t('renderer.restored', { n: d.restored.length }) : null].filter(Boolean).join(' · '));
+    if (currentView === 'mods') { FpsBoost.draw(); }
+  }
+  return { card };
+})();

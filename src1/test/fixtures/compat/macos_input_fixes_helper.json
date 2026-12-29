@@ -1,0 +1,121 @@
+{
+ "file": "macos-input-fixes-1.17.jar",
+ "sha1": "c12dc2871a2f8b7a522aef391f1822a4529b6498",
+ "source": "Modrinth CDN (cdn.modrinth.com), downloaded 2026-12-29",
+ "fabric.mod.json": {
+  "schemaVersion": 1,
+  "id": "macos_input_fixes_helper",
+  "version": "1.17",
+  "name": "MacOS Input Fixes (Helper)",
+  "description": "This mod fixes MC-22882, MC-59810, MC-121772, and MC-122296. It makes scrolling with shift work properly on macOS, left click + control = left click (instead of right click) and more fixes! See the full list of fixes on the site. Note: this is the helper mod, which just loads the appropriate version (<26.1 or >= 26.1), Mod Menu will show the actual implementation mod at runtime.",
+  "authors": [
+   "hamarb123"
+  ],
+  "contact": {
+   "homepage": "https://github.com/hamarb123/MCMacOSInputFixes",
+   "sources": "https://github.com/hamarb123/MCMacOSInputFixes"
+  },
+  "license": "BSD-3-Clause",
+  "icon": "assets/macos_input_fixes/icon.png",
+  "environment": "client",
+  "entrypoints": {
+   "main": [],
+   "client": []
+  },
+  "mixins": [],
+  "jars": [
+   {
+    "file": "META-INF/jars/macos-input-fixes-1.17+1.21.11.jar"
+   },
+   {
+    "file": "META-INF/jars/macos-input-fixes-1.17+26.3.jar"
+   }
+  ],
+  "depends": {
+   "fabricloader": ">=0.18.5",
+   "minecraft": ">=1.14",
+   "java": ">=8"
+  },
+  "suggests": {}
+ },
+ "nested": [
+  {
+   "fabric.mod.json": {
+    "schemaVersion": 1,
+    "id": "macos_input_fixes",
+    "version": "1.17+1.21.11",
+    "name": "MacOS Input Fixes",
+    "description": "This mod fixes MC-22882, MC-59810, MC-121772, and MC-122296. It makes scrolling with shift work properly on macOS, left click + control = left click (instead of right click) and more fixes! See the full list of fixes on the site.",
+    "authors": [
+     "hamarb123"
+    ],
+    "contact": {
+     "homepage": "https://github.com/hamarb123/MCMacOSInputFixes",
+     "sources": "https://github.com/hamarb123/MCMacOSInputFixes"
+    },
+    "license": "BSD-3-Clause",
+    "icon": "assets/macos_input_fixes/icon.png",
+    "environment": "client",
+    "entrypoints": {
+     "main": [],
+     "client": [
+      "com.hamarb123.macos_input_fixes.client.MacOSInputFixesClientMod"
+     ]
+    },
+    "mixins": [
+     {
+      "config": "macos_input_fixes.client.mixins.json",
+      "environment": "client"
+     }
+    ],
+    "depends": {
+     "fabricloader": ">=0.18.5",
+     "minecraft": "<26.1",
+     "java": ">=8"
+    },
+    "suggests": {}
+   },
+   "nested": [],
+   "path": "META-INF/jars/macos-input-fixes-1.17+1.21.11.jar"
+  },
+  {
+   "fabric.mod.json": {
+    "schemaVersion": 1,
+    "id": "macos_input_fixes",
+    "version": "1.17+26.3",
+    "name": "MacOS Input Fixes",
+    "description": "This mod fixes MC-22882, MC-59810, MC-121772, and MC-122296. It makes scrolling with shift work properly on macOS, left click + control = left click (instead of right click) and more fixes! See the full list of fixes on the site.",
+    "authors": [
+     "hamarb123"
+    ],
+    "contact": {
+     "homepage": "https://github.com/hamarb123/MCMacOSInputFixes",
+     "sources": "https://github.com/hamarb123/MCMacOSInputFixes"
+    },
+    "license": "BSD-3-Clause",
+    "icon": "assets/macos_input_fixes/icon.png",
+    "environment": "client",
+    "entrypoints": {
+     "main": [],
+     "client": [
+      "com.hamarb123.macos_input_fixes.client.MacOSInputFixesClientMod"
+     ]
+    },
+    "mixins": [
+     {
+      "config": "macos_input_fixes.client.mixins.json",
+      "environment": "client"
+     }
+    ],
+    "depends": {
+     "fabricloader": ">=0.18.5",
+     "minecraft": ">=26.1",
+     "java": ">=8"
+    },
+    "suggests": {}
+   },
+   "nested": [],
+   "path": "META-INF/jars/macos-input-fixes-1.17+26.3.jar"
+  }
+ ]
+}

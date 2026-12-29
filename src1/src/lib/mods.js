@@ -126,10 +126,12 @@ async function resolveWithDeps(roots, mcVersion, { exclude = null } = {}) {
 }
 
 // Id Modrinth delle mod di rendering che VulkanMod sostituisce (FPS Boost usa gli id, il catalogo gli slug)
-const VK_CONFLICT_IDS = ['AANobbMI', 'YL57xq9U', 'PtjYWJkn', 'Bh37bMuy', '5ZwdcRci', '51shyZVL', 'GNxdLCoP', 'g96Z4WVZ', 'NNAgCjsB'];
+// Sodium e mod che con VulkanMod non funzionano (Sodium, Iris, Sodium Extra, Reese's, ImmediatelyFast, More Culling, Cull Leaves,
+// BadOptimizations, Entity Culling + v1.6: Cubes Without Borders, Gnetum, Resourcify)
+const VK_CONFLICT_IDS = ['AANobbMI', 'YL57xq9U', 'PtjYWJkn', 'Bh37bMuy', '5ZwdcRci', '51shyZVL', 'GNxdLCoP', 'g96Z4WVZ', 'NNAgCjsB', 'ETlrkaYF', '7MoE34WK', 'RLzHAoZe'];
 
 // perfRoots: id Modrinth scelti con FPS Boost (perf-mods.json) per questa versione
-async function syncMods({ gameDir, mcVersion, enabled, extraMods = [], perfRoots = [], bundlePlan = null, bundledDir, onProgress }) {
+async function syncMods({ gameDir, mcVersion, enabled, extraMods = [], perfRoots = [], bundlePlan = null, bundledDir, onProgress, renderer = 'sodium' }) {
   const loader = loaderFor(mcVersion);
   const modsDir = path.join(gameDir, 'mods');   // ogni versione ha la sua istanza: niente conflitti
   fs.mkdirSync(modsDir, { recursive: true });
@@ -151,6 +153,10 @@ async function syncMods({ gameDir, mcVersion, enabled, extraMods = [], perfRoots
   const useBundles = !!(bundlePlan && bundlePlan.any);
   const wanted = useBundles ? [] : Object.keys(CATALOG).filter((s) => enabled[s] && CATALOG[s].loaders.includes(loader));
   if (!useBundles && enabled.iris && loader === 'fabric' && !wanted.includes('sodium')) wanted.push('sodium');
+  // v1.6: il renderer lo decide la scelta del profilo (FPS Boost > Renderer), non più l'interruttore "vulkanmod":
+  // Sodium (consigliato) oppure VulkanMod (sperimentale). Mai i due insieme.
+  { const i = wanted.indexOf('vulkanmod'); if (i >= 0) wanted.splice(i, 1); }
+  if (renderer === 'vulkanmod' && loader === 'fabric') wanted.push('vulkanmod');
   // VulkanMod sostituisce tutto il renderer OpenGL: le mod che toccano il rendering vanno tolte,
   // altrimenti il gioco crasha all'avvio. Le ottimizzazioni lato logica (Lithium, FerriteCore,
   // C2ME, ScalableLux, Krypton, Dynamic FPS) restano e si sommano al guadagno di Vulkan.
@@ -181,7 +187,8 @@ async function syncMods({ gameDir, mcVersion, enabled, extraMods = [], perfRoots
   const { modrinthRoots, cfFiles } = require('./modsources').splitForLaunch(extraMods, mcVersion, isBlocked);
   const roots = [...wanted, ...perf, ...fromBundles, ...modrinthRoots];
   onProgress?.(5, 'Modrinth');
-  const exact = useBundles ? bundlePlan.exact : [];
+  // v1.6: i file dei pacchetti seguono il renderer (con VulkanMod niente Sodium & co., con Sodium niente VulkanMod)
+  const exact = (useBundles ? bundlePlan.exact : []).filter((f) => (vk ? !VK_CONFLICT_IDS.includes(f.project) : f.project !== 'JYQhtZtO'));
   const exclude = new Set(exact.flatMap((f) => [f.project, f.pkg]).filter(Boolean));
   const pf = require('./polyfrost');
   const files = [...exact.filter((f) => f.folder === 'mods' && !pf.isBlockedBundleFile({ ...f, ...f.file }) && !pf.BLOCKED_IDS.has(f.project)).map((f) => f.file),
@@ -208,6 +215,8 @@ async function syncMods({ gameDir, mcVersion, enabled, extraMods = [], perfRoots
   // mod già tolte dal controllo anti-crash (stesso file = stesso problema): non si riscaricano
   let blocked = new Set();
   try { blocked = require('./modcheck').blockedFiles(gameDir); } catch {}
+  // v1.6: mod spostate in mods-disabled-conflicts/ (scelta dell'utente): non si riscaricano finché non le ripristina
+  try { for (const f of require('./compat').blockedFiles(gameDir)) blocked.add(f); } catch {}
   let i = 0;
   for (const file of files) {
     onProgress?.(Math.round(10 + (i++ / Math.max(files.length, 1)) * 85), file.filename);

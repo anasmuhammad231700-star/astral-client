@@ -66,6 +66,8 @@ function makeProfile(p = {}) {
     extraMods: Array.isArray(p.extraMods) ? p.extraMods : [], // mod da Esplora (Modrinth)
     bundles: require('./bundles').cleanState(p.bundles),     // pacchetti mod: { pvp: { on, off: [slug] } }
     fpsBoost: require('./perfmods').cleanPrefs(p.fpsBoost),  // v1.5 FPS Boost: { on, mods: { <modrinthId>: bool } } (spento di default)
+    renderer: p.renderer === 'vulkanmod' ? 'vulkanmod' : 'sodium',   // v1.6: renderer scelto (Sodium consigliato, VulkanMod sperimentale)
+    javaMajor: [21, 25].includes(Number(p.javaMajor)) ? Number(p.javaMajor) : null, // v1.6: Java gestito scelto per il profilo (null = quello di Mojang)
     accountUuid: p.accountUuid || null,                     // gioca sempre con questo account
     perVersionInstance: !!p.perVersionInstance,             // profilo migrato: instances/<versione>
     createdAt: p.createdAt || Date.now()

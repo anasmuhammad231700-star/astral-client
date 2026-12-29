@@ -1,0 +1,202 @@
+{
+ "file": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
+ "sha1": "0f6486d270a42d8004139b593fee2367756a3b2b",
+ "source": "Modrinth CDN (cdn.modrinth.com), downloaded 2026-12-29",
+ "fabric.mod.json": {
+  "schemaVersion": 1,
+  "id": "fabric-language-kotlin",
+  "version": "1.14.4+kotlin.2.5.0",
+  "name": "Fabric Language Kotlin",
+  "description": "Fabric language module for Kotlin.",
+  "authors": [
+   "FabricMC"
+  ],
+  "contact": {
+   "homepage": "https://minecraft.curseforge.com/projects/fabric-language-kotlin",
+   "irc": "irc://irc.esper.net:6667/fabric",
+   "issues": "https://github.com/FabricMC/fabric-language-kotlin/issues",
+   "sources": "https://github.com/FabricMC/fabric-language-kotlin"
+  },
+  "languageAdapters": {
+   "kotlin": "net.fabricmc.language.kotlin.KotlinAdapter"
+  },
+  "license": "Apache-2.0",
+  "icon": "assets/fabric-language-kotlin/icon500.png",
+  "depends": {
+   "fabricloader": ">=0.19.5"
+  },
+  "jars": [
+   {
+    "file": "META-INF/jars/atomicfu-jvm-0.33.0.jar"
+   },
+   {
+    "file": "META-INF/jars/kotlin-reflect-2.5.0.jar"
+   },
+   {
+    "file": "META-INF/jars/kotlin-stdlib-2.5.0.jar"
+   },
+   {
+    "file": "META-INF/jars/kotlin-stdlib-jdk7-2.5.0.jar"
+   },
+   {
+    "file": "META-INF/jars/kotlin-stdlib-jdk8-2.5.0.jar"
+   },
+   {
+    "file": "META-INF/jars/kotlinx-coroutines-core-jvm-1.11.0.jar"
+   },
+   {
+    "file": "META-INF/jars/kotlinx-coroutines-jdk8-1.11.0.jar"
+   },
+   {
+    "file": "META-INF/jars/kotlinx-datetime-jvm-0.8.0.jar"
+   },
+   {
+    "file": "META-INF/jars/kotlinx-io-bytestring-jvm-0.9.3.jar"
+   },
+   {
+    "file": "META-INF/jars/kotlinx-io-core-jvm-0.9.3.jar"
+   },
+   {
+    "file": "META-INF/jars/kotlinx-serialization-cbor-jvm-1.13.0.jar"
+   },
+   {
+    "file": "META-INF/jars/kotlinx-serialization-core-jvm-1.13.0.jar"
+   },
+   {
+    "file": "META-INF/jars/kotlinx-serialization-json-jvm-1.13.0.jar"
+   }
+  ]
+ },
+ "nested": [
+  {
+   "fabric.mod.json": {
+    "schemaVersion": 1,
+    "id": "org_jetbrains_kotlinx_atomicfu-jvm",
+    "version": "0.33.0",
+    "name": "atomicfu-jvm"
+   },
+   "nested": [],
+   "path": "META-INF/jars/atomicfu-jvm-0.33.0.jar"
+  },
+  {
+   "fabric.mod.json": {
+    "schemaVersion": 1,
+    "id": "org_jetbrains_kotlin_kotlin-reflect",
+    "version": "2.5.0",
+    "name": "kotlin-reflect"
+   },
+   "nested": [],
+   "path": "META-INF/jars/kotlin-reflect-2.5.0.jar"
+  },
+  {
+   "fabric.mod.json": {
+    "schemaVersion": 1,
+    "id": "org_jetbrains_kotlin_kotlin-stdlib",
+    "version": "2.5.0",
+    "name": "kotlin-stdlib"
+   },
+   "nested": [],
+   "path": "META-INF/jars/kotlin-stdlib-2.5.0.jar"
+  },
+  {
+   "fabric.mod.json": {
+    "schemaVersion": 1,
+    "id": "org_jetbrains_kotlin_kotlin-stdlib-jdk7",
+    "version": "2.5.0",
+    "name": "kotlin-stdlib-jdk7"
+   },
+   "nested": [],
+   "path": "META-INF/jars/kotlin-stdlib-jdk7-2.5.0.jar"
+  },
+  {
+   "fabric.mod.json": {
+    "schemaVersion": 1,
+    "id": "org_jetbrains_kotlin_kotlin-stdlib-jdk8",
+    "version": "2.5.0",
+    "name": "kotlin-stdlib-jdk8"
+   },
+   "nested": [],
+   "path": "META-INF/jars/kotlin-stdlib-jdk8-2.5.0.jar"
+  },
+  {
+   "fabric.mod.json": {
+    "schemaVersion": 1,
+    "id": "org_jetbrains_kotlinx_kotlinx-coroutines-core-jvm",
+    "version": "1.11.0",
+    "name": "kotlinx-coroutines-core-jvm"
+   },
+   "nested": [],
+   "path": "META-INF/jars/kotlinx-coroutines-core-jvm-1.11.0.jar"
+  },
+  {
+   "fabric.mod.json": {
+    "schemaVersion": 1,
+    "id": "org_jetbrains_kotlinx_kotlinx-coroutines-jdk8",
+    "version": "1.11.0",
+    "name": "kotlinx-coroutines-jdk8"
+   },
+   "nested": [],
+   "path": "META-INF/jars/kotlinx-coroutines-jdk8-1.11.0.jar"
+  },
+  {
+   "fabric.mod.json": {
+    "schemaVersion": 1,
+    "id": "org_jetbrains_kotlinx_kotlinx-datetime-jvm",
+    "version": "0.8.0",
+    "name": "kotlinx-datetime-jvm"
+   },
+   "nested": [],
+   "path": "META-INF/jars/kotlinx-datetime-jvm-0.8.0.jar"
+  },
+  {
+   "fabric.mod.json": {
+    "schemaVersion": 1,
+    "id": "org_jetbrains_kotlinx_kotlinx-io-bytestring-jvm",
+    "version": "0.9.3",
+    "name": "kotlinx-io-bytestring-jvm"
+   },
+   "nested": [],
+   "path": "META-INF/jars/kotlinx-io-bytestring-jvm-0.9.3.jar"
+  },
+  {
+   "fabric.mod.json": {
+    "schemaVersion": 1,
+    "id": "org_jetbrains_kotlinx_kotlinx-io-core-jvm",
+    "version": "0.9.3",
+    "name": "kotlinx-io-core-jvm"
+   },
+   "nested": [],
+   "path": "META-INF/jars/kotlinx-io-core-jvm-0.9.3.jar"
+  },
+  {
+   "fabric.mod.json": {
+    "schemaVersion": 1,
+    "id": "org_jetbrains_kotlinx_kotlinx-serialization-cbor-jvm",
+    "version": "1.13.0",
+    "name": "kotlinx-serialization-cbor-jvm"
+   },
+   "nested": [],
+   "path": "META-INF/jars/kotlinx-serialization-cbor-jvm-1.13.0.jar"
+  },
+  {
+   "fabric.mod.json": {
+    "schemaVersion": 1,
+    "id": "org_jetbrains_kotlinx_kotlinx-serialization-core-jvm",
+    "version": "1.13.0",
+    "name": "kotlinx-serialization-core-jvm"
+   },
+   "nested": [],
+   "path": "META-INF/jars/kotlinx-serialization-core-jvm-1.13.0.jar"
+  },
+  {
+   "fabric.mod.json": {
+    "schemaVersion": 1,
+    "id": "org_jetbrains_kotlinx_kotlinx-serialization-json-jvm",
+    "version": "1.13.0",
+    "name": "kotlinx-serialization-json-jvm"
+   },
+   "nested": [],
+   "path": "META-INF/jars/kotlinx-serialization-json-jvm-1.13.0.jar"
+  }
+ ]
+}

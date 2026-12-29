@@ -205,4 +205,4 @@ function blameFromLog({ gameDir, logText }) {
   return out;
 }
 
-module.exports = { checkMods, blameFromLog, blockedFiles, satisfies };
+module.exports = { checkMods, blameFromLog, blockedFiles, satisfies, javaMajor, loaderVersionOf };

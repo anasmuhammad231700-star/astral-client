@@ -20,19 +20,24 @@ function javaBinary(dir) {
   return path.join(dir, 'bin', 'java');
 }
 
-async function ensureJava(app, mcVersion, onProgress, offlineOnly = false) {
+// v1.6: javaMajor (21 | 25) = Java scelto per il profilo (es. 1.21.11 con Java 25 per mod come C2ME natives-math).
+// Sempre il runtime ufficiale Mojang: 21 = java-runtime-delta, 25 = java-runtime-epsilon.
+const COMPONENT_FOR_MAJOR = { 21: 'java-runtime-delta', 25: 'java-runtime-epsilon' };
+async function ensureJava(app, mcVersion, onProgress, offlineOnly = false, javaMajor = null) {
+  const override = COMPONENT_FOR_MAJOR[javaMajor] || null;
+  const mapKey = override ? `${mcVersion}@${override}` : mcVersion;
   const base = path.join(app.getPath('userData'), 'runtime');
   const cacheFile = path.join(base, 'components.json');
   let map = {};
   try { map = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch {}
 
   if (offlineOnly) {
-    if (map[mcVersion] && fs.existsSync(map[mcVersion])) return map[mcVersion];
+    if (map[mapKey] && fs.existsSync(map[mapKey])) return map[mapKey];
     throw new Error('offline_not_installed');
   }
 
   const vj = await versionJson(mcVersion);
-  const component = vj.javaVersion?.component || 'jre-legacy';
+  const component = override || vj.javaVersion?.component || 'jre-legacy';
   const all = await getJson(RUNTIMES);
   let key = platformKey();
   // Apple Silicon: Java 8 esiste solo x64 (gira con Rosetta)
@@ -44,7 +49,7 @@ async function ensureJava(app, mcVersion, onProgress, offlineOnly = false) {
   const bin = javaBinary(dir);
   const stamp = path.join(dir, '.version');
   if (fs.existsSync(bin) && fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8') === entry.version.name) {
-    map[mcVersion] = bin; fs.writeFileSync(cacheFile, JSON.stringify(map));
+    map[mapKey] = bin; fs.writeFileSync(cacheFile, JSON.stringify(map));
     onProgress?.(100); return bin;
   }
 
@@ -70,8 +75,8 @@ async function ensureJava(app, mcVersion, onProgress, offlineOnly = false) {
   });
   fs.writeFileSync(stamp, entry.version.name);
   fs.mkdirSync(base, { recursive: true });
-  map[mcVersion] = bin; fs.writeFileSync(cacheFile, JSON.stringify(map));
+  map[mapKey] = bin; fs.writeFileSync(cacheFile, JSON.stringify(map));
   return bin;
 }
 
-module.exports = { ensureJava };
+module.exports = { ensureJava, COMPONENT_FOR_MAJOR };

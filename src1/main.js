@@ -262,6 +262,7 @@ ipcMain.handle('profiles:save', (_e, p) => {
     name: p?.name, version: p?.version, color: p?.color,
     ramMaxGB: p?.ramMaxGB, useFabric: p?.useFabric, mods: p?.mods,
     fpsBoost: p?.fpsBoost,
+    renderer: p?.renderer,
     accountUuid: p?.accountUuid || null
   };
   for (const k of Object.keys(clean)) if (clean[k] === undefined) delete clean[k];
@@ -496,7 +497,7 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false, b
     if (!offline) {
       if (!javaPath) {
         progress('java', 0);
-        javaPath = await ensureJava(app, mcVersion, (p) => progress('java', p));
+        javaPath = await ensureJava(app, mcVersion, (p) => progress('java', p), false, profile.javaMajor);
       }
       if (profile.useFabric) {
         progress('fabric', 0);
@@ -515,24 +516,24 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false, b
           })(),
           // mod Astral HUD: quelle arrivate con gli aggiornamenti + quelle incluse nell'exe (vince la più nuova)
           bundledDir: [updater.modsDir, app.isPackaged ? path.join(process.resourcesPath, 'bundled-mods') : path.join(BOOT.bundledBase || __dirname, 'bundled-mods')],
-          onProgress: (p, name) => progress('mods', p, name)
+          onProgress: (p, name) => progress('mods', p, name),
+          renderer: profile.renderer
         });
       }
     } else {
-      if (!javaPath) javaPath = await ensureJava(app, mcVersion, null, true);
+      if (!javaPath) javaPath = await ensureJava(app, mcVersion, null, true, profile.javaMajor);
       if (profile.useFabric) customId = (await installFabric(root, mcVersion, true));
     }
 
-    // Controllo anti-crash: toglie le mod incompatibili (Minecraft/Java/Loader sbagliati,
-    // dipendenze mancanti, doppioni) prima che Fabric si blocchi
+    // v1.6 Controllo di compatibilità PRIMA dell'avvio: legge tutti i jar (anche annidati) e confronta breaks, Minecraft,
+    // Java che useremo, Fabric Loader, dipendenze. Niente viene tolto da solo: se c'è un problema il launcher si ferma
+    // e mostra il dialogo con le scelte (le mod scelte vengono SPOSTATE in mods-disabled-conflicts/).
     if (profile.useFabric) {
-      try {
-        const removed = modcheck.checkMods({ gameDir, mcVersion, javaPath, customId });
-        if (removed.length) {
-          console.warn('[Astral] mod incompatibili tolte:', removed);
-          send('launch:modsFixed', { removed });
-        }
-      } catch (e) { console.warn('modcheck', e.message); }
+      const compat = CompatCheck.run({ profile, gameDir, mcVersion, javaPath, customId });
+      if (compat && compat.groups.length) {
+        gameState = 'idle';
+        return { ok: false, error: 'compat', compat: compat.forUi };
+      }
     }
 
     // FPS Boost Mode: impostazioni di gioco che danno FPS veri (non tocca le scelte già fatte a mano
@@ -619,15 +620,12 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false, b
       let artifacts = { crashReport: null, hsErr: null };
       try { artifacts = crashLib.findArtifacts({ gameDir, root, sinceMs: launchStartedAt }); } catch {}
       const crashed = crashLib.isCrash(code, artifacts);
-      // Crash: se il log dice quale mod è colpevole, la togliamo e riavviamo una volta da soli (mai durante un benchmark)
-      if (code !== 0 && code !== null && !autoFixed && !bench && profile.useFabric) {
-        let blamed = [];
-        try { blamed = modcheck.blameFromLog({ gameDir, logText: tail.join('\n') }); } catch (e) { console.warn('blame', e.message); }
-        if (blamed.length) {
-          send('launch:modsFixed', { removed: blamed.map((f) => ({ file: f, reason: 'crash' })), relaunch: true });
-          setTimeout(() => launchGame({ profileId: profile.id, autoFixed: true }), 1500);
-          return;
-        }
+      // v1.6: se Fabric si è fermato con "Incompatible mods found!" (o il log indica la mod colpevole) si mostra lo stesso
+      // dialogo del controllo pre-avvio: nessuna mod viene tolta da sola, nessun riavvio automatico.
+      if (crashed && !bench && profile.useFabric) {
+        let fromLog = null;
+        try { fromLog = CompatCheck.fromLog({ profile, gameDir, mcVersion, javaPath, customId, logText: tail.join('\n') }); } catch (e) { console.warn('compat log', e.message); }
+        if (fromLog && fromLog.groups.length) { send('compat:issues', { ...fromLog.forUi, fromCrash: true, code }); return; }
       }
       // Crash: finestra con le ultime righe del log + report redatto (inviato solo con il consenso)
       if (crashed) {
@@ -831,8 +829,41 @@ async function installMod(q) {
     for (const it of files) await download(it.url, inst.assertInside(dir, path.join(dir, it.filename)), it.sha1, it.sha512);
     return { ok: true, items };
   }
-  const dir = path.join(inst.instanceDir(root, profile), 'mods');
-  for (const it of files) await download(it.url, inst.assertInside(dir, path.join(dir, it.filename)), it.sha1, it.sha512);
+  const gameDir = inst.instanceDir(root, profile);
+  const dir = path.join(gameDir, 'mods');
+  // v1.6: prima di metterle in mods/ le scarichiamo (hash verificato) in una cartella temporanea e leggiamo fabric.mod.json:
+  // se "rompono" una mod installata o vogliono un Java/Minecraft diverso, l'utente sceglie (niente installazione a sorpresa).
+  const tmp = fs.mkdtempSync(path.join(app.getPath('temp'), 'astral-install-'));
+  try {
+    for (const it of files) await download(it.url, path.join(tmp, path.basename(it.filename)), it.sha1, it.sha512);
+    const installed = compatLib.scan(dir).filter((j) => j.mod && !files.some((f) => f.filename === j.file) && !(profile.extraMods || []).some((m) => m.projectId === q.projectId && m.filename === j.file));
+    let javaMajorNow = null;
+    try { javaMajorNow = modcheck.javaMajor(settingsStore.load(app).javaPath) || (profile.javaMajor || (/^1\.(\d+)/.test(profile.version) && Number(/^1\.(\d+)/.exec(profile.version)[1]) < 17 ? 8 : (/^1\./.test(profile.version) ? 21 : 25))); } catch {}
+    const env = { minecraft: profile.version, java: javaMajorNow, renderer: profile.renderer || 'sodium' };
+    const report = { conflicts: [], java: null, mc: null };
+    for (const it of files) {
+      let tree = null;
+      try { tree = compatLib.treeFromZip(new (require('adm-zip'))(path.join(tmp, path.basename(it.filename)))); } catch {}
+      if (!tree) continue;
+      const c = compatLib.checkCandidate(tree, installed, env);
+      for (const x of c.conflicts) if (!report.conflicts.some((y) => y.file === x.file)) report.conflicts.push({ ...x, with: it.title || it.filename });
+      if (c.java && !report.java) report.java = { range: c.java.range, have: c.java.have, name: it.title || it.filename, fix: compatLib.javaFix(c.java.range, profile.version) };
+      if (c.mc && !report.mc) report.mc = { range: c.mc.range, name: it.title || it.filename };
+    }
+    // con VulkanMod scelto come renderer non si installa Sodium (e viceversa) senza chiederlo
+    const rendererClash = files.some((f) => (env.renderer === 'vulkanmod' ? ['AANobbMI', 'YL57xq9U'].includes(f.projectId) : f.projectId === 'JYQhtZtO'));
+    const blocked = report.conflicts.length || report.mc || (report.java && !(q.useJava && report.java.fix)) || rendererClash;
+    if (blocked && q.resolve !== 'replace') return { ok: false, error: 'compat_install', compat: { ...report, renderer: env.renderer, rendererClash, title: (items.find((i) => !i.dependency) || items[0] || {}).title || q.projectId } };
+    if (report.mc) throw Object.assign(new Error('compat_mc'), { code: 'compat_mc' });
+    if (report.conflicts.length) compatLib.disableMods(gameDir, report.conflicts.map((x) => ({ file: x.file, name: x.name, reason: 'install' })), { mcVersion: profile.version });
+    if (report.java && q.useJava && report.java.fix) settingsStore.upsertProfile(app, { id: profile.id, javaMajor: report.java.fix });
+    if (rendererClash) settingsStore.upsertProfile(app, { id: profile.id, renderer: env.renderer === 'vulkanmod' ? 'sodium' : 'vulkanmod' });
+    fs.mkdirSync(dir, { recursive: true });
+    for (const it of files) {
+      const dest = inst.assertInside(dir, path.join(dir, it.filename));
+      try { fs.renameSync(path.join(tmp, path.basename(it.filename)), dest); } catch { fs.copyFileSync(path.join(tmp, path.basename(it.filename)), dest); }
+    }
+  } finally { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {} }
   // aggiornamento: il file vecchio dello stesso progetto viene tolto subito
   for (const f of modsources.staleFiles(profile.extraMods, files)) {
     if (f === path.basename(f)) { try { fs.unlinkSync(inst.assertInside(dir, path.join(dir, f))); } catch {} }
@@ -1290,3 +1321,108 @@ ipcMain.handle('bench:copyPng', awrap((_e, dataUrl) => {
 
 // ---------------- Hypixel: stato delle mod (elenco curato con fonti) ----------------
 ipcMain.handle('hypixel:list', () => hypixelLib.forUi());
+
+// ---------------- v1.6 Compatibilità delle mod (controllo pre-avvio, dialogo, ripristino, renderer) ----------------
+const compatLib = require('./src/lib/compat');
+const CompatCheck = (() => {
+  let last = null;   // { profileId, gameDir, env, groups, fromCrash }
+  const envFor = ({ profile, mcVersion, javaPath, customId }) => ({
+    minecraft: mcVersion, java: modcheck.javaMajor(javaPath), fabricloader: modcheck.loaderVersionOf(customId), renderer: profile.renderer || 'sodium'
+  });
+  const forUi = (o) => ({ profileId: o.profileId, mcVersion: o.env.minecraft, java: o.env.java, renderer: o.env.renderer, groups: o.groups });
+  function run(o) {
+    const env = envFor(o);
+    const jars = compatLib.scan(path.join(o.gameDir, 'mods'));
+    const r = compatLib.analyze(jars, env);
+    last = { profileId: o.profile.id, gameDir: o.gameDir, env, groups: r.groups, fromCrash: false };
+    if (r.groups.length) console.warn('[Astral] compat:', r.issues.map((i) => `${i.type}:${i.file || i.a + '+' + i.b}`).join(', '));
+    return { groups: r.groups, forUi: forUi(last) };
+  }
+  function fromLog(o) {
+    const parsed = compatLib.parseFabricError(o.logText) || [];
+    for (const id of compatLib.parseCrashBlame(o.logText)) parsed.push({ type: 'crash', id, name: id });
+    if (!parsed.length) return null;
+    const env = envFor(o);
+    const jars = compatLib.scan(path.join(o.gameDir, 'mods'));
+    const r = compatLib.issuesFromFabric(parsed, jars, env);
+    last = { profileId: o.profile.id, gameDir: o.gameDir, env, groups: r.groups, fromCrash: true };
+    return { groups: r.groups, forUi: forUi(last) };
+  }
+  // Applica le scelte: SPOSTA i jar (mai cancellati), imposta Java e renderer del profilo
+  function apply({ profileId, decisions, auto }) {
+    if (!last || last.profileId !== profileId) throw Object.assign(new Error('compat_stale'), { code: 'compat_stale' });
+    const plan = compatLib.planFrom(last.groups, auto ? {} : (decisions || {}));
+    if (auto) {   // a cascata: chi dipendeva da una mod disattivata
+      const jars = compatLib.scan(path.join(last.gameDir, 'mods')).filter((j) => !plan.disable.includes(j.file));
+      const more = compatLib.autoResolve(jars, { ...last.env, ...(plan.javaMajor ? { java: plan.javaMajor } : {}), ...(plan.renderer ? { renderer: plan.renderer } : {}) });
+      for (const f of more.disable) if (!plan.disable.includes(f)) plan.disable.push(f);
+      if (more.javaMajor) plan.javaMajor = Math.max(plan.javaMajor || 0, more.javaMajor);
+    }
+    const names = new Map();
+    for (const g of last.groups) for (const it of [...(g.items || []), ...(g.hub ? [g.hub] : [])]) if (it.file) names.set(it.file, { name: it.name, kind: g.kind });
+    const moved = compatLib.disableMods(last.gameDir, plan.disable.map((f) => ({ file: f, name: (names.get(f) || {}).name, reason: (names.get(f) || {}).kind || 'conflict' })), { mcVersion: last.env.minecraft });
+    const patch = { id: profileId };
+    if (plan.javaMajor) patch.javaMajor = plan.javaMajor;
+    if (plan.renderer) patch.renderer = plan.renderer;
+    const settings = settingsStore.upsertProfile(app, patch);
+    last = null;
+    return { moved: moved.map((m) => ({ file: m.file, name: m.name })), javaMajor: plan.javaMajor, renderer: plan.renderer, settings };
+  }
+  return { run, fromLog, apply };
+})();
+const awrapC = (fn) => async (...a) => { try { return { ok: true, data: await fn(...a) }; } catch (e) { return { ok: false, error: (e && (e.code || e.message)) || 'error' }; } };
+ipcMain.handle('compat:apply', awrapC((_e, q) => CompatCheck.apply({ profileId: String(q && q.profileId), decisions: q && q.decisions, auto: !!(q && q.auto) })));
+ipcMain.handle('compat:disabled', awrapC((_e, q) => {
+  const { root, profile } = currentCtx(q && q.profileId);
+  return { items: compatLib.readManifest(inst.instanceDir(root, profile)).map((i) => ({ file: i.file, name: i.name, reason: i.reason, at: i.at, mcVersion: i.mcVersion })) };
+}));
+ipcMain.handle('compat:restore', awrapC((_e, q) => {
+  const { root, profile } = currentCtx(q && q.profileId);
+  const files = (Array.isArray(q && q.files) ? q.files : []).map(String).slice(0, 200);
+  const restored = compatLib.restoreMods(inst.instanceDir(root, profile), files);
+  return { restored: restored.map((r) => r.file) };
+}));
+
+// Renderer del profilo: Sodium (consigliato) o VulkanMod (sperimentale, solo dove esiste una build per quella versione)
+const vkCache = new Map();
+async function vulkanFor(version) {
+  if (loaderFor(version) !== 'fabric') return { supported: false, available: false, reason: 'legacy' };
+  const hit = vkCache.get(version);
+  if (hit && Date.now() - hit.at < 3600e3) return hit.v;
+  let v;
+  try {
+    const best = await modrinth.bestVersion('vulkanmod', version, 'mod', 'fabric');
+    v = best ? { supported: true, available: true, version: best.version_number } : { supported: true, available: false, reason: 'no_build' };
+  } catch { v = { supported: true, available: false, reason: 'offline' }; }
+  if (v.reason !== 'offline') vkCache.set(version, { at: Date.now(), v });
+  return v;
+}
+ipcMain.handle('fpsboost:renderers', awrapC(async (_e, q) => {
+  const { profile } = currentCtx(q && q.profileId);
+  return { renderer: profile.renderer || 'sodium', version: profile.version, vulkan: await vulkanFor(profile.version) };
+}));
+// Cambio renderer: le mod che non vanno con il renderer scelto si SPOSTANO in mods-disabled-conflicts/ (e tornano indietro)
+const vkIncompatible = (m) => compatLib.SODIUM_FAMILY.includes(m.id) || compatLib.KNOWN.some((k) => k.a === 'vulkanmod' && k.b === m.id)
+  || 'vulkanmod' in (m.breaks || {}) || 'sodium' in (m.depends || {}) || 'iris' in (m.depends || {});
+ipcMain.handle('fpsboost:renderer', awrapC(async (_e, q) => {
+  const { root, profile } = currentCtx(q && q.profileId);
+  const want = q && q.renderer === 'vulkanmod' ? 'vulkanmod' : 'sodium';
+  if (want === 'vulkanmod') {
+    const vk = await vulkanFor(profile.version);
+    if (!vk.available) throw Object.assign(new Error('vulkan_' + (vk.reason || 'no_build')), { code: 'vulkan_' + (vk.reason || 'no_build') });
+  }
+  const gameDir = inst.instanceDir(root, profile);
+  let moved = []; let restored = [];
+  try {
+    const jars = compatLib.scan(path.join(gameDir, 'mods')).filter((j) => j.mod);
+    if (want === 'vulkanmod') {
+      restored = compatLib.restoreMods(gameDir, { reason: 'renderer-sodium' });
+      moved = compatLib.disableMods(gameDir, jars.filter((j) => vkIncompatible(j.mod)).map((j) => ({ file: j.file, name: j.mod.name, reason: 'renderer-vulkanmod' })), { mcVersion: profile.version });
+    } else {
+      restored = compatLib.restoreMods(gameDir, { reason: 'renderer-vulkanmod' });
+      moved = compatLib.disableMods(gameDir, jars.filter((j) => j.mod.id === 'vulkanmod').map((j) => ({ file: j.file, name: j.mod.name, reason: 'renderer-sodium' })), { mcVersion: profile.version });
+    }
+  } catch (e) { console.warn('renderer switch', e.message); }
+  const settings = settingsStore.upsertProfile(app, { id: profile.id, renderer: want });
+  return { renderer: want, moved: moved.map((m) => m.name || m.file), restored: restored.map((r) => r.name || r.file), settings };
+}));
