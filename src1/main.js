@@ -16,6 +16,7 @@ const { prepareLegacyProfile } = require('./src/lib/legacy-natives');
 const { syncMods, syncLocalAstral } = require('./src/lib/mods');
 const sharedCfg = require('./src/lib/shared');
 const modcheck = require('./src/lib/modcheck');
+const AstralDeps = require('./src/lib/astraldeps');
 const { listReleases } = require('./src/lib/versions');
 const modrinth = require('./src/lib/modrinth');
 const modsources = require('./src/lib/modsources');
@@ -554,11 +555,39 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false, b
       }
     }
 
+    // v1.6.2 Dipendenze obbligatorie (fabric.mod.json "depends") garantite prima di OGNI avvio, qualunque sia l'account
+    // e con o senza internet: Modrinth se c'è rete, altrimenti il jar incluso nel launcher (resources/bundled-mods).
+    // Bug 1.6.1: un profilo offline/senza rete (o un download fallito) lasciava Astral HUD senza legacy-fabric-api
+    // e Fabric si fermava con "requires legacy-fabric-api, which is missing".
+    // Con "correzione automatica" accesa (predefinita) vale per tutte le mod; spenta, solo per Astral HUD.
+    if (profile.useFabric) {
+      progress('deps', 0);
+      let deps = { installed: [], missing: [] };
+      try {
+        deps = await AstralDeps.ensureDeps({ modsDir: path.join(gameDir, 'mods'), mcVersion, bundledDirs, online: !!network,
+          only: settings.compatAutoFix === false ? AstralDeps.isAstral : null });
+      } catch (e) { console.warn('[Astral] dipendenze', e.message); deps.missing = AstralDeps.missingDeps(path.join(gameDir, 'mods'), { only: AstralDeps.isAstral }); }
+      if (deps.installed.length) {
+        console.warn('[Astral] dipendenze installate:', deps.installed.map((d) => `${d.dep}=${d.file} (${d.source})`).join(', '));
+        send('launch:depsInstalled', { installed: deps.installed });
+      }
+      const astralMiss = deps.missing.filter((m) => AstralDeps.isAstral(m.for));
+      if (astralMiss.length) {
+        gameState = 'idle';
+        return { ok: false, error: 'astral_deps_missing', deps: [...new Set(astralMiss.map((m) => m.dep))], network: !!network };
+      }
+    }
+
     // v1.6 Controllo di compatibilità PRIMA dell'avvio: legge tutti i jar (anche annidati) e confronta breaks, Minecraft,
     // Java che useremo, Fabric Loader, dipendenze. Niente viene tolto da solo: se c'è un problema il launcher si ferma
     // e mostra il dialogo con le scelte (le mod scelte vengono SPOSTATE in mods-disabled-conflicts/).
     if (profile.useFabric) {
       const compat = CompatCheck.run({ profile, gameDir, mcVersion, javaPath, customId });
+      // dipendenza di Astral HUD ancora mancante o di versione sbagliata: errore chiaro, non il crash di Fabric
+      if (compat && compat.astralMissing && compat.astralMissing.length) {
+        gameState = 'idle';
+        return { ok: false, error: 'astral_deps_missing', deps: [...new Set(compat.astralMissing.map((m) => m.dep))], network: !!network };
+      }
       if (compat && compat.groups.length) {
         gameState = 'idle';
         return { ok: false, error: 'compat', compat: compat.forUi };
@@ -1436,7 +1465,7 @@ const CompatCheck = (() => {
     const r = compatLib.analyze(jars, env);
     last = { profileId: o.profile.id, gameDir: o.gameDir, env, groups: r.groups, fromCrash: false };
     if (r.groups.length) console.warn('[Astral] compat:', r.issues.map((i) => `${i.type}:${i.file || i.a + '+' + i.b}`).join(', '));
-    return { groups: r.groups, forUi: forUi(last) };
+    return { groups: r.groups, astralMissing: compatLib.astralMissing(r.issues), forUi: forUi(last) };
   }
   function fromLog(o) {
     const parsed = compatLib.parseFabricError(o.logText) || [];

@@ -30,6 +30,7 @@ const DEFAULTS = {
   gameDir: null,
   javaPath: null,            // null = Java automatico (Mojang)
   showLogs: false,
+  compatAutoFix: true,       // v1.6.2: prima dell'avvio installa da solo le dipendenze mancanti (Modrinth o incluse nel launcher)
   desktopShortcut: true,     // Windows: collegamento sul desktop
   server: null,              // { name, host, port } ingresso diretto
   servers: [],               // server personali

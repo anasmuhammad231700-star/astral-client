@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "note": "API jars required by Astral HUD (fabric.mod.json depends), bundled in resources/bundled-mods. Source: Modrinth (official CDN).",
+  "fetchedAt": "2026-12-30",
+  "files": [
+    {
+      "mcVersion": "1.8.9",
+      "id": "legacy-fabric-api",
+      "project": "9CJED7xi",
+      "versionId": "Znk9CSGQ",
+      "version": "1.13.5",
+      "loader": "legacy-fabric",
+      "file": "legacy-fabric-api-1.13.5.jar",
+      "url": "https://cdn.modrinth.com/data/9CJED7xi/versions/Znk9CSGQ/legacy-fabric-api-1.13.5.jar",
+      "size": 1992764,
+      "sha1": "0fdd09f7a75e33eef8fac7b182e8aa2466dc9c30",
+      "sha512": "8000fa3b97a5136c2667bf9aef67aecf782e6d86716fdd589cbf0271ca2b188a171a31a0ab58731fab03cb08c47f98a43f9a3fd75cc5fd16011aefad9372d3ff",
+      "sha256": "cc6cba3fad2b0ac78cf5247d4f2fa444c1d4fc4e31f085a24615a265ba36c343"
+    },
+    {
+      "mcVersion": "1.21.11",
+      "id": "fabric-api",
+      "project": "P7dR8mSH",
+      "versionId": "aBAd8A8F",
+      "version": "0.141.7+1.21.11",
+      "loader": "fabric",
+      "file": "fabric-api-0.141.7+1.21.11.jar",
+      "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/aBAd8A8F/fabric-api-0.141.7%2B1.21.11.jar",
+      "size": 2426111,
+      "sha1": "e5805026aba354802b6117cc69ec483650909a73",
+      "sha512": "23758d496268e905b228311dd61fe1c5409323f5ae703d618bce47f50553d1bd882aec218a831079ebf98702646a5f1e12a2c50746a6a1e04c0ddccd8f267487",
+      "sha256": "63bcf20cf433fd6eade427be0303827b0b84c2bc48669a40037276c5e339c6be"
+    },
+    {
+      "mcVersion": "26.4",
+      "id": "fabric-api",
+      "project": "P7dR8mSH",
+      "versionId": "PBs6hru1",
+      "version": "0.170.1+26.4.1",
+      "loader": "fabric",
+      "file": "fabric-api-0.170.1+26.4.1.jar",
+      "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/PBs6hru1/fabric-api-0.170.1%2B26.4.1.jar",
+      "size": 1846734,
+      "sha1": "d78a69488620b6a8b3cd890c750adc2ebd03b312",
+      "sha512": "376b56e67cd1fba6d07580b5fe905e7a8ae9b624aa19ea5014cee05e077c72153f50a03b6c23dc8f3f28069c86418260149201a787eb21a7aed4c07852d0f5f4",
+      "sha256": "f12968c58ba86ada3840f3cab59db7e695974498b7aa85f7b8c759201a1f977b"
+    }
+  ]
+}

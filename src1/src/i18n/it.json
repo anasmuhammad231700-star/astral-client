@@ -843,5 +843,7 @@
   "bench.mc.err.vulkan_no_build": "VulkanMod non ha una build per questa versione.",
   "bench.mc.err.vulkan_offline": "Per controllare VulkanMod serve internet.",
   "bench.mc.err.bench_not_found": "Questo confronto non è più nello storico.",
-  "bench.mc.err.bench_profile_gone": "Il profilo di questo confronto non esiste più."
+  "bench.mc.err.bench_profile_gone": "Il profilo di questo confronto non esiste più.",
+  "status.deps": "Controllo dipendenze delle mod…",
+  "error.astral_deps_missing": "Astral Client non può partire: manca {deps}, richiesta da Astral HUD, e non è stato possibile installarla (né da Modrinth né dalla copia inclusa nel launcher). Controlla la connessione e riprova, oppure reinstalla Astral Client."
 }

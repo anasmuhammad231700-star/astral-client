@@ -524,6 +524,7 @@ async function launch() {
   // v1.6: mod incompatibili trovate prima dell'avvio -> dialogo con le scelte, poi si riparte
   if (!res.ok && res.error === 'compat') { playing = false; updatePlay(); setStatus('compat.status', {}, 0); return Compat.open(res.compat, { onDone: () => launch() }); }
   if (!res.ok && res.error === 'offline_password') { playing = false; updatePlay(); setStatus('status.ready', {}, 0); return askOfflinePassword({ uuid: res.uuid, name: res.name }, launch); }
+  if (!res.ok && res.error === 'astral_deps_missing') { playing = false; updatePlay(); setStatus('status.ready', {}, 0); return toast(t('error.astral_deps_missing', { deps: (res.deps || []).join(', ') }), true); }
   if (!res.ok) { playing = false; updatePlay(); setStatus('status.ready', {}, 0); toast(errorText(res.error), true); }
   else if (res.offline) toast(t('status.offline'));
 }

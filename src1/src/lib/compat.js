@@ -248,8 +248,9 @@ function analyze(jars, env = {}) {
   for (const k of KNOWN) if (has(k.a) && has(k.b)) addConflict(fileOf(k.a), fileOf(k.b), 'known', k.note);
 
   // dipendenze mancanti o di versione sbagliata
+  // v1.6.2: anche per i jar Astral HUD (prima saltati): "requires legacy-fabric-api, which is missing" va trovato prima
+  // dell'avvio. Astral non si può disattivare: il launcher installa la dipendenza o mostra l'errore astral_deps_missing.
   for (const j of tops) {
-    if (PROTECTED(j.file)) continue;
     const check = (m) => {
       for (const [dep, r] of Object.entries(m.depends)) {
         if (BUILTIN.has(dep)) continue;
@@ -260,7 +261,7 @@ function analyze(jars, env = {}) {
       return null;
     };
     const miss = check(j.mod);
-    if (miss) issues.push({ type: 'missing', file: j.file, name: j.mod.name, id: j.mod.id, dep: miss.dep, range: rangeText(miss.range), found: miss.found || null });
+    if (miss) issues.push({ type: 'missing', file: j.file, name: j.mod.name, id: j.mod.id, dep: miss.dep, range: rangeText(miss.range), found: miss.found || null, ...(PROTECTED(j.file) ? { protected: true } : {}) });
   }
   return { issues, groups: buildGroups(issues, env, jars), mods: tops.map((j) => ({ file: j.file, id: j.mod.id, name: j.mod.name, version: j.mod.version })) };
 }
@@ -323,7 +324,8 @@ function buildGroups(issues, env, jars) {
   }
   // 4) Minecraft sbagliato, Fabric Loader, dipendenze mancanti, doppioni, jar rotti: si disattivano (consigliato)
   for (const [type, kind] of [['mc', 'mc'], ['loader', 'loader'], ['missing', 'missing'], ['duplicate', 'duplicate'], ['corrupt', 'corrupt'], ['crash', 'crash']]) {
-    const list = issues.filter((i) => i.type === type);
+    // i jar Astral HUD non si disattivano: una loro dipendenza mancante non diventa un gruppo del dialogo (vedi astralMissing)
+    const list = issues.filter((i) => i.type === type && !(type === 'missing' && PROTECTED(i.file)));
     if (!list.length) continue;
     groups.push({ id: kind, kind, items: list.map((i) => ({ file: i.file, name: i.name, id: i.id || null, nested: i.nested || null, range: i.range || null, have: i.have || null, dep: i.dep || null, found: i.found || null, keep: i.keep || null, version: i.version || null, shadowed: i.shadowed || null })),
       choices: [{ id: 'disable', key: 'compat.choice.disableAll', disable: list.map((i) => i.file), recommended: true }] });
@@ -345,6 +347,11 @@ function planFrom(groups, decisions = {}) {
 
 // "Risolvi automaticamente": applica le scelte consigliate e ripete l'analisi (le mod che dipendevano da una mod
 // disattivata cadono a cascata) finché non resta nessun problema. Tutto in memoria: nessun file viene toccato.
+// v1.6.2: dipendenze mancanti dei jar Astral HUD (non risolvibili disattivando): [{ file, dep, found }]
+function astralMissing(issues) {
+  return (issues || []).filter((i) => i.type === 'missing' && PROTECTED(i.file)).map((i) => ({ file: i.file, dep: i.dep, found: i.found || null }));
+}
+
 function autoResolve(jars, env) {
   let cur = jars; let e = { ...env }; const all = new Set(); let javaMajor = null; let renderer = null;
   for (let round = 0; round < 6; round++) {
@@ -474,5 +481,5 @@ function checkCandidate(candidateTree, jars, env) {
   };
 }
 
-module.exports = { parseVer, cmpVer, satisfies, scan, treeFromZip, fromTree, analyze, buildGroups, planFrom, autoResolve, disableMods, restoreMods, readManifest, blockedFiles,
+module.exports = { astralMissing, parseVer, cmpVer, satisfies, scan, treeFromZip, fromTree, analyze, buildGroups, planFrom, autoResolve, disableMods, restoreMods, readManifest, blockedFiles,
   parseFabricError, parseCrashBlame, issuesFromFabric, checkCandidate, javaFix, KNOWN, SODIUM_FAMILY, DISABLED_DIR };

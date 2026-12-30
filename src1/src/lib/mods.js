@@ -241,7 +241,12 @@ async function syncMods({ gameDir, mcVersion, enabled, extraMods = [], perfRoots
     try {
       await download(file.url, path.join(modsDir, file.filename), file.sha1, file.sha512);
       keep.add(file.filename);
-    } catch (e) { console.warn('mod skip', file.filename, e.message); }
+    } catch (e) {
+      // v1.6.2: download fallito (rete, Modrinth giù): la copia già presente NON va cancellata dalla pulizia qui sotto
+      // (prima spariva anche la Fabric API / Legacy Fabric API già installata e Astral HUD restava senza dipendenza)
+      if (fs.existsSync(path.join(modsDir, file.filename))) keep.add(file.filename);
+      console.warn('mod skip', file.filename, e.message);
+    }
   }
 
   for (const f of astralJars) {

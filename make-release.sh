@@ -6,6 +6,7 @@
 # stage: all (default) | prep (asar + runtime tree + zip + source zip) | nsis | finish (update.json + SHA256SUMS)
 # makensis takes ~6 min: run "nsis" detached (setsid nohup) if your shell has a time limit.
 # Needs: node/npx, 7z (p7zip-full), makensis (nsis), git.
+# API jars (bundled-apis/, listed in src1/src/lib/astral-apis.json) are copied into resources/bundled-mods.
 set -euo pipefail
 : "${V:?set V, e.g. V=1.6.0}"
 MODVER=${MODVER:-0.7.1}
@@ -40,6 +41,18 @@ prep() {
   find "$M" -name 'astral-hud-*-mc1.21.11.jar' -delete
   find "$M" -name 'astral-hud-*-mc26.4.jar' -delete
   for j in "${JARS[@]}"; do cp "$MODS/$j" "$M/"; cp "$MODS/$j" "$OUT/"; done
+  # v1.6.2: API richieste da Astral HUD (legacy-fabric-api 1.8.9, fabric-api 1.21.11/26.4) incluse nel launcher:
+  # il launcher le copia in mods/ quando Modrinth non è raggiungibile. Versioni + sha256 in src1/src/lib/astral-apis.json.
+  APIS_JSON="$ROOT/src1/src/lib/astral-apis.json"; APIS_DIR=${APIS_DIR:-$ROOT/bundled-apis}
+  find "$M" \( -name 'fabric-api-*.jar' -o -name 'legacy-fabric-api-*.jar' \) -delete
+  node -e '
+    const fs=require("fs"),path=require("path"),crypto=require("crypto"); const [mf,src,dst]=process.argv.slice(1);
+    for (const f of JSON.parse(fs.readFileSync(mf)).files) {
+      const p=path.join(src,f.file); const h=crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex");
+      if (h!==f.sha256) { console.error("sha256 mismatch "+f.file); process.exit(1); }
+      fs.copyFileSync(p, path.join(dst,f.file)); console.log("bundled API "+f.mcVersion+" "+f.file+" "+h);
+    }' "$APIS_JSON" "$APIS_DIR" "$M"
+  cp "$APIS_JSON" "$M/astral-apis.json"
   rm -f "$OUT/AstralClient-Windows-$V.zip"
   (cd "$B" && 7z a -tzip -mx=7 -bd "$OUT/AstralClient-Windows-$V.zip" "AstralClient-$V" >/dev/null)
   (cd "$ROOT" && git archive --format=zip --prefix=astral-client-source-$V/ HEAD -o "$OUT/astral-client-source-$V.zip")
