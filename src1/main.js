@@ -30,6 +30,7 @@ const updaterLib = require('./src/lib/updater');
 // v1.6
 const crashLib = require('./src/lib/crash');
 const benchmarkLib = require('./src/lib/benchmark');
+const modCompare = require('./src/lib/modcompare');
 const presenceLib = require('./src/lib/presence');
 const discordRpcLib = require('./src/lib/discordRpc');
 const hypixelLib = require('./src/lib/hypixel');
@@ -467,7 +468,8 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false, b
   gameState = 'launching';
   const settings = settingsStore.load(app);
   const baseProfile = profileById(settings, profileId);
-  const profile = bench ? { ...baseProfile, ...(bench.versionOverride ? { version: bench.versionOverride } : {}), ...(bench.fpsBoostOverride ? { fpsBoost: bench.fpsBoostOverride } : {}) } : baseProfile;
+  // v1.6.1 Confronto mod: profileOverride = { renderer, mods, fpsBoost, extraMods } solo per questo avvio (mai salvato)
+  const profile = bench ? { ...baseProfile, ...(bench.versionOverride ? { version: bench.versionOverride } : {}), ...(bench.fpsBoostOverride ? { fpsBoost: bench.fpsBoostOverride } : {}), ...(bench.profileOverride || {}) } : baseProfile;
   const launchStartedAt = Date.now();
   // "Gioca sempre questo profilo con questo account" (come Lunar)
   const all = accounts.publicList(app);
@@ -674,7 +676,7 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false, b
         }).catch(() => {});
       }
     }
-    return { ok: true, offline };
+    return { ok: true, offline, network, gameDir };
   } catch (err) {
     console.error(err);
     gameState = 'idle';
@@ -1282,20 +1284,25 @@ function waitForClose() {
   let fn; const promise = new Promise((resolve) => { fn = resolve; closeWaiters.push(fn); });
   return { promise, cancel: () => { const i = closeWaiters.indexOf(fn); if (i >= 0) closeWaiters.splice(i, 1); } };
 }
-async function runOneBenchmark({ profileId, version, fpsOn, seconds, step, steps }) {
+async function runOneBenchmark({ profileId, version, fpsOn, seconds, step, steps, profileOverride = null, used = null, onLaunched = null, extra = {} }) {
   const s = settingsStore.load(app);
   const profile = profileById(s, profileId);
   const prefs = perfmods.cleanPrefs(profile.fpsBoost);
-  const bench = { seconds, versionOverride: version, ...(fpsOn === null ? {} : { fpsBoostOverride: { ...prefs, on: fpsOn } }) };
-  send('bench:progress', { phase: 'launch', step, steps, fpsOn, version });
+  const bench = { seconds, versionOverride: version, ...(fpsOn === null || fpsOn === undefined ? {} : { fpsBoostOverride: { ...prefs, on: fpsOn } }), ...(profileOverride ? { profileOverride } : {}) };
+  send('bench:progress', { phase: 'launch', step, steps, fpsOn, version, ...extra });
   const closed = waitForClose();
   const r = await launchGame({ profileId: profile.id, bench });
   if (!r.ok) { closed.cancel(); throw Object.assign(new Error(r.error || 'launch_failed'), { code: r.error || 'launch_failed' }); }
-  send('bench:progress', { phase: 'measuring', step, steps, fpsOn, version, seconds });
+  let launched = null;
+  if (onLaunched) { try { launched = onLaunched(r); } catch (e) { launched = { error: e.code || e.message }; } }
+  send('bench:progress', { phase: 'measuring', step, steps, fpsOn, version, seconds, ...extra });
   const c = await closed.promise;
-  const res = benchmarkLib.findResult(c.gameDir, c.startedAt);
-  if (!res) throw Object.assign(new Error('bench_no_result'), { code: 'bench_no_result', exitCode: c.code });
-  return res;
+  if (launched && launched.error) throw Object.assign(new Error(launched.error), { code: launched.error, launched });
+  // solo il file scritto dalla mod in QUESTO avvio (dopo startedAt, mai uno già usato): niente numeri riciclati
+  const res = benchmarkLib.findResult(c.gameDir, c.startedAt, used);
+  if (!res) throw Object.assign(new Error('bench_no_result'), { code: 'bench_no_result', exitCode: c.code, launched });
+  if (used) used.add(res.file);
+  return launched ? { ...res, launched } : res;
 }
 ipcMain.handle('bench:history', awrap(() => ({ items: benchmarkLib.readHistory(benchDir()), seconds: benchmarkLib.DEFAULT_SECONDS })));
 ipcMain.handle('bench:remove', awrap((_e, id) => ({ items: benchmarkLib.removeHistory(benchDir(), String(id)) })));
@@ -1324,6 +1331,117 @@ ipcMain.handle('bench:run', awrap(async (_e, q) => {
     benchRunning = false;
     send('bench:progress', { phase: 'done' });
   }
+}));
+// ---------------- v1.6.1 Confronto mod (Test A vs Test B) ----------------
+const modsInfoOf = (modsDir) => {
+  // id Fabric (fabric.mod.json) e nomi dei jar realmente presenti in mods/ durante l'avvio
+  const jars = compatLib.scan(modsDir);
+  return { ids: jars.filter((j) => j.mod).map((j) => j.mod.id), mods: jars.map((j) => (j.mod ? `${j.mod.name} ${j.mod.version}` : j.file)) };
+};
+ipcMain.handle('bench:modcompareInfo', awrap(async (_e, q) => {
+  const s = settingsStore.load(app);
+  const profile = profileById(s, q && q.profileId);
+  const version = ['1.8.9', '1.21.11', '26.4'].includes(q && q.version) ? q.version : profile.version;
+  const vk = await vulkanFor(version);
+  const loader = loaderFor(version);
+  const presets = modCompare.presetsFor(version, vk);
+  const p = { ...profile, version };
+  return {
+    version, presets, vulkan: vk, loader,
+    base: modCompare.configFromProfile(p),
+    configs: Object.fromEntries(presets.map((k) => [k, modCompare.presetConfigs(k, p)])),
+    // interruttori per "Personalizzato": mod del catalogo per questo loader (non Sodium/VulkanMod/Astral HUD), FPS Boost opzionali, mod aggiunte
+    catalog: Object.keys(require('./src/lib/mods').CATALOG).filter((k) => require('./src/lib/mods').CATALOG[k].loaders.includes(loader) && !modCompare.SODIUM_FAMILY.includes(k) && k !== 'vulkanmod'),
+    perf: perfmods.forUi(perfList(), version, loader, profile.fpsBoost).mods.filter((m) => m.optional && !modCompare.SODIUM_FAMILY_IDS.includes(m.modrinthId)).map((m) => ({ id: m.modrinthId, name: m.name, enabled: !!m.enabled })),
+    extra: (profile.extraMods || []).map((m) => ({ id: String(m.projectId || m.slug || m.filename || ''), name: String(m.title || m.slug || m.filename || m.projectId || '') })).filter((m) => m.id)
+  };
+}));
+// Copie rimaste da un confronto interrotto: ripristino della cartella mods al prossimo avvio del launcher
+function recoverModCompare() {
+  try {
+    const s = settingsStore.load(app); const root = gameRoot(s);
+    const dirs = new Set();
+    for (const p of s.profiles) for (const v of ['1.8.9', '1.21.11', '26.4']) { try { dirs.add(inst.instanceDir(root, { ...p, version: v })); } catch {} }
+    for (const gd of dirs) for (const b of modCompare.pendingBackups(gd)) {
+      const r = modCompare.restore(gd, b);
+      console.warn('[Astral] Confronto mod interrotto: cartella mods ripristinata', path.basename(gd), r.ok ? 'ok' : r.diff.join(','));
+    }
+  } catch (e) { console.warn('modcompare recover', e.message); }
+}
+app.whenReady().then(() => setTimeout(() => { if (gameState === 'idle' && !benchRunning) recoverModCompare(); }, 2000));
+ipcMain.handle('bench:modcompare', awrap(async (_e, q) => {
+  if (benchRunning || gameState !== 'idle') throw Object.assign(new Error('already_running'), { code: 'already_running' });
+  const s = settingsStore.load(app);
+  const profile = profileById(s, q && q.profileId);
+  const version = ['1.8.9', '1.21.11', '26.4'].includes(q && q.version) ? q.version : profile.version;
+  if (!profile.useFabric) throw Object.assign(new Error('bench_needs_fabric'), { code: 'bench_needs_fabric' });
+  const vkNeeded = [q && q.a, q && q.b].some((c) => c && c.vulkanmod === true);
+  const vk = vkNeeded ? await vulkanFor(version) : null;
+  let plan = modCompare.planRuns(q && q.a, q && q.b, q && q.first);
+  if (plan.needsChoice) throw Object.assign(new Error('modcompare_choose_first'), { code: 'modcompare_choose_first' });
+  const runs = [['a', plan.a], ['b', plan.b]].map(([k, c]) => [k, modCompare.forVersion(c, version, vk)]);
+  const labels = { a: String((q && q.labelA) || 'A').slice(0, 40), b: String((q && q.labelB) || 'B').slice(0, 40) };
+  const p = { ...profile, version };
+  const gameDir = inst.instanceDir(gameRoot(s), p);
+  fs.mkdirSync(gameDir, { recursive: true });
+  try { require('./src/lib/polyfrost').quarantine(gameDir); } catch {}
+  const seconds = benchmarkLib.DEFAULT_SECONDS;
+  // configurazione reale delle mod salvata prima del primo avvio, rimessa al suo posto dopo il secondo (anche dopo un errore)
+  const saved = modCompare.backup(gameDir);
+  benchRunning = true;
+  const out = {}; const used = new Set();
+  let restore = null;
+  try {
+    for (const [i, [k, cfg]] of runs.entries()) {
+      try {
+        const res = await runOneBenchmark({ profileId: profile.id, version, fpsOn: null, seconds, step: i + 1, steps: 2, used,
+          profileOverride: modCompare.toOverride(cfg, p), extra: { test: k, label: labels[k] },
+          onLaunched: (r) => {
+            const info = modsInfoOf(path.join(r.gameDir || gameDir, 'mods'));
+            // VulkanMod o Sodium chiesti ma non installati (es. senza internet o build mancante): il risultato non sarebbe di questo test
+            const bad = modCompare.verifyRun(cfg, info.ids);
+            return bad ? { error: 'modcompare_' + bad, mods: info.mods } : info;
+          } });
+        const { launched, ...result } = res;
+        out[k] = { result, mods: launched ? launched.mods : [] };
+      } catch (e) {
+        // nessun numero per questo test: errore e basta (niente risultati vecchi o stimati)
+        out[k] = { result: null, error: e.code || e.message || 'launch_failed', mods: (e.launched && e.launched.mods) || [] };
+      }
+    }
+  } finally {
+    try { restore = modCompare.restore(gameDir, saved.dir); } catch (e) { restore = { ok: false, error: e.message, diff: [] }; }
+    benchRunning = false;
+    send('bench:progress', { phase: 'done' });
+  }
+  const a = modCompare.testEntry(labels.a, runs[0][1], out.a);
+  const b = modCompare.testEntry(labels.b, runs[1][1], out.b);
+  const both = !!(a.result && b.result);
+  const item = benchmarkLib.addHistory(benchDir(), {
+    mode: 'modcompare', mcVersion: version, profileName: profile.name, profileId: profile.id, split: plan.split || null,
+    a, b, compare: both ? benchmarkLib.compare(a.result, b.result) : null, recommendation: both ? modCompare.recommend(a.result, b.result) : null,
+    restored: !!(restore && restore.ok)
+  });
+  return { item, restore: { ok: !!(restore && restore.ok), diff: (restore && restore.diff) || [] } };
+}));
+// "Usa questa configurazione": salva nel profilo la configurazione vincente (solo su richiesta dell'utente)
+ipcMain.handle('bench:applyConfig', awrap(async (_e, q) => {
+  if (gameState !== 'idle' || benchRunning) throw Object.assign(new Error('already_running'), { code: 'already_running' });
+  const it = benchmarkLib.readHistory(benchDir()).find((x) => x.id === String(q && q.id) && x.mode === 'modcompare');
+  if (!it) throw Object.assign(new Error('bench_not_found'), { code: 'bench_not_found' });
+  const which = q && q.which === 'a' ? 'a' : 'b';
+  if (!it.recommendation || !it[which] || !it[which].result) throw Object.assign(new Error('bench_no_result'), { code: 'bench_no_result' });
+  const s = settingsStore.load(app);
+  const profile = s.profiles.find((x) => x.id === it.profileId);
+  if (!profile) throw Object.assign(new Error('bench_profile_gone'), { code: 'bench_profile_gone' });
+  const cfg = modCompare.cleanConfig(it[which].config);
+  if (cfg.vulkanmod) {
+    const vk = await vulkanFor(profile.version);
+    if (!vk.available) throw Object.assign(new Error('vulkan_' + (vk.reason || 'no_build')), { code: 'vulkan_' + (vk.reason || 'no_build') });
+  }
+  const upd = modCompare.profileUpdate(cfg, profile);
+  const settings = settingsStore.upsertProfile(app, { id: profile.id, ...upd });
+  return { settings, renderer: upd.renderer };
 }));
 // Immagine condivisibile (PNG disegnato dal renderer su canvas): salva su file o copia negli appunti
 function pngFromDataUrl(dataUrl) {

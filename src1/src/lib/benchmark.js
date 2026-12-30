@@ -54,13 +54,14 @@ function downsample(arr, n) {
 }
 
 // File di risultato più recente scritto dopo sinceMs
-function findResult(gameDir, sinceMs = 0) {
+// v1.6.1: exclude = nomi di file già usati (Confronto mod: il risultato di A non può diventare quello di B)
+function findResult(gameDir, sinceMs = 0, exclude = null) {
   const dir = path.join(gameDir, 'astral', 'benchmarks');
   let files = [];
   try {
     files = fs.readdirSync(dir).filter((f) => /\.json$/i.test(f))
       .map((f) => { const p = path.join(dir, f); try { return { p, f, m: fs.statSync(p).mtimeMs }; } catch { return null; } })
-      .filter((x) => x && x.m >= sinceMs - 2000).sort((a, b) => b.m - a.m);
+      .filter((x) => x && x.m >= sinceMs - 2000 && !(exclude && exclude.has(x.f))).sort((a, b) => b.m - a.m);
   } catch { return null; }
   for (const x of files) {
     try { const r = parseResult(fs.readFileSync(x.p, 'utf8')); if (r) return { ...r, file: x.f }; } catch { /* prossimo */ }
@@ -72,23 +73,35 @@ const pct = (a, b) => (a && b !== null && b !== undefined && a > 0 ? Math.round(
 // Confronto: off = senza FPS Boost, on = con FPS Boost
 function compare(off, on) {
   if (!off || !on) return null;
-  const row = (k) => ({ off: off[k], on: on[k], delta: off[k] !== null && on[k] !== null ? Math.round((on[k] - off[k]) * 10) / 10 : null, pct: pct(off[k], on[k]) });
-  return { avgFps: row('avgFps'), low1: row('low1'), low01: row('low01'), min: row('min'),
+  const row = (k) => ({ off: off[k] ?? null, on: on[k] ?? null, delta: off[k] !== null && off[k] !== undefined && on[k] !== null && on[k] !== undefined ? Math.round((on[k] - off[k]) * 10) / 10 : null, pct: pct(off[k], on[k]) });
+  return { avgFps: row('avgFps'), low1: row('low1'), low01: row('low01'), min: row('min'), max: row('max'),
     frameTimeMs: { off: off.frameTimeMs, on: on.frameTimeMs, delta: Math.round((on.frameTimeMs - off.frameTimeMs) * 100) / 100, pct: pct(off.frameTimeMs, on.frameTimeMs) } };
 }
 
 // ---- storico ----
+// schema 1: { schema, items: [single|compare] }. v1.6.1 (schema 2): le voci 'modcompare' stanno in "modcompare" accanto a
+// "items", così un launcher 1.6.0 che legge lo stesso file vede solo le voci che sa disegnare (niente crash su it.result).
 const histFile = (dir) => path.join(dir, 'benchmarks.json');
+const OLD_MODES = new Set(['single', 'compare']);
+const validOld = (x) => x && x.id && x.mcVersion && (x.mode === 'compare' ? !!(x.off && x.on) : !!x.result);
+const validMc = (x) => x && x.id && x.mcVersion && x.mode === 'modcompare' && x.a && x.b;
 function readHistory(dir) {
-  try { const d = JSON.parse(fs.readFileSync(histFile(dir), 'utf8')); return Array.isArray(d.items) ? d.items.filter((x) => x && x.id && x.mcVersion) : []; }
-  catch { return []; }
+  try {
+    const d = JSON.parse(fs.readFileSync(histFile(dir), 'utf8'));
+    const old = Array.isArray(d.items) ? d.items.filter((x) => validOld(x) && (!x.mode || OLD_MODES.has(x.mode))) : [];
+    const mc = Array.isArray(d.modcompare) ? d.modcompare.filter(validMc) : [];
+    return [...old, ...mc].sort((a, b) => (b.at || 0) - (a.at || 0));
+  } catch { return []; }
 }
 function writeHistory(dir, items) {
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(histFile(dir) + '.tmp', JSON.stringify({ schema: 1, items: items.slice(0, HISTORY_MAX) }, null, 1));
+  const all = items.slice(0, HISTORY_MAX);
+  const data = { schema: 2, items: all.filter((x) => x.mode !== 'modcompare'), modcompare: all.filter((x) => x.mode === 'modcompare') };
+  fs.writeFileSync(histFile(dir) + '.tmp', JSON.stringify(data, null, 1));
   fs.renameSync(histFile(dir) + '.tmp', histFile(dir));
 }
-// entry = { mode: 'single'|'compare', mcVersion, profileName, fpsBoost, result } oppure { mode:'compare', off, on }
+// entry = { mode: 'single', mcVersion, profileName, fpsBoost, result } | { mode: 'compare', off, on, compare }
+//       | { mode: 'modcompare', mcVersion, profileName, a: {label, config, renderer, fpsBoost, mods, result|null, error|null}, b: {...}, compare|null, recommendation|null }
 function addHistory(dir, entry) {
   const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const item = { id, at: Date.now(), ...entry };

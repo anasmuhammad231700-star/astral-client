@@ -8,7 +8,7 @@
 // mai dati inventati.
 const API_BASE = 'https://astral-cosmetics.anasmuhammad231700.workers.dev';
 const MOJANG_JOIN = 'https://sessionserver.mojang.com/session/minecraft/join';
-const UA = 'AstralClient/1.6.0 (github.com/anasmuhammad231700-star/astral-client)';
+const UA = 'AstralClient/1.6.1 (github.com/anasmuhammad231700-star/astral-client)';
 
 class ApiError extends Error {
   constructor(code, status = 0, detail) { super(code); this.code = code; this.status = status; if (detail) this.detail = detail; }

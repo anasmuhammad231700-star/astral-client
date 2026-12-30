@@ -1,7 +1,7 @@
 {
   "name": "astral-client",
   "productName": "Astral Client",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Astral Client - launcher Minecraft Java leggero e premium (Fabric + mod di performance)",
   "main": "bootstrap.js",
   "author": "Astral Client Team",
@@ -15,7 +15,7 @@
     "repo": "anasmuhammad231700-star/astral-client"
   },
   "scripts": {
-    "test": "node test/badges.test.js && node test/modsources.test.js && node test/perfmods.test.js && node test/gameboost.test.js && node test/polyfrost.test.js && node test/redact.test.js && node test/crash.test.js && node test/benchmark.test.js && node test/presence.test.js && node test/discordRpc.test.js && node test/hypixel.test.js && node test/astralApi.test.js && node test/i18n.test.js && node test/compat.test.js && node test/offline.test.js",
+    "test": "node test/badges.test.js && node test/modsources.test.js && node test/perfmods.test.js && node test/gameboost.test.js && node test/polyfrost.test.js && node test/redact.test.js && node test/crash.test.js && node test/benchmark.test.js && node test/presence.test.js && node test/discordRpc.test.js && node test/hypixel.test.js && node test/astralApi.test.js && node test/i18n.test.js && node test/compat.test.js && node test/offline.test.js && node test/modcompare.test.js",
     "test:live": "LIVE=1 node test/live-network.test.js",
     "sync-perf-mods": "node tools/sync-perf-mods.js"
   }

@@ -2265,3 +2265,19 @@ input[type=range]::-webkit-slider-runnable-track { height: 6px; background: tran
 .rn-note svg { width: 12px; height: 12px; }
 .rn-reason { margin-top: 8px; font-size: 11.5px; color: var(--text); padding: 6px 8px; border-radius: 6px; background: rgba(255, 255, 255, .04); }
 @media (max-width: 1100px) { .cp-choices, .rn-opts { grid-template-columns: 1fr; } }
+
+/* v1.6.1 Confronto mod */
+.bn-mc-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.bn-mc-table th, .bn-mc-table td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line); }
+.bn-mc-table th:first-child, .bn-mc-table td:first-child { text-align: left; color: var(--muted); }
+.bn-mc-table td.bn-delta { position: static; font-size: 13px; }
+.bn-mc-rec { padding: 14px 16px; border-radius: var(--r-md); background: var(--s2, var(--s1)); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.bn-mc-rec p { margin: 0; }
+.bn-mc-modlists { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.bn-mc-mods summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+.bn-mc-mods ul { margin: 6px 0 0; padding-left: 18px; font-size: 12px; color: var(--muted); max-height: 220px; overflow: auto; }
+.bn-mc-presets { flex-wrap: wrap; margin-bottom: 14px; }
+.bn-mc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.bn-mc-col { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--s1); }
+.bn-mc-list { display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow: auto; }
+.bn-mc-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; }

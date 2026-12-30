@@ -124,7 +124,7 @@ const Bench = (() => {
     draw();
   }
   const lastFor = (v) => st.items.find((x) => x.mcVersion === v);
-  const avgOf = (it) => (it.mode === 'compare' ? it.on.avgFps : it.result.avgFps);
+  const avgOf = (it) => (it.mode === 'modcompare' ? ((it.b.result || it.a.result || {}).avgFps ?? null) : it.mode === 'compare' ? it.on.avgFps : it.result.avgFps);
   function versionCard(v) {
     const last = lastFor(v.id);
     const busy = !!st.running;
@@ -141,11 +141,12 @@ const Bench = (() => {
       runningHere ? h('div', { class: 'bn-run' }, h('span', { class: 'spin' }), h('span', { text: runText() })) : null,
       h('div', { class: 'bn-actions' },
         h('button', { class: 'btn primary small', disabled: !canRun, onclick: () => run(v.id, 'single') }, ICON_GAUGE(), h('span', { text: t('bench.measure') })),
-        h('button', { class: 'btn ghost small', disabled: !canRun, title: t('bench.compareHint'), onclick: () => run(v.id, 'compare') }, h('span', { text: t('bench.compare') }))));
+        h('button', { class: 'btn ghost small', disabled: !canRun, title: t('bench.compareHint'), onclick: () => run(v.id, 'compare') }, h('span', { text: t('bench.compare') })),
+        h('button', { class: 'btn ghost small', disabled: !canRun, title: t('bench.mc.hint'), onclick: () => ModCmp.open(v.id) }, h('span', { text: t('bench.mc.open') }))));
   }
   function runText() {
     const r = st.running; if (!r) return '';
-    const which = r.fpsOn === null || r.fpsOn === undefined ? '' : ` · ${t(r.fpsOn ? 'bench.withBoost' : 'bench.withoutBoost')}`;
+    const which = r.test ? ` · ${t('bench.mc.test', { x: r.test.toUpperCase() })}${r.label ? ` (${r.label})` : ''}` : (r.fpsOn === null || r.fpsOn === undefined ? '' : ` · ${t(r.fpsOn ? 'bench.withBoost' : 'bench.withoutBoost')}`);
     const step = r.steps > 1 ? ` (${r.step}/${r.steps})` : '';
     return (r.phase === 'measuring' ? t('bench.measuring', { s: r.seconds || st.seconds }) : t('bench.launching')) + which + step;
   }
@@ -162,8 +163,8 @@ const Bench = (() => {
       parts.push(h('div', { class: 'bn-hist' }, st.items.slice(0, 30).map((it) => h('div', { class: 'bn-h-row' + (sel && it.id === sel.id ? ' on' : ''), tabindex: '0', onclick: () => { st.selected = it.id; draw(); } },
         h('span', { class: 'bn-h-date', text: fmtDate(it.at) }),
         h('span', { class: 'tag', text: it.mcVersion }),
-        h('span', { class: 'bn-h-mode', text: it.mode === 'compare' ? t('bench.modeCompare') : t(it.fpsBoost ? 'bench.withBoost' : 'bench.withoutBoost') }),
-        h('b', { class: 'bn-h-avg', text: it.mode === 'compare' ? `${nf(it.off.avgFps)} → ${nf(it.on.avgFps)} FPS` : `${nf(it.result.avgFps)} FPS` }),
+        h('span', { class: 'bn-h-mode', text: it.mode === 'modcompare' ? t('bench.mc.mode') : it.mode === 'compare' ? t('bench.modeCompare') : t(it.fpsBoost ? 'bench.withBoost' : 'bench.withoutBoost') }),
+        h('b', { class: 'bn-h-avg', text: it.mode === 'modcompare' ? `${it.a.result ? nf(it.a.result.avgFps) : '✕'} → ${it.b.result ? nf(it.b.result.avgFps) : '✕'} FPS` : it.mode === 'compare' ? `${nf(it.off.avgFps)} → ${nf(it.on.avgFps)} FPS` : `${nf(it.result.avgFps)} FPS` }),
         h('button', { class: 'icon-btn', title: t('bench.delete'), html: ICON.trash, onclick: async (e) => {
           e.stopPropagation(); const r = await A.bench.remove(it.id); if (r && r.ok) { st.items = r.data.items; if (st.selected === it.id) st.selected = st.items[0] && st.items[0].id; draw(); }
         } })))));
@@ -173,6 +174,7 @@ const Bench = (() => {
   // ---- pannello risultato + grafico ----
   const METRICS = [['avgFps', 'bench.m.avg'], ['low1', 'bench.m.low1'], ['low01', 'bench.m.low01'], ['min', 'bench.m.min']];
   function resultPanel(it) {
+    if (it.mode === 'modcompare') return modCompareResult(it);
     const cmp = it.mode === 'compare';
     const series = cmp ? [{ key: 'off', label: t('bench.withoutBoost'), data: it.off }, { key: 'on', label: t('bench.withBoost'), data: it.on }]
       : [{ key: it.fpsBoost ? 'on' : 'single', label: t(it.fpsBoost ? 'bench.withBoost' : 'bench.withoutBoost'), data: it.result }];
@@ -235,6 +237,138 @@ const Bench = (() => {
     svg.append(svgEl('text', { x: W - pad, y: 14, 'text-anchor': 'end', class: 'ax' }, `${nf(max, 1)} ms`));
     return h('div', { class: 'bn-chart-wrap' }, h('small', { class: 'muted', text: t('bench.frametimes') }), svg);
   }
+  // ---- v1.6.1 Confronto mod: risultato A vs B (solo numeri dei file della mod di questi due avvii) ----
+  const MC_METRICS = [['avgFps', 'bench.m.avg'], ['low1', 'bench.m.low1'], ['low01', 'bench.m.low01'], ['min', 'bench.m.min'], ['max', 'bench.m.max'], ['frameTimeMs', 'bench.m.frametime']];
+  const testName = (it, k) => `${t('bench.mc.test', { x: k.toUpperCase() })} · ${it[k].label}`;
+  function recText(it) {
+    const r = it.recommendation;
+    if (!r) return '';
+    if (!r.winner) return t('bench.mc.tooSmall');
+    return t(r.by === 'low1' ? 'bench.mc.winLow' : 'bench.mc.winAvg', { name: testName(it, r.winner), pct: signedPct(Math.abs(r.pct)) });
+  }
+  const errText = (code) => {
+    const c = String(code || '');
+    const key = `bench.mc.err.${c.replace(/^modcompare_/, '')}`;
+    if (t(key) !== key) return t(key);
+    return c === 'bench_no_result' ? t('bench.noResult') : errorText(c);
+  };
+  function modCompareResult(it) {
+    const fmt = (k, v) => (v === null || v === undefined ? '–' : k === 'frameTimeMs' ? `${nf(v, 2)} ms` : nf(v));
+    const both = !!(it.a.result && it.b.result);
+    const table = h('table', { class: 'bn-mc-table' },
+      h('thead', {}, h('tr', {}, h('th', { text: '' }), h('th', { text: testName(it, 'a') }), h('th', { text: testName(it, 'b') }), h('th', { text: t('bench.mc.delta') }), h('th', { text: '%' }))),
+      h('tbody', {}, MC_METRICS.map(([k, lbl]) => {
+        const c = both && it.compare ? it.compare[k] : null;
+        // frame time: meno è meglio
+        const good = c && c.pct !== null ? (k === 'frameTimeMs' ? c.pct <= 0 : c.pct >= 0) : null;
+        return h('tr', {}, h('td', { text: t(lbl) }),
+          h('td', { text: it.a.result ? fmt(k, it.a.result[k]) : '–' }), h('td', { text: it.b.result ? fmt(k, it.b.result[k]) : '–' }),
+          h('td', { text: c && c.delta !== null ? `${c.delta > 0 ? '+' : ''}${k === 'frameTimeMs' ? nf(c.delta, 2) : nf(c.delta, 1)}` : '–' }),
+          h('td', { class: good === null ? '' : 'bn-delta ' + (good ? 'up' : 'down'), text: c && c.pct !== null ? signedPct(c.pct) : '–' }));
+      })));
+    const errs = ['a', 'b'].filter((k) => it[k].error).map((k) => h('div', { class: 'bn-note warn' }, icon('alert'), h('span', { text: `${testName(it, k)}: ${errText(it[k].error)}` })));
+    const rec = it.recommendation;
+    const recBox = rec ? h('div', { class: 'bn-mc-rec' }, h('b', { text: t('bench.mc.recTitle') }), h('p', { text: recText(it) }),
+      rec.winner ? h('button', { class: 'btn primary small', onclick: () => applyWinner(it, rec.winner) }, h('span', { text: t('bench.mc.use') })) : null)
+      : h('div', { class: 'bn-mc-rec none' }, h('p', { class: 'muted', text: t('bench.mc.noRec') }));
+    const modsCol = (k) => h('details', { class: 'bn-mc-mods' }, h('summary', { text: `${testName(it, k)} · ${t('bench.mc.modsCount', { n: it[k].mods.length })}` }),
+      h('p', { class: 'muted small', text: [t(`bench.mc.renderer.${it[k].renderer}`), t(it[k].fpsBoost ? 'bench.withBoost' : 'bench.withoutBoost')].join(' · ') }),
+      it[k].mods.length ? h('ul', {}, it[k].mods.map((m) => h('li', { text: m }))) : h('p', { class: 'muted small', text: t('bench.mc.noMods') }));
+    const series = ['a', 'b'].filter((k) => it[k].result).map((k) => ({ key: k === 'a' ? 'off' : 'on', label: testName(it, k), data: it[k].result }));
+    return h('div', { class: 'bn-result' },
+      h('div', { class: 'bn-r-head' },
+        h('div', {}, h('b', { text: t('bench.mc.resultTitle', { v: it.mcVersion }) }),
+          h('small', { class: 'muted', text: [fmtDate(it.at), it.profileName].filter(Boolean).join(' · ') })),
+        h('div', { class: 'row-gap' }, h('button', { class: 'btn ghost small', onclick: () => copyText(it) }, icon('link'), h('span', { text: t('bench.copy') })))),
+      ...errs,
+      it.restored === false ? h('div', { class: 'bn-note warn' }, icon('alert'), h('span', { text: t('bench.mc.restoreFailed') })) : null,
+      table,
+      series.length ? barChart(series) : null,
+      series.some((x) => x.data.frameTimes) ? frameTimeChart(series) : null,
+      recBox,
+      h('div', { class: 'bn-mc-modlists' }, modsCol('a'), modsCol('b')));
+  }
+  async function applyWinner(it, which) {
+    openModal({ title: t('bench.mc.useTitle'), text: t('bench.mc.useText', { name: testName(it, which) }),
+      actions: [{ label: t('common.cancel') }, { label: t('bench.mc.use'), cls: 'primary', run: async () => {
+        const r = await A.bench.applyConfig({ id: it.id, which });
+        if (r && r.ok) { settings = r.data.settings; try { renderAll(); } catch {} toast(t('bench.mc.applied')); }
+        else toast(errText(r && r.error), true);
+      } }] });
+  }
+  // ---- v1.6.1 Confronto mod: scelta di Test A e Test B ----
+  const ModCmp = (() => {
+    const modName = (slug) => { const k = `mod.${slug}`; const v = t(k); return v === k ? slug : v.split(':')[0]; };
+    async function open(version) {
+      if (st.running || playing) return toast(t('error.already_running'), true);
+      const r = await A.bench.modcompareInfo({ profileId: profile().id, version });
+      if (!r || !r.ok) return toast(errText(r && r.error), true);
+      const info = r.data;
+      const ui = { preset: info.presets.includes('sodium-vs-vulkan') ? 'sodium-vs-vulkan' : 'fpsboost' };
+      let cfg = JSON.parse(JSON.stringify(info.configs[ui.preset]));
+      const labels = () => (ui.preset === 'sodium-vs-vulkan' ? ['Sodium', 'VulkanMod'] : ui.preset === 'fpsboost' ? [t('bench.withoutBoost'), t('bench.withBoost')] : [t('bench.mc.test', { x: 'A' }), t('bench.mc.test', { x: 'B' })]);
+      const wrap = h('div', { class: 'bn-mc-edit' });
+      const fabric = info.loader === 'fabric';
+      const vkOk = !!(info.vulkan && info.vulkan.available);
+      function check(k, key, label, sub, disabled, dflt = false) {
+        const cb = h('input', { type: 'checkbox' });
+        const get = () => (sub ? (key in cfg[k][sub] ? !!cfg[k][sub][key] : dflt) : !!cfg[k][key]);
+        cb.checked = get(); cb.disabled = !!disabled;
+        cb.onchange = () => { if (sub) cfg[k][sub][key] = cb.checked; else cfg[k][key] = cb.checked; ui.preset = 'custom'; draw(); };
+        return h('label', { class: 'bn-mc-check' }, cb, h('span', { text: label }));
+      }
+      function col(k, label) {
+        const c = cfg[k];
+        const items = [];
+        if (fabric) items.push(check(k, 'sodium', t('bench.mc.sodium')));
+        if (vkOk) items.push(check(k, 'vulkanmod', t('bench.mc.vulkan')));
+        items.push(check(k, 'fpsBoost', t('bench.mc.fpsBoost')));
+        if (c.fpsBoost) for (const m of info.perf) items.push(check(k, m.id, m.name, 'perf', false, !!m.enabled));
+        for (const slug of info.catalog) items.push(check(k, slug, modName(slug), 'mods'));
+        for (const m of info.extra) items.push(check(k, m.id, m.name, 'extra'));
+        const warn = c.sodium && c.vulkanmod ? h('small', { class: 'bn-note warn', text: t('bench.mc.conflictNote') }) : null;
+        return h('div', { class: 'bn-mc-col' }, h('b', { text: `${t('bench.mc.test', { x: k.toUpperCase() })} · ${label}` }), warn, h('div', { class: 'bn-mc-list' }, items));
+      }
+      function draw() {
+        const [la, lb] = labels();
+        const chips = h('div', { class: 'row-gap bn-mc-presets' }, info.presets.map((p) => h('button', { class: 'btn small ' + (ui.preset === p ? 'primary' : 'ghost'), onclick: () => {
+          ui.preset = p; cfg = JSON.parse(JSON.stringify(info.configs[p])); draw();
+        } }, h('span', { text: t(`bench.mc.preset.${p}`) }))));
+        wrap.replaceChildren(chips, h('div', { class: 'bn-mc-cols' }, col('a', la), col('b', lb)), h('p', { class: 'muted small', text: t('bench.mc.howTo') }));
+      }
+      draw();
+      openModal({ wide: true, title: t('bench.mc.title', { v: version }), body: [wrap], actions: [{ label: t('common.cancel') }, { label: t('bench.mc.start'), cls: 'primary', run: () => {
+        const [la, lb] = labels();
+        start(version, cfg, la, lb);
+      } }] });
+    }
+    function start(version, cfg, la, lb) {
+      const conflict = (c) => c.sodium && c.vulkanmod;
+      if (!conflict(cfg.a) && !conflict(cfg.b)) return go(version, cfg, la, lb, null);
+      // Sodium (o Iris) e VulkanMod insieme: quale provare per primo? L'altro viene spento solo per quell'avvio.
+      openModal({ title: t('bench.mc.firstTitle'), text: t('bench.mc.firstText'), actions: [
+        { label: t('common.cancel') },
+        { label: 'Sodium', cls: 'ghost', run: () => go(version, cfg, la, lb, 'sodium') },
+        { label: 'VulkanMod', cls: 'primary', run: () => go(version, cfg, la, lb, 'vulkanmod') }] });
+    }
+    async function go(version, cfg, la, lb, first) {
+      if (st.running || playing) return toast(t('error.already_running'), true);
+      if (!activeAccount()) { toast(t('error.no_account'), true); return login(); }
+      if (first) { la = first === 'sodium' ? 'Sodium' : 'VulkanMod'; lb = first === 'sodium' ? 'VulkanMod' : 'Sodium'; }
+      st.running = { version, mode: 'modcompare', phase: 'launch', step: 1, steps: 2, test: 'a', label: la };
+      playing = true; updatePlay(); draw();
+      const r = await A.bench.modcompare({ profileId: profile().id, version, a: cfg.a, b: cfg.b, labelA: la, labelB: lb, first });
+      st.running = null; playing = false; updatePlay(); setStatus('status.ready', {}, 0);
+      if (r && r.ok) {
+        const it = r.data.item;
+        st.items = [it, ...st.items.filter((x) => x.id !== it.id)]; st.selected = it.id;
+        if (!r.data.restore.ok) toast(t('bench.mc.restoreFailed'), true);
+        else toast(it.recommendation ? t('bench.mc.done') : t('bench.mc.doneErr'), !it.recommendation);
+      } else toast(errText(r && r.error), true);
+      if (currentView === 'bench') draw();
+    }
+    return { open };
+  })();
   // ---- avvio ----
   async function run(version, mode) {
     if (st.running || playing) return toast(t('error.already_running'), true);
@@ -260,6 +394,16 @@ const Bench = (() => {
   // ---- testo e immagine da condividere ----
   function shareText(it) {
     const L = [];
+    if (it.mode === 'modcompare') {
+      L.push(t('bench.mc.shareTitle', { v: it.mcVersion, a: it.a.label, b: it.b.label }));
+      for (const [k, lbl] of MC_METRICS) {
+        const c = it.compare && it.compare[k];
+        L.push(`${t(lbl)}: ${it.a.result ? nf(it.a.result[k], k === 'frameTimeMs' ? 2 : 0) : '✕'} → ${it.b.result ? nf(it.b.result[k], k === 'frameTimeMs' ? 2 : 0) : '✕'}${c && c.pct !== null ? ` (${signedPct(c.pct)})` : ''}`);
+      }
+      const rec = recText(it); if (rec) L.push(rec);
+      L.push(t('bench.shareFoot', { v: sys.version || '' }));
+      return L.join('\n');
+    }
     const row = (lbl, d) => `${t(lbl)}: ${nf(d)}`;
     if (it.mode === 'compare') {
       L.push(t('bench.shareTitleCompare', { v: it.mcVersion }));
