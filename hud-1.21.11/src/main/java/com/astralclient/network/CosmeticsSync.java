@@ -73,7 +73,7 @@ public final class CosmeticsSync {
     }
 
     public static String key(UUID id) {
-        return id == null ? "" : id.toString().replace("-", "").toLowerCase();
+        return UuidKey.of(id);   // v1.6.2: cached (called per player per frame)
     }
 
     public static int version() {

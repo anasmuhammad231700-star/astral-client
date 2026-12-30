@@ -8,10 +8,12 @@ import net.minecraft.resources.Identifier;
 /**
  * v1.5 main-menu backgrounds (same on 1.8.9 / 1.21.11 / 26.4): three hand-picked images (Astral Nebula, Voxel Night,
  * Obsidian; 1376x768, 256-colour PNG) drawn "cover" with a very slow drift and an optional mouse parallax, and a
- * procedural Midnight Gradient. The choice is the client setting menuBackground ("bgVanilla" = vanilla title screen).
+ * procedural Midnight Gradient. The choice is the client setting menuBackground (v1.6.2: "bgVanilla" = the vanilla panorama behind the Astral menu).
  */
 public final class MenuBackground {
    public static final String[] IDS = {"bgNebula", "bgNight", "bgObsidian", "bgGradient", "bgVanilla"};
+   /** index of "bgVanilla" (v1.6.2: drawn inside the Astral menu, see panorama()) */
+   public static final int VANILLA = 4;
    private static final Identifier[] TEX = {
       Identifier.fromNamespaceAndPath("astralclient", "textures/gui/bg/nebula.png"),
       Identifier.fromNamespaceAndPath("astralclient", "textures/gui/bg/night.png"),
@@ -56,8 +58,18 @@ public final class MenuBackground {
          pose.scale(s, s);
          ctx.blit(RenderPipelines.GUI_TEXTURED, TEX[idx], 0, 0, 0.0F, 0.0F, TW, TH, TW, TH, TW, TH, Ui.withAlpha(0xFFFFFFFF, Ui.alpha));
          pose.popMatrix();
-      } else {
+      } else if (idx != VANILLA || !panorama(ctx, w, h)) {
          gradient(ctx, w, h, (float)t, motion);
+      }
+   }
+
+   /** v1.6.2: the vanilla panorama (the game's own spinning cube map) behind the Astral menu; false = not available. */
+   private static boolean panorama(GuiGraphics ctx, int w, int h) {
+      try {
+         net.minecraft.client.Minecraft.getInstance().gameRenderer.getPanorama().render(ctx, w, h, ClientSettings.animations.get());
+         return true;
+      } catch (Throwable t) {
+         return false;
       }
    }
 

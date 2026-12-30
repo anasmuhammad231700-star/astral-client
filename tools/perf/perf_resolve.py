@@ -33,8 +33,16 @@ MODERN=[  # slug, default_enabled, category, why (en), why (it)
  ("dynamic-fps",True,"power","Lowers FPS when the window is unfocused or minimised (less heat, less battery).","Riduce gli FPS con la finestra non attiva o ridotta (meno calore e batteria)."),
  ("badoptimizations",False,"logic","Small client-side optimisations (lightmap, sky, caching).","Piccole ottimizzazioni lato client (lightmap, cielo, cache)."),
  ("krypton",False,"network","Optimised networking stack.","Stack di rete ottimizzato."),
- ("modernfix",False,"startup","Faster startup and lower memory use.","Avvio più rapido e meno memoria."),
+ # v1.6.2 additions (Modrinth API checked 2026-12-30; builds exist for 1.21.11 and 26.4)
+ ("scalablelux",True,"lighting","Multi-threaded, faster light engine (successor of Starlight): smoother chunk loading.","Motore di illuminazione più veloce e multi-thread (erede di Starlight): caricamento dei chunk più fluido."),
+ ("c2me-fabric",True,"chunks","Faster chunk loading and generation on all CPU cores. Installed only with Java 25 or newer.","Caricamento e generazione dei chunk più veloci su tutti i core. Installata solo con Java 25 o più recente."),
+ ("modernfix-mvus",False,"startup","ModernFix (mVUS build): faster startup and lower memory use.","ModernFix (build mVUS): avvio più rapido e meno memoria."),
+ ("sodium-extra",False,"rendering","Extra Sodium options to turn off costly effects (animations, particles, fog).","Opzioni extra di Sodium per spegnere effetti pesanti (animazioni, particelle, nebbia)."),
 ]
+# v1.6.2: per-version overrides of the recommended flag (alpha-only builds are offered but not recommended)
+DEFAULT_OVERRIDE={("26.4","scalablelux"):False,("26.4","c2me-fabric"):False}
+# v1.6.2: minimum Java for the launcher guard (C2ME only with Java 25+, standing rule)
+JAVA_MIN={"c2me-fabric":25}
 LEGACY=[
  ("phosphor-legacy",True,"lighting","Faster, correct lighting engine (backport of Phosphor).","Motore di illuminazione più veloce e corretto (backport di Phosphor)."),
  ("windows-priority-boost",True,"system","Registers Minecraft as a game on Windows for better CPU/GPU scheduling.","Registra Minecraft come gioco su Windows per una migliore priorità CPU/GPU."),
@@ -61,8 +69,9 @@ out={"schema":1,"generated":datetime.datetime.now(datetime.timezone.utc).strftim
 for gv in ("1.21.11","26.4","1.8.9"):
     loader=LOADER[gv]; mods=[]; missing=[]; slugs=set()
     for (slug,d,c,en,it) in (MODERN if loader=="fabric" else LEGACY):
-        e,deps=entry(slug,gv,loader,d,c,en,it)
+        e,deps=entry(slug,gv,loader,DEFAULT_OVERRIDE.get((gv,slug),d),c,en,it)
         if not e: missing.append(slug); continue
+        if slug in JAVA_MIN: e["javaMin"]=JAVA_MIN[slug]
         mods.append(e); slugs.add(e["slug"])
     # required dependencies (fabric-api is installed by the launcher anyway but is listed so the file is self-contained)
     changed=True

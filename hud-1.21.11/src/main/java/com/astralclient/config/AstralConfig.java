@@ -60,6 +60,7 @@ public final class AstralConfig {
             Profiles.load(root, modulesJson());
             loadGroup(root, "cosmetics", Cosmetics.SETTINGS);
             loadGroup(root, "client", ClientSettings.SETTINGS);
+            migrateMainMenu(root);
             if (!root.has("client") || !root.get("client").isJsonObject() || !root.getAsJsonObject("client").has(ClientSettings.accent.id)) {
                // existing config written before accentColor was saved: keep the accent it always had (indigo is for new configs only)
                ClientSettings.accent.set(ClientSettings.LEGACY_ACCENT);
@@ -87,6 +88,16 @@ public final class AstralConfig {
       } catch (Exception var8) {
          Profiles.LIST.clear();
          AstralClient.LOGGER.warn("Config Astral non leggibile, uso i valori predefiniti", var8);
+      }
+   }
+
+   /** v1.6.2: configs saved before mod 0.7.1 get the Astral main menu back once (see MenuMigration). */
+   private static void migrateMainMenu(JsonObject root) {
+      String saved = root.has("version") && root.get("version").isJsonPrimitive() ? root.get("version").getAsString() : null;
+      boolean on = MenuMigration.mainMenuAfterLoad(saved, ClientSettings.customMainMenu.get());
+      if (on != ClientSettings.customMainMenu.get()) {
+         ClientSettings.customMainMenu.set(on);
+         AstralClient.LOGGER.info("Astral: main menu switched back on (config saved by {})", saved);
       }
    }
 

@@ -20,10 +20,12 @@ import com.astralclient.config.ClientSettings;
 /**
  * v1.5 main-menu backgrounds (same on 1.8.9 / 1.21.11 / 26.4): three hand-picked images (Astral Nebula, Voxel Night,
  * Obsidian; 1376x768, 256-colour PNG) drawn "cover" with a very slow drift and an optional mouse parallax, and a
- * procedural Midnight Gradient. The choice is the client setting menuBackground ("bgVanilla" = vanilla title screen).
+ * procedural Midnight Gradient. The choice is the client setting menuBackground (v1.6.2: "bgVanilla" = the vanilla panorama behind the Astral menu).
  */
 public final class MenuBackground {
    public static final String[] IDS = {"bgNebula", "bgNight", "bgObsidian", "bgGradient", "bgVanilla"};
+   /** index of "bgVanilla" (v1.6.2: drawn inside the Astral menu, see panorama()) */
+   public static final int VANILLA = 4;
    private static final Identifier[] TEX = {
       new Identifier("astralclient", "textures/gui/bg/nebula.png"),
       new Identifier("astralclient", "textures/gui/bg/night.png"),
@@ -68,8 +70,53 @@ public final class MenuBackground {
          pose.scale(s, s);
          ctx.blit(RenderPipelines.GUI_TEXTURED, TEX[idx], 0, 0, 0.0F, 0.0F, TW, TH, TW, TH, TW, TH, Ui.withAlpha(0xFFFFFFFF, Ui.alpha));
          pose.popMatrix();
-      } else {
+      } else if (idx != VANILLA || !panorama(w, h)) {
          gradient(ctx, w, h, (float)t, motion);
+      }
+   }
+
+   // ---- v1.6.2: "Vanilla panorama" drawn behind the Astral menu by a hidden vanilla title screen (same cube map, blur
+   // and rotation as vanilla); it used to open the vanilla title screen, which has no background picker.
+   private static net.minecraft.client.gui.screen.TitleScreen pano;
+   private static int panoW = -1;
+   private static int panoH = -1;
+   private static boolean panoBroken;
+   /** partial tick of the frame being drawn (set by the main menu before render) */
+   public static float partialTick;
+
+   private static boolean panorama(int w, int h) {
+      if (panoBroken) {
+         return false;
+      }
+      try {
+         MinecraftClient mc = MinecraftClient.getInstance();
+         if (pano == null || w != panoW || h != panoH) {
+            if (pano == null) {
+               pano = new net.minecraft.client.gui.screen.TitleScreen();
+            }
+            pano.init(mc, w, h);
+            panoW = w;
+            panoH = h;
+         }
+         com.mojang.blaze3d.platform.GlStateManager.disableAlphaTest();
+         ((com.astralclient.mixin.TitleScreenAccessor)pano).astral$renderPanorama(-1, -1, ClientSettings.animations.get() ? partialTick : 0.0F);
+         com.mojang.blaze3d.platform.GlStateManager.enableAlphaTest();
+         com.mojang.blaze3d.platform.GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+         return true;
+      } catch (Throwable t) {
+         panoBroken = true;
+         com.astralclient.AstralClient.LOGGER.warn("Astral: vanilla panorama unavailable, using the gradient: {}", t.toString());
+         return false;
+      }
+   }
+
+   /** Called every client tick while the main menu is open: the panorama turns like on the vanilla title screen. */
+   public static void tickPanorama() {
+      if (pano != null && current() == VANILLA && ClientSettings.animations.get()) {
+         try {
+            pano.tick();
+         } catch (Throwable ignored) {
+         }
       }
    }
 

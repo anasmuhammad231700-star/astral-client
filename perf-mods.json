@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated": "2026-12-28T16:53:56Z",
+  "generated": "2026-12-30T10:45:00Z",
   "source": "https://api.modrinth.com/v2",
   "doc": "PERF_MODS.md",
   "versions": {
@@ -227,16 +227,16 @@
           "slug": "badoptimizations",
           "projectId": "g96Z4WVZ",
           "title": "BadOptimizations",
-          "versionId": "v0MMPMmh",
-          "versionNumber": "3.0.1",
+          "versionId": "TzhBjUI6",
+          "versionNumber": "3.0.3",
           "versionType": "release",
-          "published": "2026-11-28T00:22:46.441089Z",
+          "published": "2026-12-29T00:38:48.557996Z",
           "file": {
-            "name": "BadOptimizations-3.0.1-1.21.10-11.jar",
-            "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/v0MMPMmh/BadOptimizations-3.0.1-1.21.10-11.jar",
-            "size": 130191,
-            "sha1": "e446f18ea34fe5ac43287fcfd612b4afa77d20c9",
-            "sha512": "e1161262f2e71f5c0a951fc9a95c72e960710f59ae89f5732351a7268fd83ac8315a5448241852fcbd2796e114a9b21473e72e72b6e94a98fe7d5262cd09d02b"
+            "name": "BadOptimizations-3.0.3-1.21.10-11.jar",
+            "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/TzhBjUI6/BadOptimizations-3.0.3-1.21.10-11.jar",
+            "size": 130792,
+            "sha1": "08a5fef31905e81337030ee5716cf1e0afff031e",
+            "sha512": "bdea7d1d8970d7b05318f2349be4935766498fa3eb6a8624e53fac6f0d766de8cd6e8ffbb13860ff779a28bbaae7332419793c2f49641e3039349012f2edfa53"
           },
           "license": {
             "id": "ISC",
@@ -282,6 +282,129 @@
             "it": "Stack di rete ottimizzato."
           },
           "dependencies": []
+        },
+        {
+          "slug": "scalablelux",
+          "projectId": "Ps1zyz6x",
+          "title": "ScalableLux",
+          "versionId": "PV9KcrYQ",
+          "versionNumber": "0.1.6+fabric.c25518a",
+          "versionType": "release",
+          "published": "2025-09-26T14:30:12.820383Z",
+          "file": {
+            "name": "ScalableLux-0.1.6+fabric.c25518a-all.jar",
+            "url": "https://cdn.modrinth.com/data/Ps1zyz6x/versions/PV9KcrYQ/ScalableLux-0.1.6%2Bfabric.c25518a-all.jar",
+            "size": 182846,
+            "sha1": "9df93ab6442fa374c17fab6b5181fe2c215d9d5b",
+            "sha512": "729515c1e75cf8d9cd704f12b3487ddb9664cf9928e7b85b12289c8fbbc7ed82d0211e1851375cbd5b385820b4fedbc3f617038fff5e30b302047b0937042ae7"
+          },
+          "license": {
+            "id": "LGPL-3.0-only",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "optional",
+          "category": "lighting",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Multi-threaded, faster light engine (successor of Starlight): smoother chunk loading.",
+            "it": "Motore di illuminazione più veloce e multi-thread (erede di Starlight): caricamento dei chunk più fluido."
+          },
+          "dependencies": []
+        },
+        {
+          "slug": "c2me-fabric",
+          "projectId": "VSNURh3q",
+          "title": "Concurrent Chunk Management Engine (Fabric)",
+          "versionId": "olrVZpJd",
+          "versionNumber": "0.3.6.0.0",
+          "versionType": "release",
+          "published": "2025-12-31T12:42:28.221773Z",
+          "file": {
+            "name": "c2me-fabric-mc1.21.11-0.3.6.0.0.jar",
+            "url": "https://cdn.modrinth.com/data/VSNURh3q/versions/olrVZpJd/c2me-fabric-mc1.21.11-0.3.6.0.0.jar",
+            "size": 4687147,
+            "sha1": "587f9a3d9e4591e8e1a1c3eda61ed2f7bfa5dc46",
+            "sha512": "c9b11100572fb71c3080ff11b011467624e8013b9942aade09a5c77eb62b3289667bad70501ddea8f35deb0a5d26884b79f76d4ed112d32342471ca7384b788a"
+          },
+          "license": {
+            "id": "LGPL-3.0-only",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "optional",
+          "category": "chunks",
+          "defaultEnabled": true,
+          "description": {
+            "en": "Faster chunk loading and generation on all CPU cores. Installed only with Java 25 or newer.",
+            "it": "Caricamento e generazione dei chunk più veloci su tutti i core. Installata solo con Java 25 o più recente."
+          },
+          "dependencies": [],
+          "javaMin": 25
+        },
+        {
+          "slug": "modernfix-mvus",
+          "projectId": "TjSm1wrD",
+          "title": "ModernFix-mVUS",
+          "versionId": "QrRIY2rV",
+          "versionNumber": "5.26.3-build.2",
+          "versionType": "release",
+          "published": "2026-09-28T17:12:27.925915Z",
+          "file": {
+            "name": "modernfix-5.26.3-build.2.jar",
+            "url": "https://cdn.modrinth.com/data/TjSm1wrD/versions/QrRIY2rV/modernfix-5.26.3-build.2.jar",
+            "size": 630900,
+            "sha1": "5a51d1a9768bbf9943e6eef83abf43d2b82baa30",
+            "sha512": "81c991b1ab4e13a68cf79c25cd39cd3073348907ec002745c030d6a5d26fe5abd6eab1d35325e66acccdada2b78786c742581bd92e4e8ad9f3a424a0e98fe006"
+          },
+          "license": {
+            "id": "LGPL-3.0-only",
+            "url": "https://github.com/coredex-source/ModernFix---mVUS/blob/1.21.10/LICENSE"
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "optional",
+          "category": "startup",
+          "defaultEnabled": false,
+          "description": {
+            "en": "ModernFix (mVUS build): faster startup and lower memory use.",
+            "it": "ModernFix (build mVUS): avvio più rapido e meno memoria."
+          },
+          "dependencies": []
+        },
+        {
+          "slug": "sodium-extra",
+          "projectId": "PtjYWJkn",
+          "title": "Sodium Extra",
+          "versionId": "FHJKuXxl",
+          "versionNumber": "mc1.21.11-0.9.6+fabric",
+          "versionType": "release",
+          "published": "2026-12-08T15:49:58.073036Z",
+          "file": {
+            "name": "sodium-extra-fabric-0.9.6+mc1.21.11.jar",
+            "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/FHJKuXxl/sodium-extra-fabric-0.9.6%2Bmc1.21.11.jar",
+            "size": 487570,
+            "sha1": "10b81b211dd6ffb2b955797e68ef486c7a356254",
+            "sha512": "71ab2ff88c5dfcd1908cdda802f4e84c9e5c82187a14c3fc3f8a9841eea80053a68e4e10d142144780198c3c0cfce8872bd64de295ad3d5dde08e068661b6ae3"
+          },
+          "license": {
+            "id": "LGPL-3.0-only",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "required",
+          "category": "rendering",
+          "defaultEnabled": false,
+          "description": {
+            "en": "Extra Sodium options to turn off costly effects (animations, particles, fog).",
+            "it": "Opzioni extra di Sodium per spegnere effetti pesanti (animazioni, particelle, nebbia)."
+          },
+          "dependencies": [
+            "sodium"
+          ]
         },
         {
           "slug": "fabric-api",
@@ -351,9 +474,7 @@
           "dependencies": []
         }
       ],
-      "unavailable": [
-        "modernfix"
-      ]
+      "unavailable": []
     },
     "26.4": {
       "loader": "fabric",
@@ -578,16 +699,16 @@
           "slug": "badoptimizations",
           "projectId": "g96Z4WVZ",
           "title": "BadOptimizations",
-          "versionId": "Yvs8Kmgr",
-          "versionNumber": "3.0.2",
+          "versionId": "1Lk71gxV",
+          "versionNumber": "3.0.3",
           "versionType": "release",
-          "published": "2026-12-08T22:36:57.097604Z",
+          "published": "2026-12-29T00:54:52.843168Z",
           "file": {
-            "name": "BadOptimizations-3.0.2-26.1-4.jar",
-            "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/Yvs8Kmgr/BadOptimizations-3.0.2-26.1-4.jar",
-            "size": 75769,
-            "sha1": "074b20e416206e11713fd98ede0e770bf3530146",
-            "sha512": "717e0f5c2ff2cad37a796c08e3907e47ffb0ee936570bab5999a8b24e12c44323d00281c6070c0f363ebcdebd71627549fe80cf148e803669c78626409a30dc0"
+            "name": "BadOptimizations-3.0.3-26.1-4.jar",
+            "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/1Lk71gxV/BadOptimizations-3.0.3-26.1-4.jar",
+            "size": 76534,
+            "sha1": "483298522b28c2248294211075c22edec227eaf4",
+            "sha512": "a004b8f21a6f34086e094062a947b64ad4a3fdb1442c5594d4840a1373beeb4a57d23c6252aaacdcf6c6ef6835ca7ba95fb3dd74bc5da811f5cfb546e0c2a613"
           },
           "license": {
             "id": "ISC",
@@ -635,6 +756,131 @@
           "dependencies": []
         },
         {
+          "slug": "scalablelux",
+          "projectId": "Ps1zyz6x",
+          "title": "ScalableLux",
+          "versionId": "819FoL1q",
+          "versionNumber": "0.3.0-alpha.0.10+26.4",
+          "versionType": "alpha",
+          "published": "2026-12-08T19:00:37.244599Z",
+          "file": {
+            "name": "ScalableLux-fabric-mc26.4-0.3.0-alpha.0.10-all.jar",
+            "url": "https://cdn.modrinth.com/data/Ps1zyz6x/versions/819FoL1q/ScalableLux-fabric-mc26.4-0.3.0-alpha.0.10-all.jar",
+            "size": 192495,
+            "sha1": "ff4cd6d827d0631ce6452b53088311fef01995be",
+            "sha512": "7fab90bbb9a0e9b7a68ecf239e727b36b9f205287be85f788462ebd173d1e7c76cc4c09a0989609b03a40fe42ddad3b766b52af2f4ac08f4565ef075e1e6cc02"
+          },
+          "license": {
+            "id": "LGPL-3.0-only",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "optional",
+          "category": "lighting",
+          "defaultEnabled": false,
+          "description": {
+            "en": "Multi-threaded, faster light engine (successor of Starlight): smoother chunk loading.",
+            "it": "Motore di illuminazione più veloce e multi-thread (erede di Starlight): caricamento dei chunk più fluido."
+          },
+          "dependencies": []
+        },
+        {
+          "slug": "c2me-fabric",
+          "projectId": "VSNURh3q",
+          "title": "Concurrent Chunk Management Engine (Fabric)",
+          "versionId": "2OBXCS1e",
+          "versionNumber": "0.4.2-alpha.0.159+26.4",
+          "versionType": "alpha",
+          "published": "2026-12-08T18:55:41.864773Z",
+          "file": {
+            "name": "c2me-fabric-mc26.4-0.4.2-alpha.0.159.jar",
+            "url": "https://cdn.modrinth.com/data/VSNURh3q/versions/2OBXCS1e/c2me-fabric-mc26.4-0.4.2-alpha.0.159.jar",
+            "size": 4691705,
+            "sha1": "61a0b28c5e10d97d7132c3d527c2757e9ea6a8af",
+            "sha512": "cd15c4396b1b947ce2979df2f17afee6fa7e40135ceb8268451b20bfd46432a4736860865da166a7acca41f234b1fe77016a2ff9d177124e54586791487dc4ae"
+          },
+          "license": {
+            "id": "LGPL-3.0-only",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "optional",
+          "category": "chunks",
+          "defaultEnabled": false,
+          "description": {
+            "en": "Faster chunk loading and generation on all CPU cores. Installed only with Java 25 or newer.",
+            "it": "Caricamento e generazione dei chunk più veloci su tutti i core. Installata solo con Java 25 o più recente."
+          },
+          "dependencies": [],
+          "javaMin": 25
+        },
+        {
+          "slug": "modernfix-mvus",
+          "projectId": "TjSm1wrD",
+          "title": "ModernFix-mVUS",
+          "versionId": "YwmIRr00",
+          "versionNumber": "5.29.1-build.2+mc26.4.1",
+          "versionType": "release",
+          "published": "2026-12-25T17:38:09.392240Z",
+          "file": {
+            "name": "modernfix-fabric-5.29.1-build.2+mc26.4.1.jar",
+            "url": "https://cdn.modrinth.com/data/TjSm1wrD/versions/YwmIRr00/modernfix-fabric-5.29.1-build.2%2Bmc26.4.1.jar",
+            "size": 1155359,
+            "sha1": "eaa5b5b0740f20ec8cb42c10b98ace5f05753e18",
+            "sha512": "f272e892777fc3f753baef47dc39003fbd09d215e298174637e4b16d823d2f7a71b481ce6d3aaaf942c5cb021f6ea0ff6775d27040a99d0c0779063f06bfcd6e"
+          },
+          "license": {
+            "id": "LGPL-3.0-only",
+            "url": "https://github.com/coredex-source/ModernFix---mVUS/blob/1.21.10/LICENSE"
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "optional",
+          "category": "startup",
+          "defaultEnabled": false,
+          "description": {
+            "en": "ModernFix (mVUS build): faster startup and lower memory use.",
+            "it": "ModernFix (build mVUS): avvio più rapido e meno memoria."
+          },
+          "dependencies": [
+            "fabric-api"
+          ]
+        },
+        {
+          "slug": "sodium-extra",
+          "projectId": "PtjYWJkn",
+          "title": "Sodium Extra",
+          "versionId": "ay38rG5p",
+          "versionNumber": "mc26.4-0.9.9+fabric",
+          "versionType": "release",
+          "published": "2026-12-09T03:30:05.739249Z",
+          "file": {
+            "name": "sodium-extra-fabric-0.9.9+mc26.4.jar",
+            "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/ay38rG5p/sodium-extra-fabric-0.9.9%2Bmc26.4.jar",
+            "size": 484374,
+            "sha1": "bdca84cecaed36ae907adfba1fad9f6499c7523c",
+            "sha512": "6afeba4628febd30677dedad78aba5b8cf2752da4b5363107828ab48bc3ad9f2027a1bdd475b9a72cf31c1de29a6129fc317aad8fb0472064832ae0f5bd568df"
+          },
+          "license": {
+            "id": "LGPL-3.0-only",
+            "url": null
+          },
+          "redistributionAllowed": true,
+          "source": "modrinth",
+          "clientSide": "required",
+          "category": "rendering",
+          "defaultEnabled": false,
+          "description": {
+            "en": "Extra Sodium options to turn off costly effects (animations, particles, fog).",
+            "it": "Opzioni extra di Sodium per spegnere effetti pesanti (animazioni, particelle, nebbia)."
+          },
+          "dependencies": [
+            "sodium"
+          ]
+        },
+        {
           "slug": "fabric-api",
           "projectId": "P7dR8mSH",
           "title": "Fabric API",
@@ -664,7 +910,8 @@
           },
           "requiredBy": [
             "entityculling",
-            "dynamic-fps"
+            "dynamic-fps",
+            "modernfix-mvus"
           ],
           "dependencies": []
         },
@@ -702,9 +949,7 @@
           "dependencies": []
         }
       ],
-      "unavailable": [
-        "modernfix"
-      ]
+      "unavailable": []
     },
     "1.8.9": {
       "loader": "legacy-fabric",

@@ -61,6 +61,13 @@ public final class AstralConfig {
             }
 
             Profiles.load(root, modulesJson());
+            // v1.6.2: configs saved before mod 0.7.1 get the Astral main menu back once (see MenuMigration)
+            String savedVersion = root.has("version") && root.get("version").isJsonPrimitive() ? root.get("version").getAsString() : null;
+            boolean menuOn = MenuMigration.mainMenuAfterLoad(savedVersion, ClientSettings.customMainMenu.get());
+            if (menuOn != ClientSettings.customMainMenu.get()) {
+                ClientSettings.customMainMenu.set(menuOn);
+                AstralClient.LOGGER.info("Astral: main menu switched back on (config saved by " + savedVersion + ")");
+            }
             if (root.has("cosmetics")) {
                 JsonObject c = root.getAsJsonObject("cosmetics");
 

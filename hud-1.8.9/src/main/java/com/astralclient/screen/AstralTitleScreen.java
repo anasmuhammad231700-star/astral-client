@@ -70,15 +70,13 @@ public class AstralTitleScreen extends AstralUiScreen {
    private void pick(int idx) {
       ClientSettings.menuBackground.setIndex(idx);
       AstralConfig.save();
-      if (MenuBackground.IDS[idx].equals("bgVanilla")) {
-         // the vanilla panorama lives on the vanilla title screen
-         MinecraftClient.getInstance().setScreen(new net.minecraft.client.gui.screen.TitleScreen());
-      }
+      // v1.6.2: "Vanilla panorama" is drawn behind the Astral menu (it used to open the vanilla title screen, which has
+      // no background picker: the other backgrounds could not be chosen again from the main menu)
    }
 
-   /** The title screen to show: the Astral main menu, or vanilla when it is off / "Vanilla panorama" is chosen. */
+   /** The title screen to show: the Astral main menu unless "Astral main menu" is off (v1.6.2: any background). */
    public static boolean wanted() {
-      return ClientSettings.customMainMenu.get() && !ClientSettings.menuBackground.is("bgVanilla");
+      return ClientSettings.customMainMenu.get();
    }
 
    @Override
@@ -116,6 +114,12 @@ public class AstralTitleScreen extends AstralUiScreen {
    }
 
    @Override
+   public void tick() {
+      super.tick();
+      MenuBackground.tickPanorama();
+   }
+
+   @Override
    public void onClose() {
       // the main menu never closes on Escape
    }
@@ -144,6 +148,7 @@ public class AstralTitleScreen extends AstralUiScreen {
       int gh = guiWindow().getHeight();
       ctx.fill(0, 0, gw, gh, 0xFF050608);
       Ui.alpha = fade;
+      MenuBackground.partialTick = delta;
       MenuBackground.render(ctx, gw, gh, MenuBackground.current(), rawMx, rawMy, this.dt);
       // reading scrim on the left + soft vignette at the bottom
       Ui.hGradient2(ctx, 0, 0, gw * 0.62F, gh, 0xD0050608, 0x00050608);

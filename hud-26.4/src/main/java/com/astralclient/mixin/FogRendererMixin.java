@@ -37,6 +37,11 @@ public class FogRendererMixin {
       require = 0
    )
    private void astral$fog(FogRenderer self, ByteBuffer buf, int off, Vector4f color, float es, float ee, float rs, float re, float sky, float cloud, Operation<Void> original) {
+      // v1.6.2: nothing to do (and no effect lookups every frame) unless Clear Water or No Fog is on
+      if (!Modules.CLEAR_WATER.isEnabled() && !Modules.NO_FOG.isEnabled()) {
+         original.call(self, buf, off, color, es, ee, rs, re, sky, cloud);
+         return;
+      }
       Minecraft mc = Minecraft.getInstance();
       boolean effect = mc.player != null && (mc.player.hasEffect(MobEffects.BLINDNESS) || mc.player.hasEffect(MobEffects.DARKNESS));
       if (!effect) {

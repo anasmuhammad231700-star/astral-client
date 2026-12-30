@@ -71,15 +71,13 @@ public class AstralTitleScreen extends AstralScreen {
    private void pick(int idx) {
       ClientSettings.menuBackground.setIndex(idx);
       AstralConfig.save();
-      if (MenuBackground.IDS[idx].equals("bgVanilla")) {
-         // the vanilla panorama lives on the vanilla title screen
-         Minecraft.getInstance().setScreen(new TitleScreen());
-      }
+      // v1.6.2: "Vanilla panorama" is drawn behind the Astral menu (it used to open the vanilla title screen, which has
+      // no background picker: the other backgrounds could not be chosen again from the main menu)
    }
 
-   /** The title screen to show: the Astral main menu, or vanilla when it is off / "Vanilla panorama" is chosen. */
+   /** The title screen to show: the Astral main menu unless "Astral main menu" is off (v1.6.2: any background). */
    public static boolean wanted() {
-      return ClientSettings.customMainMenu.get() && !ClientSettings.menuBackground.is("bgVanilla");
+      return ClientSettings.customMainMenu.get();
    }
 
    @Override
@@ -109,6 +107,8 @@ public class AstralTitleScreen extends AstralScreen {
       if (this.openedNs == 0L) {
          this.openedNs = System.nanoTime();
       }
+      // v1.6.2: Iris completes its loading from the vanilla title screen, which this menu replaces
+      com.astralclient.compat.IrisCompat.onAstralTitle();
    }
 
    @Override

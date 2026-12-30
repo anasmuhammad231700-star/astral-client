@@ -121,12 +121,27 @@ public final class Ui {
       text(ctx, tr, s, cx - tr.width(s) / 2, y, color, shadow);
    }
 
+   private static final String[] CHARS = new String[128];
+
+   /** v1.6.2: single-character Strings for ASCII are built once (gradientText draws char by char every frame). */
+   private static String charString(char c) {
+      if (c < 128) {
+         String s = CHARS[c];
+         if (s == null) {
+            s = String.valueOf(c);
+            CHARS[c] = s;
+         }
+         return s;
+      }
+      return String.valueOf(c);
+   }
+
    public static int gradientText(GuiGraphicsExtractor ctx, Font tr, String s, int x, int y, boolean shadow) {
       int n = s.length();
       int cx = x;
 
       for (int i = 0; i < n; i++) {
-         String ch = String.valueOf(s.charAt(i));
+         String ch = charString(s.charAt(i));
          text(ctx, tr, ch, cx, y, gradient(n <= 1 ? 0.0F : (float)i / (n - 1)), shadow);
          cx += tr.width(ch);
       }

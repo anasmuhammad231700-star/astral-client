@@ -29,6 +29,7 @@
     "MinecraftClientMixin",
     "ParticleManagerMixin",
     "TextRendererMixin",
+    "TitleScreenAccessor",
     "TitleScreenMixin",
     "WorldMixin",
     "WorldRendererMixin",
