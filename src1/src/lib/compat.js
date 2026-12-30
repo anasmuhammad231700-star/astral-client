@@ -17,6 +17,30 @@ const DISABLED_DIR = 'mods-disabled-conflicts';
 const MANIFEST = '.astral-disabled.json';
 const BUILTIN = new Set(['minecraft', 'java', 'fabricloader', 'fabric-loader', 'mixinextras']);
 const PROTECTED = (f) => /^astral-hud-/i.test(f);
+// v1.6.3: API ufficiali (jar multi-versione: Fabric sceglie da solo la variante annidata giusta per la versione di Minecraft)
+const OFFICIAL_API = (id) => /^(legacy-fabric-api|fabric-api)/i.test(String(id || ''));
+// v1.6.3: file che forniscono una dipendenza obbligatoria (fabric.mod.json "depends") di un jar Astral HUD.
+// Regola fissa: questi jar non si disattivano, non si spostano e non si propongono mai da disattivare.
+// Se sono davvero sbagliati per la versione vengono SOSTITUITI con quelli giusti (astraldeps: Modrinth, poi inclusi).
+function astralDepIds(jars) {
+  const deps = new Set();
+  for (const j of jars || []) {
+    if (!j.mod || !PROTECTED(j.file)) continue;
+    for (const d of Object.keys(j.mod.depends || {})) { if (BUILTIN.has(d)) continue; deps.add(d); if (d === 'fabric') deps.add('fabric-api'); }
+  }
+  return deps;
+}
+function idsOf(mod) { const ids = new Set(); const walk = (m) => { ids.add(m.id); (m.provides || []).forEach((p) => ids.add(p)); (m.nested || []).forEach(walk); }; walk(mod); return ids; }
+function requiredSet(jars) {
+  const deps = astralDepIds(jars); const out = new Set();
+  if (!deps.size) return out;
+  for (const j of jars || []) {
+    if (!j.mod || PROTECTED(j.file)) continue;
+    if ([...idsOf(j.mod)].some((i) => deps.has(i))) out.add(j.file);
+  }
+  return out;
+}
+function requiredFiles(modsDir) { try { return requiredSet(scan(modsDir)); } catch { return new Set(); } }
 
 // =============================== versioni (Fabric SemanticVersion + VersionPredicate) ===============================
 function parseVer(s) {
@@ -182,6 +206,10 @@ function analyze(jars, env = {}) {
   const fileOf = (id) => { const p = provOf(id).find((x) => !x.nested) || provOf(id)[0]; return p ? p.file : null; };
   const nameOf = (file) => { const j = jars.find((x) => x.file === file); return j && j.mod ? j.mod.name : file.replace(/\.jar$/i, ''); };
   const topIdOf = (file) => { const j = jars.find((x) => x.file === file); return j && j.mod ? j.mod.id : null; };
+  const req = requiredSet(jars);
+  const isReq = (f) => PROTECTED(f) || req.has(f);
+  // API richiesta da Astral sbagliata per questa versione: si sostituisce (mai disattivata)
+  const replace = (j, why, extra = {}) => issues.push({ type: 'replace', file: j.file, name: j.mod.name, id: j.mod.id, dep: j.mod.id, version: j.mod.version, why, protected: true, ...extra });
 
   // jar danneggiati
   for (const j of jars) if (j.error === 'corrupt' && !PROTECTED(j.file)) issues.push({ type: 'corrupt', file: j.file, name: j.file });
@@ -192,7 +220,7 @@ function analyze(jars, env = {}) {
   for (const [id, list] of byId) {
     if (list.length < 2) continue;
     const sorted = [...list].sort((a, b) => cmpVer(b.mod.version, a.mod.version));
-    for (const old of sorted.slice(1)) if (!PROTECTED(old.file)) issues.push({ type: 'duplicate', file: old.file, name: old.mod.name, id, version: old.mod.version, keep: sorted[0].file, keepVersion: sorted[0].mod.version });
+    for (const old of sorted.slice(1)) if (!isReq(old.file) && !isReq(sorted[0].file)) issues.push({ type: 'duplicate', file: old.file, name: old.mod.name, id, version: old.mod.version, keep: sorted[0].file, keepVersion: sorted[0].mod.version });
   }
 
   // requisiti di ambiente (minecraft / java / fabricloader) su mod e jar annidati
@@ -209,14 +237,23 @@ function analyze(jars, env = {}) {
   for (const j of tops) {
     if (PROTECTED(j.file)) continue;
     const top = envReq(j.mod, j.file);
+    if (top && req.has(j.file)) { replace(j, top.key, { range: rangeText(top.range), have: top.have }); continue; }
     if (top) { issues.push({ type: top.key === 'minecraft' ? 'mc' : top.key === 'java' ? 'java' : 'loader', file: j.file, name: j.mod.name, id: j.mod.id, version: j.mod.version, range: rangeText(top.range), have: top.have }); continue; }
     // annidati: per ogni id Fabric carica la versione più alta. Due candidate con la stessa versione (i metadati di build
     // dopo "+" non contano) sono per Fabric la stessa mod e ne resta una sola: l'ultima dichiarata in "jars"
     // (così su 1.21.11 MacOS Input Fixes carica la variante "1.17+26.3" e il gioco si blocca, come nel crash segnalato).
     const groups = new Map();
-    const collect = (m) => { for (const n of m.nested) { if (!groups.has(n.id)) groups.set(n.id, []); groups.get(n.id).push(n); collect(n); } };
+    const apiTop = OFFICIAL_API(j.mod.id) || req.has(j.file);
+    // per le API: un jar annidato dentro una variante per un'altra versione non viene mai caricato (Fabric non apre il genitore)
+    const collect = (m) => { for (const n of m.nested) { if (!groups.has(n.id)) groups.set(n.id, []); groups.get(n.id).push(n); if (!apiTop || !envReq(n, j.file)) collect(n); } };
     collect(j.mod);
     for (const [, cands] of groups) {
+      // v1.6.3: API ufficiale multi-versione (es. legacy-fabric-api-base 1.2.2+1.7.10 e 1.2.2+1.8.9): se una variante va
+      // bene, Fabric carica quella. Falso positivo della 1.6.2 ("Mod per un'altra versione di Minecraft").
+      // I jar annidati sono facoltativi per Fabric: una variante senza versione compatibile non viene caricata e basta
+      // (es. keybinding-api-v1-common-versioned esiste solo per 1.3-1.6.4). L'API è sbagliata solo se non c'è NESSUNA
+      // variante annidata per questa versione (controllato sotto).
+      if (apiTop) continue;
       let chosen = cands[0];
       for (const cnd of cands.slice(1)) if (cmpVer(cnd.version, chosen.version) >= 0) chosen = cnd;
       const f = envReq(chosen, j.file);
@@ -225,6 +262,15 @@ function analyze(jars, env = {}) {
       issues.push({ type: f.key === 'minecraft' ? 'mc' : f.key === 'java' ? 'java' : 'loader', file: j.file, name: j.mod.name, id: j.mod.id, version: j.mod.version,
         nested: { id: chosen.id, name: chosen.name, version: chosen.version }, range: rangeText(f.range), have: f.have, shadowed: alt ? alt.version : null });
       break;
+    }
+    if (apiTop && groups.size && env.minecraft) {
+      const all = [...groups.values()].flat();
+      if (!all.some((x) => !envReq(x, j.file))) {
+        const f = envReq(all[0], j.file);
+        if (req.has(j.file)) replace(j, 'nested', { nested: { id: all[0].id, name: all[0].name, version: all[0].version }, range: rangeText(f.range), have: f.have });
+        else issues.push({ type: f.key === 'minecraft' ? 'mc' : f.key === 'java' ? 'java' : 'loader', file: j.file, name: j.mod.name, id: j.mod.id, version: j.mod.version,
+          nested: { id: all[0].id, name: all[0].name, version: all[0].version }, range: rangeText(f.range), have: f.have, shadowed: null });
+      }
     }
   }
 
@@ -261,7 +307,7 @@ function analyze(jars, env = {}) {
       return null;
     };
     const miss = check(j.mod);
-    if (miss) issues.push({ type: 'missing', file: j.file, name: j.mod.name, id: j.mod.id, dep: miss.dep, range: rangeText(miss.range), found: miss.found || null, ...(PROTECTED(j.file) ? { protected: true } : {}) });
+    if (miss) issues.push({ type: 'missing', file: j.file, name: j.mod.name, id: j.mod.id, dep: miss.dep, range: rangeText(miss.range), found: miss.found || null, ...(isReq(j.file) ? { protected: true } : {}) });
   }
   return { issues, groups: buildGroups(issues, env, jars), mods: tops.map((j) => ({ file: j.file, id: j.mod.id, name: j.mod.name, version: j.mod.version })) };
 }
@@ -274,6 +320,7 @@ function javaFix(range, mc) {
 }
 function buildGroups(issues, env, jars) {
   const groups = [];
+  const req = requiredSet(jars || []);
   const conflicts = issues.filter((i) => i.type === 'conflict');
   const renderer = env.renderer === 'vulkanmod' ? 'vulkanmod' : 'sodium';
   // 1) renderer: tutte le coppie con VulkanMod in un solo gruppo
@@ -325,12 +372,27 @@ function buildGroups(issues, env, jars) {
   // 4) Minecraft sbagliato, Fabric Loader, dipendenze mancanti, doppioni, jar rotti: si disattivano (consigliato)
   for (const [type, kind] of [['mc', 'mc'], ['loader', 'loader'], ['missing', 'missing'], ['duplicate', 'duplicate'], ['corrupt', 'corrupt'], ['crash', 'crash']]) {
     // i jar Astral HUD non si disattivano: una loro dipendenza mancante non diventa un gruppo del dialogo (vedi astralMissing)
-    const list = issues.filter((i) => i.type === type && !(type === 'missing' && PROTECTED(i.file)));
+    const list = issues.filter((i) => i.type === type && !(type === 'missing' && (i.protected || PROTECTED(i.file))) && !req.has(i.file));
     if (!list.length) continue;
     groups.push({ id: kind, kind, items: list.map((i) => ({ file: i.file, name: i.name, id: i.id || null, nested: i.nested || null, range: i.range || null, have: i.have || null, dep: i.dep || null, found: i.found || null, keep: i.keep || null, version: i.version || null, shadowed: i.shadowed || null })),
       choices: [{ id: 'disable', key: 'compat.choice.disableAll', disable: list.map((i) => i.file), recommended: true }] });
   }
-  return groups;
+  // v1.6.3: nessuna scelta può disattivare un jar Astral HUD o una sua dipendenza obbligatoria
+  const out = [];
+  for (const g of groups) {
+    const choices = [];
+    for (const ch of g.choices) {
+      const was = ch.disable.length;
+      const disable = ch.disable.filter((f) => !PROTECTED(f) && !req.has(f));
+      if (was && !disable.length && !ch.javaMajor && !ch.renderer) continue;   // scelta che servirebbe solo a togliere l'API
+      choices.push({ ...ch, disable });
+    }
+    if (!choices.length) continue;
+    if (!choices.some((c) => c.recommended)) choices[0] = { ...choices[0], recommended: true };
+    if (Array.isArray(g.items)) { const items = g.items.filter((it) => !it.file || !req.has(it.file) || g.kind === 'renderer-vulkan' || g.kind === 'renderer-sodium' || g.kind === 'pair' || g.kind === 'hub'); g.items = items; }
+    out.push({ ...g, choices, protect: [...req] });
+  }
+  return out;
 }
 
 // Piano dalle decisioni { groupId: choiceId } (mancante = consigliata). Ritorna { disable: [files], javaMajor, renderer }
@@ -342,14 +404,15 @@ function planFrom(groups, decisions = {}) {
     if (ch.javaMajor) javaMajor = Math.max(javaMajor || 0, ch.javaMajor);
     if (ch.renderer) renderer = ch.renderer;
   }
-  return { disable: [...disable].filter((f) => !PROTECTED(f)), javaMajor, renderer };
+  const prot = new Set(groups.flatMap((g) => g.protect || []));
+  return { disable: [...disable].filter((f) => !PROTECTED(f) && !prot.has(f)), javaMajor, renderer };
 }
 
 // "Risolvi automaticamente": applica le scelte consigliate e ripete l'analisi (le mod che dipendevano da una mod
 // disattivata cadono a cascata) finché non resta nessun problema. Tutto in memoria: nessun file viene toccato.
 // v1.6.2: dipendenze mancanti dei jar Astral HUD (non risolvibili disattivando): [{ file, dep, found }]
 function astralMissing(issues) {
-  return (issues || []).filter((i) => i.type === 'missing' && PROTECTED(i.file)).map((i) => ({ file: i.file, dep: i.dep, found: i.found || null }));
+  return (issues || []).filter((i) => (i.type === 'missing' && (i.protected || PROTECTED(i.file))) || i.type === 'replace').map((i) => ({ file: i.file, dep: i.dep, found: i.found || null, ...(i.type === 'replace' ? { replace: true } : {}) }));
 }
 
 function autoResolve(jars, env) {
@@ -380,8 +443,9 @@ function disableMods(gameDir, files, { mcVersion } = {}) {
   const from = path.join(gameDir, 'mods'); const to = path.join(gameDir, DISABLED_DIR);
   fs.mkdirSync(to, { recursive: true });
   const items = readManifest(gameDir); const moved = [];
+  const req = requiredFiles(from);
   for (const it of files) {
-    if (!safeName(it.file) || PROTECTED(it.file)) continue;
+    if (!safeName(it.file) || PROTECTED(it.file) || req.has(it.file)) continue;
     const src = path.join(from, it.file);
     if (!fs.existsSync(src)) continue;
     let dest = path.join(to, it.file);
@@ -481,5 +545,5 @@ function checkCandidate(candidateTree, jars, env) {
   };
 }
 
-module.exports = { astralMissing, parseVer, cmpVer, satisfies, scan, treeFromZip, fromTree, analyze, buildGroups, planFrom, autoResolve, disableMods, restoreMods, readManifest, blockedFiles,
+module.exports = { requiredSet, requiredFiles, astralDepIds, OFFICIAL_API, MANIFEST, astralMissing, parseVer, cmpVer, satisfies, scan, treeFromZip, fromTree, analyze, buildGroups, planFrom, autoResolve, disableMods, restoreMods, readManifest, blockedFiles,
   parseFabricError, parseCrashBlame, issuesFromFabric, checkCandidate, javaFix, KNOWN, SODIUM_FAMILY, DISABLED_DIR };

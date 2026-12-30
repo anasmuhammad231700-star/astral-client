@@ -72,13 +72,20 @@ nsis() {
 finish() {
   U=$B/update; rm -rf "$U"; mkdir -p "$U"
   cp "$OUT/app.asar" "$U/"; for j in "${JARS[@]}"; do cp "$OUT/$j" "$U/"; done
+  # v1.6.3: jar API nell'aggiornamento automatico solo con nome sicuro per gli asset GitHub (niente '+', es. fabric-api-0.141.7+1.21.11.jar resta fuori)
+  APIJ=()
+  for p in "$R/resources/bundled-mods"/*.jar; do
+    j=$(basename "$p")
+    [[ "$j" =~ ^(legacy-fabric-api|fabric-api)-[A-Za-z0-9._-]+\.jar$ ]] || continue
+    cp "$p" "$U/$j"; cp "$p" "$OUT/$j"; APIJ+=("$j")
+  done
   node "$ROOT/src1/tools/make-update.js" "$V" "$U" "$NOTES" >/dev/null
   node -e '
     const fs=require("fs"); const [f,base]=process.argv.slice(1); const m=JSON.parse(fs.readFileSync(f));
     m.app.url=base+m.app.file; m.mods.forEach(x=>x.url=base+x.file);
     fs.writeFileSync(f, JSON.stringify(m,null,2));' "$U/update.json" "$REPO_URL"
   cp "$U/update.json" "$OUT/update.json"
-  (cd "$OUT" && sha256sum AstralClient-Setup-$V.exe AstralClient-Windows-$V.zip app.asar "${JARS[@]}" update.json astral-client-source-$V.zip > SHA256SUMS.txt)
+  (cd "$OUT" && sha256sum AstralClient-Setup-$V.exe AstralClient-Windows-$V.zip app.asar "${JARS[@]}" "${APIJ[@]}" update.json astral-client-source-$V.zip > SHA256SUMS.txt)
 }
 
 case $STAGE in

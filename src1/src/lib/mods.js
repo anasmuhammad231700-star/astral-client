@@ -234,6 +234,8 @@ async function syncMods({ gameDir, mcVersion, enabled, extraMods = [], perfRoots
   try { blocked = require('./modcheck').blockedFiles(gameDir); } catch {}
   // v1.6: mod spostate in mods-disabled-conflicts/ (scelta dell'utente): non si riscaricano finché non le ripristina
   try { for (const f of require('./compat').blockedFiles(gameDir)) blocked.add(f); } catch {}
+  // v1.6.3: le API richieste da Astral HUD non sono mai bloccate (Fabric API / Legacy Fabric API)
+  if (astralJars.length) { const { API_NAME } = require('./astraldeps'); for (const f of [...blocked]) if (API_NAME.test(f)) blocked.delete(f); }
   let i = 0;
   for (const file of files) {
     onProgress?.(Math.round(10 + (i++ / Math.max(files.length, 1)) * 85), file.filename);
@@ -255,8 +257,17 @@ async function syncMods({ gameDir, mcVersion, enabled, extraMods = [], perfRoots
   }
 
   // Rimuove le mod disattivate o vecchie
+  // v1.6.3: mai un jar che fornisce una dipendenza obbligatoria di Astral HUD, se nessun jar tenuto la fornisce già
+  const D = require('./astraldeps');
+  const need = new Set(astralJars.flatMap((f) => D.hardDeps(path.join(modsDir, f)).map((d) => (d === 'fabric' ? 'fabric-api' : d))));
+  const covered = (id) => [...keep].some((k) => !D.isAstral(k) && fs.existsSync(path.join(modsDir, k)) && D.providesAny(path.join(modsDir, k), new Set([id])));
   for (const f of fs.readdirSync(modsDir)) {
-    if (f.endsWith('.jar') && !keep.has(f)) fs.unlinkSync(path.join(modsDir, f));
+    if (!f.endsWith('.jar') || keep.has(f)) continue;
+    if (need.size) {
+      const gives = [...need].filter((id) => D.providesAny(path.join(modsDir, f), new Set([id])));
+      if (gives.length && gives.some((id) => !covered(id)) && !D.wrongForVersion(path.join(modsDir, f), mcVersion)) { keep.add(f); continue; }
+    }
+    fs.unlinkSync(path.join(modsDir, f));
   }
   onProgress?.(100);
   return modsDir;

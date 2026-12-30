@@ -155,4 +155,133 @@ async function ensureDeps({ modsDir, mcVersion, bundledDirs = [], online = true,
   return { installed, missing: missingDeps(modsDir, { only }) };
 }
 
-module.exports = { ensureDeps, missingDeps, providedIds, hardDeps, bundledFor, loadManifest, isAstral, PROJECTS, BUILTIN };
+// =============================== v1.6.3: auto-riparazione delle API richieste ===============================
+// Bug 1.6.2: falso errore "Mod per un'altra versione di Minecraft" sulla Legacy Fabric API; "Risolvi automaticamente"
+// la spostava in mods-disabled-conflicts/ e la metteva fra le mod bloccate -> Astral senza API, ciclo infinito.
+// Prima di ogni avvio: le API richieste da Astral HUD tornano in mods/ (da qualunque cartella di disattivazione),
+// escono dalle liste di blocco e, se sono davvero per un'altra versione, vengono SOSTITUITE (mai disattivate).
+const API_NAME = /^(legacy-fabric-api|fabric-api)[-+_.]/i;
+function requiredIdsFor(modsDir, mcVersion, dirs = []) {
+  const ids = new Set();
+  let files = [];
+  try { files = fs.readdirSync(modsDir).filter(isAstral); } catch {}
+  for (const f of files) for (const d of hardDeps(path.join(modsDir, f))) { ids.add(ALIAS[d] || d); }
+  for (const e of loadManifest(dirs)) if (e.mcVersion === mcVersion && e.id) ids.add(e.id);
+  return ids;
+}
+function providesAny(file, ids) {
+  const m = fmjOf(file);
+  if (!m) return false;
+  let hit = false;
+  const walk = (x) => { if (ids.has(x.id) || (x.provides || []).some((p) => ids.has(p))) hit = true; (x.nested || []).forEach(walk); };
+  walk(m);
+  return hit;
+}
+const isRequiredFile = (file, ids) => API_NAME.test(path.basename(file)) || providesAny(file, ids);
+// L'API è per un'altra versione? (minecraft del jar, oppure nessuna variante annidata per questa versione)
+function wrongForVersion(file, mcVersion) {
+  const c = require('./compat');
+  const m = fmjOf(file);
+  if (!m) return true;   // jar illeggibile
+  if (m.depends && m.depends.minecraft != null && !c.satisfies(mcVersion, m.depends.minecraft)) return true;
+  const r = c.analyze([{ file: path.basename(file), mod: m }], { minecraft: mcVersion });
+  return r.issues.some((i) => i.type === 'mc' && i.file === path.basename(file));
+}
+function readJson(p) { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return null; } }
+function writeJson(p, d) { try { fs.writeFileSync(p, JSON.stringify(d, null, 2)); } catch {} }
+
+/**
+ * opts: { gameDir, mcVersion, bundledDirs, online, resolve(dep, mc, dir) (test) }
+ * Ritorna { restored: [file], unblocked: [file], replaced: [{ from, to, source }] }
+ */
+async function healRequired({ gameDir, mcVersion, bundledDirs = [], online = true, resolve = fromModrinth } = {}) {
+  const out = { restored: [], unblocked: [], replaced: [] };
+  const modsDir = path.join(gameDir, 'mods');
+  fs.mkdirSync(modsDir, { recursive: true });
+  const ids = requiredIdsFor(modsDir, mcVersion, bundledDirs);
+  if (!ids.size) return out;
+  const inMods = () => { try { return fs.readdirSync(modsDir).filter((f) => f.toLowerCase().endsWith('.jar')); } catch { return []; } };
+  const haveProvider = (id) => inMods().some((f) => !isAstral(f) && providesAny(path.join(modsDir, f), new Set([id])) && !wrongForVersion(path.join(modsDir, f), mcVersion));
+  const restore = (src, file) => {
+    const m = fmjOf(src);
+    if (!m) return false;
+    if (wrongForVersion(src, mcVersion)) return false;   // copia per un'altra versione: si installa quella giusta sotto
+    const id = [...ids].find((i) => providesAny(src, new Set([i])));
+    const dest = path.join(modsDir, file);
+    if (fs.existsSync(dest) || (id && haveProvider(id))) return false;
+    try { fs.renameSync(src, dest); } catch { try { fs.copyFileSync(src, dest); fs.unlinkSync(src); } catch { return false; } }
+    out.restored.push(file);
+    return true;
+  };
+  // 1) mods-disabled-conflicts/ (manifest del controllo di compatibilità)
+  const { DISABLED_DIR, MANIFEST } = require('./compat');
+  const manPath = path.join(gameDir, DISABLED_DIR, MANIFEST);
+  const man = readJson(manPath);
+  if (man && Array.isArray(man.items)) {
+    const keep = [];
+    for (const it of man.items) {
+      const src = path.join(gameDir, DISABLED_DIR, it.stored || it.file);
+      const req = safeName(it.file) && ((fs.existsSync(src) && isRequiredFile(src, ids)) || API_NAME.test(it.file));
+      if (!req) { keep.push(it); continue; }
+      if (fs.existsSync(src)) restore(src, it.file);
+      out.unblocked.push(it.file);
+    }
+    if (keep.length !== man.items.length) writeJson(manPath, { ...man, items: keep });
+  }
+  // 2) altre cartelle di disattivazione: mods/.astral-disabled, mods-disabled-*
+  const dirs = [path.join(modsDir, '.astral-disabled')];
+  try { for (const d of fs.readdirSync(gameDir)) if (/^mods-disabled/i.test(d) && d !== DISABLED_DIR) dirs.push(path.join(gameDir, d)); } catch {}
+  for (const d of dirs) {
+    let files = [];
+    try { files = fs.readdirSync(d).filter((f) => f.toLowerCase().endsWith('.jar') && safeName(f)); } catch { continue; }
+    for (const f of files) if (isRequiredFile(path.join(d, f), ids)) restore(path.join(d, f), f);
+  }
+  // 3) liste di blocco del vecchio controllo anti-crash (.astral-modcheck.json)
+  const stPath = path.join(gameDir, '.astral-modcheck.json');
+  const st = readJson(stPath);
+  if (st && st.blocked && typeof st.blocked === 'object') {
+    let changed = false;
+    for (const f of Object.keys(st.blocked)) {
+      const disabledCopy = path.join(modsDir, '.astral-disabled', f);
+      if (API_NAME.test(f) || (fs.existsSync(disabledCopy) && providesAny(disabledCopy, ids)) || (fs.existsSync(path.join(modsDir, f)) && providesAny(path.join(modsDir, f), ids))) {
+        delete st.blocked[f]; changed = true; if (!out.unblocked.includes(f)) out.unblocked.push(f);
+      }
+    }
+    if (changed) writeJson(stPath, st);
+  }
+  // 4) API in mods/ per un'altra versione (o doppie): sostituite con quella giusta (Modrinth, poi inclusa). Mai disattivate.
+  const manifest = loadManifest(bundledDirs);
+  for (const id of ids) {
+    const provs = inMods().filter((f) => !isAstral(f) && (fmjOf(path.join(modsDir, f)) || {}).id === id);
+    const good = provs.filter((f) => !wrongForVersion(path.join(modsDir, f), mcVersion));
+    const bad = provs.filter((f) => !good.includes(f));
+    // doppioni buoni: resta il più nuovo
+    if (good.length > 1) {
+      const c = require('./compat');
+      const sorted = [...good].sort((a, b) => c.cmpVer(fmjOf(path.join(modsDir, b)).version, fmjOf(path.join(modsDir, a)).version));
+      for (const f of sorted.slice(1)) { try { fs.unlinkSync(path.join(modsDir, f)); out.replaced.push({ from: f, to: sorted[0], source: 'duplicate' }); } catch {} }
+    }
+    if (!bad.length) continue;
+    let to = good[0] || null; let source = good.length ? 'present' : null;
+    if (!to && online) {
+      const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'astral-api-'));
+      try {
+        const r = await resolve(id, mcVersion, tmp);
+        const p = r && r.file && safeName(r.file) ? path.join(tmp, r.file) : null;
+        if (p && fs.existsSync(p) && providesAny(p, new Set([id])) && !wrongForVersion(p, mcVersion) && !bad.includes(r.file)) {
+          fs.copyFileSync(p, path.join(modsDir, r.file)); to = r.file; source = 'modrinth';
+        }
+      } catch (e) { console.warn('[Astral] API da Modrinth non scaricata', id, e.message); }
+      try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {}
+    }
+    if (!to) {
+      const b = bundledFor(id, mcVersion, bundledDirs, manifest);
+      if (b && !bad.includes(b.file)) { fs.copyFileSync(b.src, path.join(modsDir, b.file)); to = b.file; source = 'bundled'; }
+    }
+    if (!to) continue;   // niente sostituto: la copia resta (il launcher mostra astral_deps_missing, non la disattiva)
+    for (const f of bad) { try { fs.unlinkSync(path.join(modsDir, f)); out.replaced.push({ from: f, to, source }); } catch {} }
+  }
+  return out;
+}
+
+module.exports = { healRequired, requiredIdsFor, providesAny, wrongForVersion, API_NAME, ensureDeps, missingDeps, providedIds, hardDeps, bundledFor, loadManifest, isAstral, PROJECTS, BUILTIN };

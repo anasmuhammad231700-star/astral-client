@@ -139,8 +139,12 @@ function checkMods({ gameDir, mcVersion, javaPath, customId }) {
       if (!PROTECTED(f)) { disable(gameDir, modsDir, f, 'jar danneggiato', st); removed.push({ file: f, id: '?', reason: 'jar danneggiato' }); }
     }
   }
+  // v1.6.3: le dipendenze obbligatorie di Astral HUD non si tolgono mai (si sostituiscono in astraldeps.healRequired)
+  const astralNeed = new Set(mods.filter((m) => PROTECTED(m.file)).flatMap((m) => Object.keys(m.depends || {})));
+  if (astralNeed.has('fabric')) astralNeed.add('fabric-api');
   const drop = (m, reason) => {
     if (PROTECTED(m.file)) return false;
+    if ([...m.provides].some((p) => astralNeed.has(p)) || /^(legacy-fabric-api|fabric-api)[-+_.]/i.test(m.file)) return false;
     disable(gameDir, modsDir, m.file, reason, st);
     removed.push({ file: m.file, id: m.id, reason });
     return true;

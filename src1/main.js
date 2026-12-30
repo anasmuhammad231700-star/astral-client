@@ -508,6 +508,15 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false, b
     let customId = null;
     let javaPath = settings.javaPath && fs.existsSync(settings.javaPath) ? settings.javaPath : null;
     const bundledDirs = [updater.modsDir, app.isPackaged ? path.join(process.resourcesPath, 'bundled-mods') : path.join(BOOT.bundledBase || __dirname, 'bundled-mods')];
+    // v1.6.3 Auto-riparazione: le API richieste da Astral HUD (Legacy Fabric API / Fabric API) tornano in mods/ da
+    // mods-disabled-conflicts/ (o da qualunque cartella di disattivazione), escono dalle liste di blocco e, se sono per
+    // un'altra versione, vengono sostituite. Bug 1.6.2: "Risolvi automaticamente" disattivava la Legacy Fabric API.
+    if (profile.useFabric) {
+      try {
+        const heal = await AstralDeps.healRequired({ gameDir, mcVersion, bundledDirs, online: !!network });
+        if (heal.restored.length || heal.unblocked.length || heal.replaced.length) console.warn('[Astral] API ripristinate:', JSON.stringify(heal));
+      } catch (e) { console.warn('[Astral] ripristino API', e.message); }
+    }
     // v1.6: la scelta dipende da internet, NON dal tipo di account: un profilo offline riceve mod Astral, Fabric API,
     // FPS Boost e pacchetti esattamente come un profilo Microsoft (prima li saltava: il menu Astral non si caricava).
     if (network) {
@@ -1487,6 +1496,8 @@ const CompatCheck = (() => {
       for (const f of more.disable) if (!plan.disable.includes(f)) plan.disable.push(f);
       if (more.javaMajor) plan.javaMajor = Math.max(plan.javaMajor || 0, more.javaMajor);
     }
+    // v1.6.3: regola fissa, mai disattivare Astral HUD o una sua dipendenza obbligatoria (anche se una scelta la nominasse)
+    { const req = compatLib.requiredFiles(path.join(last.gameDir, 'mods')); plan.disable = plan.disable.filter((f) => !req.has(f) && !/^astral-hud-/i.test(f)); }
     const names = new Map();
     for (const g of last.groups) for (const it of [...(g.items || []), ...(g.hub ? [g.hub] : [])]) if (it.file) names.set(it.file, { name: it.name, kind: g.kind });
     const moved = compatLib.disableMods(last.gameDir, plan.disable.map((f) => ({ file: f, name: (names.get(f) || {}).name, reason: (names.get(f) || {}).kind || 'conflict' })), { mcVersion: last.env.minecraft });
