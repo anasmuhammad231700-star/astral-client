@@ -6,7 +6,8 @@
 # stage: all (default) | prep (asar + runtime tree + zip + source zip) | nsis | finish (update.json + SHA256SUMS)
 # makensis takes ~6 min: run "nsis" detached (setsid nohup) if your shell has a time limit.
 # Needs: node/npx, 7z (p7zip-full), makensis (nsis), git.
-# API jars (bundled-apis/, listed in src1/src/lib/astral-apis.json) are copied into resources/bundled-mods.
+# API jars listed in src1/src/lib/astral-apis.json are copied into resources/bundled-mods from APIS_DIR (default bundled-apis/,
+# untracked: *.jar is gitignored); a missing jar is fetched from its Modrinth CDN url and always sha256-verified.
 set -euo pipefail
 : "${V:?set V, e.g. V=1.6.0}"
 MODVER=${MODVER:-0.7.1}
@@ -45,13 +46,17 @@ prep() {
   # il launcher le copia in mods/ quando Modrinth non è raggiungibile. Versioni + sha256 in src1/src/lib/astral-apis.json.
   APIS_JSON="$ROOT/src1/src/lib/astral-apis.json"; APIS_DIR=${APIS_DIR:-$ROOT/bundled-apis}
   find "$M" \( -name 'fabric-api-*.jar' -o -name 'legacy-fabric-api-*.jar' \) -delete
+  # i jar non sono nel repo (*.jar in .gitignore): si prendono da $APIS_DIR, se mancano si scaricano dall'url Modrinth del manifest
   node -e '
     const fs=require("fs"),path=require("path"),crypto=require("crypto"); const [mf,src,dst]=process.argv.slice(1);
+    (async () => { fs.mkdirSync(src,{recursive:true});
     for (const f of JSON.parse(fs.readFileSync(mf)).files) {
-      const p=path.join(src,f.file); const h=crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex");
+      const p=path.join(src,f.file);
+      if (!fs.existsSync(p)) { const r=await fetch(f.url); if (!r.ok) throw new Error("download "+f.url); fs.writeFileSync(p, Buffer.from(await r.arrayBuffer())); }
+      const h=crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex");
       if (h!==f.sha256) { console.error("sha256 mismatch "+f.file); process.exit(1); }
       fs.copyFileSync(p, path.join(dst,f.file)); console.log("bundled API "+f.mcVersion+" "+f.file+" "+h);
-    }' "$APIS_JSON" "$APIS_DIR" "$M"
+    } })().catch((e) => { console.error(e.message); process.exit(1); });' "$APIS_JSON" "$APIS_DIR" "$M"
   cp "$APIS_JSON" "$M/astral-apis.json"
   rm -f "$OUT/AstralClient-Windows-$V.zip"
   (cd "$B" && 7z a -tzip -mx=7 -bd "$OUT/AstralClient-Windows-$V.zip" "AstralClient-$V" >/dev/null)
