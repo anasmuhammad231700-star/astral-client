@@ -32,7 +32,8 @@ function normEntry(m, blockLoader) {
   const defaultOn = schema1 ? m.defaultEnabled === true : (optional ? m.defaultOn === true : true);
   const desc = m.description && typeof m.description === 'object' ? { en: cleanText(m.description.en), it: cleanText(m.description.it) } : (m.description ? { en: cleanText(m.description) } : null);
   const pin = typeof m.versionId === 'string' && /^[A-Za-z0-9]{8}$/.test(m.versionId) ? m.versionId : null;
-  return { name: cleanText(m.name || m.title || id, 48), modrinthId: id, slug: m.slug ? cleanText(m.slug, 64) : null, loader, optional, defaultOn,
+  const javaMin = Number.isInteger(m.javaMin) && m.javaMin >= 8 && m.javaMin <= 99 ? m.javaMin : null;   // v1.6.2 (C2ME = 25)
+  return { name: cleanText(m.name || m.title || id, 48), modrinthId: id, slug: m.slug ? cleanText(m.slug, 64) : null, loader, optional, defaultOn, javaMin,
     dependency: isDep, pinVersion: pin, category: m.category ? cleanText(m.category, 24) : null, ...(desc ? { description: desc } : {}) };
 }
 
@@ -88,7 +89,9 @@ function selected(list, prefs) {
   return list.filter((m) => !m.dependency && (!m.optional || (m.modrinthId in pick ? pick[m.modrinthId] === true : m.defaultOn)));
 }
 // Radici per il lancio: id + versione fissata in perf-mods.json (se ancora valida per la versione, altrimenti la migliore)
-const roots = (list, prefs) => selected(list, prefs).map((m) => (m.pinVersion ? { id: m.modrinthId, pin: m.pinVersion } : m.modrinthId));
+// v1.6.2: opts.javaMajor = Java del gioco; le mod con javaMin più alto non entrano (0/assente = Java sconosciuto -> fuori)
+const javaOk = (m, opts) => !m.javaMin || !opts || opts.javaMajor === undefined || (Number(opts.javaMajor) || 0) >= m.javaMin;
+const roots = (list, prefs, opts) => selected(list, prefs).filter((m) => javaOk(m, opts)).map((m) => (m.pinVersion ? { id: m.modrinthId, pin: m.pinVersion } : m.modrinthId));
 
 // Pulisce lo stato salvato nel profilo
 function cleanPrefs(p) {

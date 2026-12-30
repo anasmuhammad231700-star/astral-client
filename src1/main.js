@@ -68,8 +68,8 @@ function memInfo() {
   }
   return { totalBytes: total, freeBytes: Math.min(free, total) };
 }
-// GB (anche 0.5) -> stringa per -Xmx/-Xms in MB: Java non accetta "2.5G"
-const toJavaMem = (gb) => `${Math.max(512, Math.round(gb * 2) * 512)}M`;
+
+const jvmLib = require('./src/lib/jvm');   // v1.6.2: flag JVM, -Xmx, FPS Boost (options.txt)
 
 let mainWindow = null;
 let gameState = 'idle';          // idle | launching | running
@@ -512,7 +512,7 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false, b
     if (network) {
       if (!javaPath) {
         progress('java', 0);
-        javaPath = await ensureJava(app, mcVersion, (p) => progress('java', p), false, profile.javaMajor);
+        javaPath = await ensureJava(app, mcVersion, (p) => progress('java', p), false, settingsStore.effectiveJavaMajor(profile));
       }
       if (profile.useFabric) {
         progress('fabric', 0);
@@ -520,12 +520,14 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false, b
         progress('mods', 0);
         // C2ME (1.21.11 vuole Java 25): solo con Java 25+ nel profilo, oppure se l'utente l'ha acceso a mano
         let javaMajorNow = 0;
-        try { javaMajorNow = modcheck.javaMajor(javaPath) || profile.javaMajor || 0; } catch { javaMajorNow = profile.javaMajor || 0; }
+        try { javaMajorNow = modcheck.javaMajor(javaPath) || settingsStore.effectiveJavaMajor(profile) || 0; } catch { javaMajorNow = settingsStore.effectiveJavaMajor(profile) || 0; }
         const c2meOk = settingsStore.c2meAllowed(profile, javaMajorNow);
         await syncMods({
           gameDir, mcVersion, enabled: { ...(profile.mods || {}), 'c2me-fabric': c2meOk }, extraMods: profile.extraMods,
           // FPS Boost: mod di performance da perf-mods.json per questa versione (solo se l'utente l'ha acceso)
-          perfRoots: perfmods.roots(perfmods.forVersion(perfList(), mcVersion, loaderFor(mcVersion)), profile.fpsBoost),
+          // v1.6.2: mod con javaMin (C2ME = Java 25+) solo se il Java del gioco basta; C2ME segue anche la regola c2meOk
+          perfRoots: perfmods.roots(perfmods.forVersion(perfList(), mcVersion, loaderFor(mcVersion)), profile.fpsBoost, { javaMajor: javaMajorNow })
+            .filter((r) => c2meOk || !settingsStore.C2ME_IDS.has(typeof r === 'object' ? r.id : r)),
           bundlePlan: await (async () => {
             const keys = (profile.bundles || {})[mcVersion] || [];
             if (!keys.length) return null;
@@ -540,7 +542,11 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false, b
         });
       }
     } else {
-      if (!javaPath) javaPath = await ensureJava(app, mcVersion, null, true, profile.javaMajor);
+      if (!javaPath) {
+        // senza internet: il Java del profilo (1.21.11 = Java 25 gestito); se non è ancora stato scaricato, quello di Mojang
+        try { javaPath = await ensureJava(app, mcVersion, null, true, settingsStore.effectiveJavaMajor(profile)); }
+        catch (e) { if (!settingsStore.effectiveJavaMajor(profile)) throw e; javaPath = await ensureJava(app, mcVersion, null, true, null); }
+      }
       if (profile.useFabric) {
         customId = (await installFabric(root, mcVersion, true));
         // senza internet: nessun download, si copia solo il jar Astral HUD locale (le mod già scaricate restano)
@@ -561,8 +567,9 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false, b
 
     // FPS Boost Mode: impostazioni di gioco che danno FPS veri (non tocca le scelte già fatte a mano
     // dopo il primo avvio: le chiavi vengono riscritte solo se l'utente non le ha cambiate da quel valore)
-    if (profile.mods && profile.mods['fps-boost-mode']) {
-      try { applyFpsBoost(gameDir, mcVersion); } catch (e) { console.warn('fps boost', e.message); }
+    // v1.6.2: anche con FPS Boost (pacchetto mod) acceso: V-Sync off e FPS illimitati vanno con le mod di performance
+    if (jvmLib.fpsBoostOptionsOn(profile)) {
+      try { jvmLib.applyFpsBoost(gameDir, mcVersion); } catch (e) { console.warn('fps boost', e.message); }
     }
 
     // Legacy Fabric: natives LWJGL fuori dal classpath (fix ZipException lwjgl-platform)
@@ -575,12 +582,14 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false, b
       const wa = screen.getPrimaryDisplay().workAreaSize;
       win = { width: wa.width, height: wa.height - 30, fullscreen: false };
     }
-    const ram = Math.max(1, Number(profile.ramMaxGB || settings.ramMaxGB) || 4);
-    // -Xmx = RAM scelta; -Xms = metà (max 2 GB): avvio veloce senza riservare subito tutta la memoria
-    const xmx = toJavaMem(ram), xms = toJavaMem(Math.min(ram, Math.max(1, Math.min(2, ram / 2))));
-    // Java scelto dal launcher: per le 26.x è Java 25 (Compact Object Headers = meno RAM, meno GC).
-    // Con un Java personalizzato non aggiungiamo flag che una versione vecchia non conosce.
-    const autoJavaMajor = (!settings.javaPath && !/^1\./.test(mcVersion)) ? 25 : 0;
+    // v1.6.2: -Xmx = RAM scelta, ma al massimo RAM totale - 2 GB (altrimenti swap e FPS a picco); -Xms = metà (max 2 GB)
+    const heap = jvmLib.saneHeapGb(profile.ramMaxGB || settings.ramMaxGB, memInfo().totalBytes);
+    const ram = heap.gb;
+    const { xmx, xms } = jvmLib.heapArgs(ram);
+    // v1.6.2: i flag dipendono dal Java che parte davvero (letto dal binario): 1.21.11 ora usa Java 25 gestito,
+    // un Java personalizzato vecchio non riceve flag che non conosce.
+    let autoJavaMajor = 0;
+    try { autoJavaMajor = modcheck.javaMajor(javaPath) || 0; } catch { autoJavaMajor = 0; }
 
     const logPath = inst.newLogFile(root, profile);
     const logStream = fs.createWriteStream(logPath, { flags: 'a' });
@@ -594,7 +603,7 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false, b
       }
     };
     lastLaunch = { profileId: profile.id, mcVersion, customId, root, logPath };
-    { const mi = memInfo(); pushLog(`[Astral] RAM: -Xmx${xmx} -Xms${xms} (sistema ${(mi.totalBytes / 1024 ** 3).toFixed(1)} GB, libera ${(mi.freeBytes / 1024 ** 3).toFixed(1)} GB)\n`); }
+    { const mi = memInfo(); pushLog(`[Astral] Java ${autoJavaMajor || '?'}; RAM: -Xmx${xmx} -Xms${xms}${heap.capped ? ' (limitata: RAM di sistema)' : ''} (sistema ${(mi.totalBytes / 1024 ** 3).toFixed(1)} GB, libera ${(mi.freeBytes / 1024 ** 3).toFixed(1)} GB)\n`); }
 
     const launcher = new Client();
     const opts = {
@@ -604,7 +613,7 @@ async function launchGame({ profileId, repairFirst = false, autoFixed = false, b
       version: { number: mcVersion, type: 'release', ...(customId ? { custom: customId } : {}) },
       memory: { max: xmx, min: xms },
       window: win,
-      customArgs: [...(settings.optimizedJvm ? optimizedJvmArgs(autoJavaMajor) : []), ...parseJvmArgs(settings.customJvmArgs),
+      customArgs: [...(settings.optimizedJvm ? jvmLib.optimizedJvmArgs(autoJavaMajor) : []), ...parseJvmArgs(settings.customJvmArgs),
         // la mod 0.7.0 legge astral.account: con un account offline spegne le funzioni online (amici, chat, presenza, cosmetici)
         ...(offlineAccount ? ['-Dastral.account=offline'] : []),
         ...(bench ? benchmarkLib.jvmFlags(bench.seconds) : [])],
@@ -705,67 +714,7 @@ function quickPlayFor(mcVersion, server) {
   return { type: modern ? 'multiplayer' : 'legacy', identifier: id };
 }
 
-// ---- FPS Boost Mode ----
-// Valori misurati che alzano gli FPS senza rovinare la grafica: V-Sync off, FPS illimitati,
-// niente ombre delle entità, particelle ridotte, blend dei biomi 0, nuvole veloci, distanza
-// di simulazione 8 (meno entità e redstone da calcolare). La distanza visiva viene solo
-// limitata a 12 se era più alta. Le chiavi esistono dalla 1.8 alla 26.x; quelle sconosciute
-// a una versione vengono ignorate dal gioco, quindi nessun crash.
-function applyFpsBoost(gameDir, mcVersion) {
-  const file = path.join(gameDir, 'options.txt');
-  const marker = path.join(gameDir, '.astral-fpsboost.json');
-  let lines = [];
-  try { lines = fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(Boolean); } catch {}
-  let applied = {};
-  try { applied = JSON.parse(fs.readFileSync(marker, 'utf8')); } catch {}
-  const legacy = /^1\.(\d+)/.exec(mcVersion) && Number(/^1\.(\d+)/.exec(mcVersion)[1]) < 13;
-  const modernClouds = !legacy;
-  // Versioni moderne: senza "version:" il gioco riconverte il file con il DataFixer. Al primo
-  // avvio lasciamo che Minecraft lo crei, dal secondo in poi applichiamo il boost.
-  if (!legacy && !lines.some((l) => l.startsWith('version:'))) return;
-  const want = {
-    enableVsync: 'false',
-    maxFps: '260',
-    entityShadows: 'false',
-    particles: '1',
-    biomeBlendRadius: '0',
-    renderClouds: modernClouds ? '"fast"' : 'fast',
-    simulationDistance: '8',
-    entityDistanceScaling: '0.75',
-    mipmapLevels: '2',
-    fancyGraphics: 'false',
-    ...(legacy ? { useVbo: 'true', fboEnable: 'true' } : { graphicsMode: '0' })
-  };
-  const map = new Map(lines.map((l) => { const i = l.indexOf(':'); return [l.slice(0, i), l.slice(i + 1)]; }));
-  for (const [k, v] of Object.entries(want)) {
-    // l'utente l'ha cambiata a mano dopo che l'avevamo impostata: la rispettiamo
-    if (map.has(k) && applied[k] !== undefined && map.get(k) !== applied[k]) continue;
-    map.set(k, v); applied[k] = v;
-  }
-  // distanza visiva: limitata a 12 solo la prima volta, poi decide l'utente
-  if (applied.renderDistance === undefined) {
-    const rd = Number(map.get('renderDistance'));
-    if (!map.has('renderDistance') || rd > 12) map.set('renderDistance', '12');
-    applied.renderDistance = map.get('renderDistance');
-  }
-  fs.mkdirSync(gameDir, { recursive: true });
-  fs.writeFileSync(file, [...map.entries()].map(([k, v]) => `${k}:${v}`).join('\n') + '\n');
-  fs.writeFileSync(marker, JSON.stringify(applied));
-}
-
-// Flag JVM ottimizzati (G1GC a bassa latenza): meno scatti, meno CPU sprecata
-function optimizedJvmArgs(javaMajor = 0) {
-  return [
-    '-XX:+UnlockExperimentalVMOptions', '-XX:+UseG1GC', '-XX:G1NewSizePercent=20',
-    '-XX:G1ReservePercent=20', '-XX:MaxGCPauseMillis=50', '-XX:G1HeapRegionSize=32M',
-    '-XX:+ParallelRefProcEnabled', '-XX:+DisableExplicitGC', '-XX:+AlwaysPreTouch',
-    '-XX:G1HeapWastePercent=5', '-XX:G1MixedGCCountTarget=4', '-XX:G1MixedGCLiveThresholdPercent=90',
-    '-XX:G1RSetUpdatingPauseTimePercent=5', '-XX:SurvivorRatio=32', '-XX:+PerfDisableSharedMem',
-    '-XX:MaxTenuringThreshold=1',
-    ...(javaMajor >= 25 ? ['-XX:+UseCompactObjectHeaders'] : []),
-    '-Dastral.client=true'
-  ];
-}
+// ---- FPS Boost Mode / flag JVM: in src/lib/jvm.js (v1.6.2, testati in test/jvm.test.js) ----
 
 // Stato del server (giocatori online, ping) per la lista server del launcher
 const statusMem = new Map(); // host -> { at, data }
@@ -863,7 +812,7 @@ async function installMod(q) {
     for (const it of files) await download(it.url, path.join(tmp, path.basename(it.filename)), it.sha1, it.sha512);
     const installed = compatLib.scan(dir).filter((j) => j.mod && !files.some((f) => f.filename === j.file) && !(profile.extraMods || []).some((m) => m.projectId === q.projectId && m.filename === j.file));
     let javaMajorNow = null;
-    try { javaMajorNow = modcheck.javaMajor(settingsStore.load(app).javaPath) || (profile.javaMajor || (/^1\.(\d+)/.test(profile.version) && Number(/^1\.(\d+)/.exec(profile.version)[1]) < 17 ? 8 : (/^1\./.test(profile.version) ? 21 : 25))); } catch {}
+    try { javaMajorNow = modcheck.javaMajor(settingsStore.load(app).javaPath) || (settingsStore.effectiveJavaMajor(profile) || (/^1\.(\d+)/.test(profile.version) && Number(/^1\.(\d+)/.exec(profile.version)[1]) < 17 ? 8 : (/^1\./.test(profile.version) ? 21 : 25))); } catch {}
     const env = { minecraft: profile.version, java: javaMajorNow, renderer: profile.renderer || 'sodium' };
     const report = { conflicts: [], java: null, mc: null };
     for (const it of files) {
@@ -1154,7 +1103,7 @@ const GameStatus = (() => {
 const DISCORD_APP_ID = '1586071862822047918';
 const DISCORD_INVITE = 'https://discord.gg/xtnah3SAXJ';
 const Rpc = (() => {
-  let client = null; let state = 'off'; let retry = null; let lastAct = '';
+  let client = null; let state = 'off'; let retry = null; let refresh = null; let lastAct = '';
   const enabled = () => settingsStore.load(app).discordRpc !== false;
   async function ensure() {
     if (!enabled()) return false;
@@ -1190,6 +1139,11 @@ const Rpc = (() => {
     clearInterval(retry);
     // Discord aperto dopo il launcher: nuovo tentativo ogni 30 s (connessione locale, nessuna rete)
     retry = setInterval(() => { if (enabled() && !(client && client.isConnected())) { state = 'off'; update(); } }, 30000);
+    // v1.6.2: ricontrollo ogni 15 s anche da collegato. Un aggiornamento perso (Discord in collegamento o setActivity fallito
+    // nel momento in cui status.json passava da "avvio" a "menu") lasciava "Avvio del gioco" fino al cambio di stato
+    // successivo. Se l'attività non è cambiata non si invia nulla (stesso JSON = nessuna chiamata a Discord).
+    clearInterval(refresh);
+    refresh = setInterval(() => { if (enabled() && client && client.isConnected()) update(); }, 15000);
     update();
   }
   return { update, disable, startLoop, state: () => state };

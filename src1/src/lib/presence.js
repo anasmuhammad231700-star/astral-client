@@ -35,6 +35,10 @@ function serverName(host) {
   return h.replace(/^(mc|play|join|server)\./, '');
 }
 
+// v1.6.2: logo Astral (PNG 512x512, 59 418 byte) nel ramo pubblico "source" del repository, fissato al commit 32a98a5
+// (v1.1.0 source): l'URL non cambia anche se il ramo va avanti. Verificato il 2026-12-30: HTTP 200, image/png.
+const LOGO_URL = 'https://raw.githubusercontent.com/anasmuhammad231700-star/astral-client/32a98a53be82cf2093209856240e5e2bf139068c/branding/v1.1/png/astral-icon-512.png';
+
 /**
  * Attività Discord. t = funzione di traduzione della lingua del launcher (una sola lingua per volta).
  * opts = { status, gameRunning, launcherVersion, mcVersion, showServer, startedAt, joinUrl }
@@ -53,11 +57,14 @@ function activityFor(opts, t) {
   const a = {
     details: details.slice(0, 128),
     state: state.slice(0, 128),
-    assets: { large_image: 'astral_logo', large_text: `Astral Client ${launcherVersion}`.slice(0, 128) },
+    // v1.6.2: immagine da URL https (Discord la accetta come large_image): nessun asset da caricare nel Developer Portal
+    // (le chiavi "astral_logo"/"minecraft" non esistevano e Discord mostrava il segnaposto "?").
+    assets: { large_image: LOGO_URL, large_text: `Astral Client ${launcherVersion}`.slice(0, 128) },
     instance: false
   };
   if (gameRunning && startedAt) a.timestamps = { start: Math.floor(startedAt / 1000) };
-  if (gameRunning && mc) Object.assign(a.assets, { small_image: 'minecraft', small_text: `Minecraft ${mc}` });
+  // v1.6.2: niente small_image: il repository pubblico non ha un'immagine di Minecraft (non ospitiamo grafica Mojang) e una
+  // chiave inesistente mostrerebbe di nuovo "?". La versione di Minecraft resta nella riga "details".
   if (joinUrl) a.buttons = [{ label: t('rpc.joinDiscord').slice(0, 32), url: joinUrl }];
   return a;
 }
@@ -74,4 +81,4 @@ function friendPresence({ status, gameRunning, mcVersion }, privacy = {}) {
   return { state: st, mcVersion: (status && status.mcVersion) || mcVersion || '', server };
 }
 
-module.exports = { parseStatus, activityFor, friendPresence, serverName, STALE_MS };
+module.exports = { parseStatus, activityFor, friendPresence, serverName, STALE_MS, LOGO_URL };

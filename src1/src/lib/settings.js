@@ -201,4 +201,15 @@ function withoutC2me(plan) {
   return { ...plan, exact: (plan.exact || []).filter((f) => !isC(f)), roots: (plan.roots || []).filter((r) => !C2ME_IDS.has(r)) };
 }
 
-module.exports = { c2meAllowed, withoutC2me, C2ME_IDS, load, save, setPaths, setBackground, upsertProfile, deleteProfile, currentProfile, DEFAULTS, DEFAULT_MODS, COLORS };
+// v1.6.2: Java gestito che il profilo usa davvero. Scelta manuale (21 o 25) = quella; nessuna scelta: 1.21.11 usa Java 25
+// gestito (runtime Mojang java-runtime-epsilon, già usato dalle 26.x), così C2ME è di nuovo attivo di default in sicurezza
+// (regola: C2ME solo con Java 25+); le altre versioni restano sul Java indicato da Mojang (null).
+const JAVA25_DEFAULT_VERSIONS = new Set(['1.21.11']);
+function effectiveJavaMajor(profile) {
+  if (!profile) return null;
+  const m = Number(profile.javaMajor);
+  if (m === 21 || m === 25) return m;
+  return JAVA25_DEFAULT_VERSIONS.has(String(profile.version)) ? 25 : null;
+}
+
+module.exports = { effectiveJavaMajor, JAVA25_DEFAULT_VERSIONS, c2meAllowed, withoutC2me, C2ME_IDS, load, save, setPaths, setBackground, upsertProfile, deleteProfile, currentProfile, DEFAULTS, DEFAULT_MODS, COLORS };

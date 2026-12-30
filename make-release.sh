@@ -8,7 +8,7 @@
 # Needs: node/npx, 7z (p7zip-full), makensis (nsis), git.
 set -euo pipefail
 : "${V:?set V, e.g. V=1.6.0}"
-MODVER=${MODVER:-0.7.0}
+MODVER=${MODVER:-0.7.1}
 : "${PREV_ZIP:?set PREV_ZIP to the previous AstralClient-Windows-*.zip (Electron runtime tree)}"
 : "${MODS:?set MODS to the dir holding astral-hud-$MODVER-mc*.jar}"
 : "${OUT:?set OUT to the output dir}"
