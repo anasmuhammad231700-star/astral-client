@@ -40,9 +40,13 @@ public final class ClientSettings {
    public static final BoolSetting showServerStatus = new BoolSetting("showServerStatus", true);
    /** v1.6: pause modules that Hypixel's Allowed Modifications policy does not allow while connected to Hypixel */
    public static final BoolSetting hypixelSafe = new BoolSetting("hypixelSafe", true);
+   /** v1.6.4: vanilla Options screens drawn with the Astral design system (all vanilla options kept) */
+   public static final BoolSetting astralOptionsScreen = new BoolSetting("astralOptionsScreen", true);
+   /** v1.6.4: Astral loading screen instead of the Mojang Studios logo while resources load */
+   public static final BoolSetting astralLoadingScreen = new BoolSetting("astralLoadingScreen", true);
    public static final List<Setting> SETTINGS = List.of(
       menuKey, menuHub, menuScale, blur, animations, smoothFont, titleBranding, cardDescriptions, accent, chromaAccent, chromaSpeed, hudShadow,
-      customMainMenu, menuBackground, menuParallax, showServerStatus, hypixelSafe, favorites
+      customMainMenu, menuBackground, menuParallax, astralOptionsScreen, astralLoadingScreen, showServerStatus, hypixelSafe, favorites
    );
 
    public static float menuScaleFactor() {

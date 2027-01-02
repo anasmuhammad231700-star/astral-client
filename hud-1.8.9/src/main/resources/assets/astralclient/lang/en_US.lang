@@ -891,3 +891,5 @@ astralclient.hypixel.blocked=%s is paused on Hypixel (server rules)
 astralclient.hypixel.badge=Paused on Hypixel
 astralclient.hypixel.toastPaused1=1 module paused on Hypixel
 astralclient.hypixel.toastRestored1=1 module restored
+astralclient.setting.astralOptionsScreen=Astral-style options screens
+astralclient.setting.astralLoadingScreen=Astral loading screen

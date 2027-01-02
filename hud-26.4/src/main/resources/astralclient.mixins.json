@@ -44,7 +44,11 @@
     "PlayerTabOverlayMixin",
     "ScreenEffectRendererMixin",
     "ScreenMixin",
-    "ToastManagerMixin"
+    "ToastManagerMixin",
+    "AbstractButtonSkinMixin",
+    "LoadingOverlayMixin",
+    "ScreenSkinMixin",
+    "SliderSkinMixin"
   ],
   "injectors": {
     "defaultRequire": 1

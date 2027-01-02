@@ -43,7 +43,11 @@
     "ParticleEngineMixin",
     "PlayerTabOverlayMixin",
     "ScreenEffectRendererMixin",
-    "ToastManagerMixin"
+    "ToastManagerMixin",
+    "AbstractButtonSkinMixin",
+    "LoadingOverlayMixin",
+    "ScreenSkinMixin",
+    "SliderSkinMixin"
   ],
   "injectors": {
     "defaultRequire": 1

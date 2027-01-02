@@ -35,7 +35,14 @@
     "WorldRendererMixin",
     "FreelookNametagMixin",
     "FreelookParticleCameraMixin",
-    "WavyCapeMixin"
+    "WavyCapeMixin",
+    "ButtonSkinMixin",
+    "ListWidgetSkinMixin",
+    "OptionSliderAccessor",
+    "OptionSliderWidgetSkinMixin",
+    "ScreenSkinMixin",
+    "SliderWidgetSkinMixin",
+    "SplashMixin"
   ],
   "injectors": {
     "defaultRequire": 1

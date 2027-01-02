@@ -38,6 +38,10 @@ public class ClientSettingsModule extends Module {
     public final BoolSetting showServerStatus = this.add(new BoolSetting("showServerStatus", true));
     /** v1.6: pause modules that Hypixel's Allowed Modifications policy does not allow while connected to Hypixel */
     public final BoolSetting hypixelSafe = this.add(new BoolSetting("hypixelSafe", true));
+    /** v1.6.4: vanilla Options screens drawn with the Astral design system (all vanilla options kept) */
+    public final BoolSetting astralOptionsScreen = this.add(new BoolSetting("astralOptionsScreen", true));
+    /** v1.6.4: Astral startup screen instead of the Mojang logo */
+    public final BoolSetting astralLoadingScreen = this.add(new BoolSetting("astralLoadingScreen", true));
 
     public ClientSettingsModule() {
         super("client", Category.UTILITY, true);

@@ -28,6 +28,7 @@ public final class AstralConfig {
 
     public static void load() {
         loadInner();
+        com.astralclient.gui.AstralSplash.configLoaded = true;
         if (Profiles.LIST.isEmpty()) {
             Profiles.load(null, modulesJson());
         }

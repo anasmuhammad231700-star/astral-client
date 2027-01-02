@@ -711,5 +711,7 @@
   "astralclient.hypixel.blocked": "%s è in pausa su Hypixel (regole del server)",
   "astralclient.hypixel.badge": "In pausa su Hypixel",
   "astralclient.hypixel.toastPaused1": "1 modulo in pausa su Hypixel",
-  "astralclient.hypixel.toastRestored1": "1 modulo riattivato"
+  "astralclient.hypixel.toastRestored1": "1 modulo riattivato",
+  "astralclient.setting.astralOptionsScreen": "Impostazioni in stile Astral",
+  "astralclient.setting.astralLoadingScreen": "Schermata di caricamento Astral"
 }
