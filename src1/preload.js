@@ -75,6 +75,11 @@ contextBridge.exposeInMainWorld('astral', {
   listPacks: inv('packs:list'),
   deletePack: inv('packs:delete'),
   openPacksFolder: inv('packs:openFolder'),
+  // v1.6.4: cartella mods del profilo + jar aggiunti a mano
+  openModsFolder: inv('mods:openFolder'),
+  userMods: inv('mods:userList'),
+  addModFiles: inv('mods:addFiles'),
+  removeUserMod: inv('mods:removeUser'),
   // v1.5: browser mod con più sorgenti (Modrinth / CurseForge via proxy), aggiornamenti
   modSources: inv('mods:sources'),
   modSearch: inv('mods:search'),

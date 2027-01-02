@@ -582,6 +582,7 @@ function renderProfiles() {
         acc ? h('span', {}, icon('link'), acc.name) : h('span', { text: t('profiles.anyAccount') })),
       h('div', { class: 'actions' },
         h('button', { class: 'btn ghost', text: t('profiles.edit'), onclick: () => openProfileEditor(p) }),
+        p.useFabric ? h('button', { class: 'btn ghost', title: t('mods.user.openFolder'), onclick: () => A.openModsFolder(p.id) }, icon('open'), h('span', { text: t('profiles.modsFolder') })) : null,
         on ? h('button', { class: 'btn primary', text: t('home.play'), onclick: () => launch() })
           : h('button', { class: 'btn primary', text: t('profiles.select'), onclick: () => selectProfile(p.id) })));
     grid.append(card);
@@ -800,7 +801,33 @@ function renderInstalled() {
   }
   ex.append(cols);
   Compat.renderDisabled($('#disabled-list'));   // v1.6: mod spostate in mods-disabled-conflicts/ con "Ripristina"
+  renderUserMods();
 }
+
+// v1.6.4 Mod aggiunte a mano: jar messi nella cartella mods DI QUESTO PROFILO (non .minecraft/mods), restano a ogni avvio
+async function renderUserMods() {
+  const p = profile();
+  const box = $('#user-mods'); if (!box) return;
+  const r = await A.userMods(p.id);
+  if (p.id !== profile().id) return;
+  box.innerHTML = '';
+  $('#mods-user-hint').textContent = p.useFabric ? t('mods.user.hint', { v: p.version, dir: (r && r.dir) || '' }) : t('mods.user.vanilla');
+  if (!r || !r.ok || !r.items.length) { box.append(h('div', { class: 'empty', text: t('mods.user.none') })); return; }
+  for (const m of r.items) {
+    box.append(h('div', { class: 'mod-item' }, h('div', { class: 'txt' }, h('b', { text: m.name ? (m.version ? `${m.name} ${m.version}` : m.name) : m.file.replace(/\.jar$/i, '') }), h('small', { text: m.file })),
+      h('button', { class: 'icon-btn', title: t('mods.user.remove'), html: ICON.trash, onclick: async () => {
+        const d = await A.removeUserMod(p.id, m.file);
+        if (d.ok) toast(t('mods.user.removed', { name: m.file })); else toast(errorText(d.error), true);
+        renderUserMods();
+      } })));
+  }
+}
+$('#mods-folder').onclick = () => A.openModsFolder(profile().id);
+$('#mods-add-jar').onclick = async () => {
+  const r = await A.addModFiles(profile().id);
+  if (r.ok) { toast(t('mods.user.added', { n: r.added.length })); renderUserMods(); }
+  else if (r.error !== 'cancelled') toast(errorText(r.error), true);
+};
 
 // Ricerca Modrinth riutilizzabile per mod e resource pack
 function makeSearch({ input, results, type }) {

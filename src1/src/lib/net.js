@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const UA = 'AstralClient/1.6.3 (github.com/anasmuhammad231700-star/astral-client)';
+const UA = 'AstralClient/1.6.4 (github.com/anasmuhammad231700-star/astral-client)';
 
 async function getJson(url, tries = 3) {
   const r = await fetch(url, { headers: { 'User-Agent': UA } });

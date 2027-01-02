@@ -3,7 +3,7 @@ SetCompressor /SOLID lzma
 SetCompressorDictSize 64
 !include "MUI2.nsh"
 !ifndef VER
-!define VER "1.6.2"
+!define VER "1.6.4"
 !endif
 !define NAME "Astral Client"
 !define EXE "Astral Client.exe"
@@ -44,7 +44,7 @@ BrandingText "Astral Client ${VER}"
 !insertmacro MUI_UNPAGE_FINISH
 !insertmacro MUI_LANGUAGE "Italian"
 !insertmacro MUI_RESERVEFILE_LANGDLL
-VIProductVersion "1.6.2.0"
+VIProductVersion "1.6.4.0"
 VIAddVersionKey /LANG=${LANG_ITALIAN} "ProductName" "${NAME}"
 VIAddVersionKey /LANG=${LANG_ITALIAN} "FileDescription" "Installazione di Astral Client"
 VIAddVersionKey /LANG=${LANG_ITALIAN} "ProductVersion" "${VER}"

@@ -10,7 +10,7 @@
 # untracked: *.jar is gitignored); a missing jar is fetched from its Modrinth CDN url and always sha256-verified.
 set -euo pipefail
 : "${V:?set V, e.g. V=1.6.0}"
-MODVER=${MODVER:-0.7.1}
+MODVER=${MODVER:-0.7.2}
 : "${PREV_ZIP:?set PREV_ZIP to the previous AstralClient-Windows-*.zip (Electron runtime tree)}"
 : "${MODS:?set MODS to the dir holding astral-hud-$MODVER-mc*.jar}"
 : "${OUT:?set OUT to the output dir}"

@@ -190,6 +190,7 @@ kbd {
 .view-head p { margin-top: 4px; }
 .view-head.sub { margin: 4px 0 12px; align-items: center; }
 .view-head.sub h3 { margin: 0; }
+.user-mods-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* ================= Buttons & inputs ================= */
 .btn {

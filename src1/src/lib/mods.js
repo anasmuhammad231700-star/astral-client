@@ -261,16 +261,59 @@ async function syncMods({ gameDir, mcVersion, enabled, extraMods = [], perfRoots
   const D = require('./astraldeps');
   const need = new Set(astralJars.flatMap((f) => D.hardDeps(path.join(modsDir, f)).map((d) => (d === 'fabric' ? 'fabric-api' : d))));
   const covered = (id) => [...keep].some((k) => !D.isAstral(k) && fs.existsSync(path.join(modsDir, k)) && D.providesAny(path.join(modsDir, k), new Set([id])));
+  // v1.6.4 Mod aggiunte a mano (jar messi dall'utente in mods/, es. scaricati da Modrinth): NON si cancellano più.
+  // Bug 1.6.3: qui veniva cancellato ogni jar non scaricato dal launcher in questo avvio, quindi la mod messa a mano
+  // spariva a ogni avvio ("metto il file dentro ma la mod non arriva"). Ora si tolgono solo i file che il launcher
+  // stesso aveva messo (registro .astral-managed.json). Primo avvio senza registro: si toglie solo una copia vecchia di
+  // una mod che il launcher ha appena rimesso (stesso id mod = doppione) e i vecchi Astral HUD; il resto resta.
+  const managed = readManaged(modsDir);
+  const keptIds = managed ? null : new Set([...keep].flatMap((k) => modIdsOf(path.join(modsDir, k))));
+  const launcherOwned = (f) => {
+    if (/^astral-hud-/i.test(f)) return true;
+    if (managed) return managed.has(f);
+    return modIdsOf(path.join(modsDir, f)).some((id) => keptIds.has(id));
+  };
   for (const f of fs.readdirSync(modsDir)) {
     if (!f.endsWith('.jar') || keep.has(f)) continue;
+    if (!launcherOwned(f)) continue;   // mod dell'utente: resta dov'è
     if (need.size) {
       const gives = [...need].filter((id) => D.providesAny(path.join(modsDir, f), new Set([id])));
       if (gives.length && gives.some((id) => !covered(id)) && !D.wrongForVersion(path.join(modsDir, f), mcVersion)) { keep.add(f); continue; }
     }
     fs.unlinkSync(path.join(modsDir, f));
   }
+  writeManaged(modsDir, keep);
   onProgress?.(100);
   return modsDir;
 }
 
-module.exports = { syncMods, syncLocalAstral, bestAstralJar, resolveWithDeps, CATALOG };
+// ---------- v1.6.4 registro dei jar messi dal launcher ----------
+const MANAGED_FILE = '.astral-managed.json';
+function readManaged(modsDir) {
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(modsDir, MANAGED_FILE), 'utf8'));
+    return Array.isArray(j.files) ? new Set(j.files.filter((f) => typeof f === 'string' && f === path.basename(f))) : null;
+  } catch { return null; }
+}
+function writeManaged(modsDir, files) {
+  const list = [...files].filter((f) => f === path.basename(f) && fs.existsSync(path.join(modsDir, f))).sort();
+  try { fs.writeFileSync(path.join(modsDir, MANAGED_FILE), JSON.stringify({ version: 1, files: list }, null, 2)); } catch (e) { console.warn('managed list', e.message); }
+}
+// id mod dichiarati dal jar (fabric.mod.json / mcmod.info); [] se non leggibile
+function modIdsOf(file) {
+  try {
+    const zip = new (require('adm-zip'))(file);
+    const e = zip.getEntry('fabric.mod.json');
+    if (e) { const j = JSON.parse(zip.readAsText(e).replace(/^\uFEFF/, '')); return [j.id, ...(Array.isArray(j.provides) ? j.provides : [])].filter((x) => typeof x === 'string' && x); }
+  } catch {}
+  return [];
+}
+// Jar in mods/ che l'utente ha messo a mano (non messi dal launcher, non Astral HUD)
+function userJars(gameDir) {
+  const modsDir = path.join(gameDir, 'mods');
+  if (!fs.existsSync(modsDir)) return [];
+  const managed = readManaged(modsDir) || new Set();
+  return fs.readdirSync(modsDir).filter((f) => /\.jar$/i.test(f) && !managed.has(f) && !/^astral-hud-/i.test(f)).sort((a, b) => a.localeCompare(b));
+}
+
+module.exports = { syncMods, syncLocalAstral, bestAstralJar, resolveWithDeps, CATALOG, readManaged, writeManaged, userJars, modIdsOf, MANAGED_FILE };

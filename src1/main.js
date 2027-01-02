@@ -1000,6 +1000,48 @@ ipcMain.handle('packs:openFolder', wrap((_e, profileId) => {
   const dir = inst.resourcepacksDir(root, profile);
   fs.mkdirSync(dir, { recursive: true }); shell.openPath(dir); return { ok: true };
 }));
+// v1.6.4 Cartella mods del profilo (ogni profilo/versione ha la sua istanza, NON .minecraft/mods):
+// apri cartella, elenco dei jar aggiunti a mano, aggiungi .jar dal PC, togli (nel Cestino)
+const modsDirOf = (root, profile) => path.join(inst.instanceDir(root, profile), 'mods');
+ipcMain.handle('mods:openFolder', wrap((_e, profileId) => {
+  const { root, profile } = currentCtx(profileId);
+  const dir = modsDirOf(root, profile);
+  fs.mkdirSync(dir, { recursive: true }); shell.openPath(dir); return { ok: true, dir };
+}));
+ipcMain.handle('mods:userList', wrap((_e, profileId) => {
+  const { root, profile } = currentCtx(profileId);
+  const gameDir = inst.instanceDir(root, profile);
+  let scanned = [];
+  try { scanned = compatLib.scan(path.join(gameDir, 'mods')); } catch {}
+  const items = require('./src/lib/mods').userJars(gameDir).map((file) => {
+    const j = scanned.find((x) => x.file === file);
+    return { file, name: (j && j.mod && (j.mod.name || j.mod.id)) || null, version: (j && j.mod && j.mod.version) || null };
+  });
+  return { ok: true, dir: modsDirOf(root, profile), items };
+}));
+ipcMain.handle('mods:addFiles', wrap(async (_e, profileId) => {
+  const { root, profile } = currentCtx(profileId);
+  const r = await dialog.showOpenDialog(mainWindow, { properties: ['openFile', 'multiSelections'], filters: [{ name: 'Mod (.jar)', extensions: ['jar'] }] });
+  if (r.canceled || !r.filePaths.length) return { ok: false, error: 'cancelled' };
+  const dir = modsDirOf(root, profile);
+  fs.mkdirSync(dir, { recursive: true });
+  const added = [];
+  for (const src of r.filePaths) {
+    const name = path.basename(src);
+    if (!/\.jar$/i.test(name) || /^astral-hud-/i.test(name)) continue;
+    fs.copyFileSync(src, inst.assertInside(dir, path.join(dir, name)));
+    added.push(name);
+  }
+  return { ok: true, added, dir };
+}));
+ipcMain.handle('mods:removeUser', wrap(async (_e, profileId, name) => {
+  const { root, profile } = currentCtx(profileId);
+  if (typeof name !== 'string' || name !== path.basename(name) || !/\.jar$/i.test(name) || /^astral-hud-/i.test(name)) throw new Error('bad_name');
+  const dir = modsDirOf(root, profile);
+  const p = inst.assertInside(dir, path.join(dir, name));
+  try { await shell.trashItem(p); } catch { fs.unlinkSync(p); }
+  return { ok: true };
+}));
 
 
 // ---- Amici / stato online / party: v1.6 in src/lib/astralApi.js (sezione in fondo al file) ----

@@ -845,5 +845,15 @@
   "bench.mc.err.bench_not_found": "This comparison is no longer in the history.",
   "bench.mc.err.bench_profile_gone": "The profile of this comparison no longer exists.",
   "status.deps": "Checking mod dependencies…",
-  "error.astral_deps_missing": "Astral Client can't start: {deps} is missing. Astral HUD needs it and it couldn't be installed (neither from Modrinth nor from the copy bundled with the launcher). Check your connection and try again, or reinstall Astral Client."
+  "error.astral_deps_missing": "Astral Client can't start: {deps} is missing. Astral HUD needs it and it couldn't be installed (neither from Modrinth nor from the copy bundled with the launcher). Check your connection and try again, or reinstall Astral Client.",
+  "mods.user.title": "Mods added manually (.jar)",
+  "mods.user.add": "Add .jar files",
+  "mods.user.openFolder": "Open mods folder",
+  "mods.user.hint": "Mods folder of this profile (Minecraft {v}): {dir}. .jar files placed here are loaded and kept on every launch and update. Minecraft's .minecraft/mods folder is not used by the launcher.",
+  "mods.user.none": "No manually added mods in this profile.",
+  "mods.user.added": "{n} mods added: they will load on the next launch",
+  "mods.user.removed": "{name} moved to the Trash",
+  "mods.user.remove": "Remove",
+  "mods.user.vanilla": "This profile is Vanilla: turn on Fabric in the profile to load mods.",
+  "profiles.modsFolder": "Mods folder"
 }
